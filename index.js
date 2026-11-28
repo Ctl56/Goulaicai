@@ -10515,46 +10515,21 @@
   ['click', 'mousedown', 'touchstart', 'touchend'].forEach((evName) => {
     root.addEventListener(evName, (ev) => { ev.stopPropagation(); }, false);
   });
-  // 全局顶部安全区防护：手机端弹出键盘 / 灵动岛视口偏移时，自动把所有打开的浮窗和面板压回安全线下方，绝不被顶栏或灵动岛遮挡关闭按钮
-  let _vvClampTimer = null;
-  const clampAllOpenPanelsBelowNotch = () => {
-    try {
-      const vv = win.visualViewport;
-      const vvOff = (vv && Number.isFinite(vv.offsetTop)) ? Math.max(0, Math.round(vv.offsetTop)) : 0;
-      const vvH = (vv && Number.isFinite(vv.height) && vv.height > 180) ? Math.round(vv.height) : win.innerHeight;
-      const minTop = (win.innerWidth <= 600 ? 60 : 52) + vvOff;
-      const sels = ['#st-tb-dm-panel', '#st-tb-panel.open', '#st-tb-pup-bag.open', '#st-tb-reader.open', '.st-tb-mini-pop.open', '#st-tb-guest-pop.open'];
-      sels.forEach((sel) => {
-        root.querySelectorAll(sel).forEach((el) => {
-          const cs = win.getComputedStyle(el);
-          if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return;
-          if (el.id === 'st-tb-reader' && el.classList.contains('fullscreen')) return;
-          const r = el.getBoundingClientRect();
-          if (r.top < minTop) {
-            el.style.top = `${minTop}px`;
-            if (el.style.transform && el.style.transform.includes('translate')) {
-              el.style.left = `${Math.max(8, Math.round(r.left))}px`;
-              el.style.transform = 'none';
-            }
-          }
-          // 键盘弹出时若浮窗高度超出当前可视高度，临时收紧 maxHeight 避免底部输入框被键盘挡死
-          const maxH = Math.max(200, vvH - (win.innerWidth <= 600 ? 68 : 60));
-          if (el.id === 'st-tb-dm-panel' && r.height > maxH) {
-            el.style.maxHeight = `${maxH}px`;
-          }
-        });
-      });
-    } catch (_) {}
-  };
-  const scheduleVvClamp = () => {
-    clearTimeout(_vvClampTimer);
-    _vvClampTimer = setTimeout(clampAllOpenPanelsBelowNotch, 60);
-  };
-  if (win.visualViewport) {
-    win.visualViewport.addEventListener('resize', scheduleVvClamp);
-    win.visualViewport.addEventListener('scroll', scheduleVvClamp);
-  }
-  win.addEventListener('resize', scheduleVvClamp);
+  // iOS 收起键盘后常残留 window.scrollY 偏移导致固定面板顶部卡在灵动岛外：失焦后仅把页面视口滚回 0，绝不改动面板自身坐标与尺寸，也不影响 #chat 滚动位置
+  root.addEventListener('focusout', (ev) => {
+    const tag = ev?.target?.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA') return;
+    setTimeout(() => {
+      try {
+        const ae = doc.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+        if ((win.scrollY || doc.documentElement.scrollTop || doc.body.scrollTop || 0) > 0) {
+          win.scrollTo(0, 0);
+        }
+      } catch (_) {}
+    }, 120);
+  }, true);
+
 
   // ==================== DOM 引用 ====================
   const backdrop = root.querySelector('#st-tb-backdrop');
@@ -42479,12 +42454,7 @@
     panel.dataset.fname = fname;
     panel.style.boxShadow = '5px 5px 0 rgba(59,42,34,0.28)';
 
-    const getSafeMobileTop = () => {
-      const vvOff = (win.visualViewport && Number.isFinite(win.visualViewport.offsetTop)) ? Math.max(0, Math.round(win.visualViewport.offsetTop)) : 0;
-      const baseTop = win.innerWidth <= 600 ? 60 : 52;
-      return Math.max(baseTop, vvOff + baseTop);
-    };
-    const dmSafeTop = getSafeMobileTop();
+    const dmSafeTop = win.innerWidth <= 600 ? 60 : 52;
     const savedRect = config.puppyDmRect || {};
     const pW = typeof savedRect.width === 'number' ? clamp(savedRect.width, 240, Math.min(440, win.innerWidth - 16)) : Math.min(296, win.innerWidth - 16);
     const maxAvailH = Math.max(240, win.innerHeight - dmSafeTop - 16);
