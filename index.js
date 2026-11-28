@@ -55064,34 +55064,19 @@
           pauseStRegexDuringStream();
           try { if (typeof onDraftRescueGenStart === 'function') onDraftRescueGenStart(type, options); } catch (_) {}
           {
+            // 发送消息开始生成回复时：只平滑滚到 #chat 最底部（紧贴你刚发出消息下面正在准备生成的新回复楼层），严禁任何向上跳转
             const scrollToGenFloor = () => {
               try {
-                const c = getContext();
-                const chatArr = Array.isArray(c?.chat) ? c.chat : [];
                 const chatEl = doc.querySelector('#chat');
-                if (!chatEl || !chatArr.length) return;
-                let lUsr = -1, lAi = -1;
-                for (let i = chatArr.length - 1; i >= 0; i--) {
-                  const m = chatArr[i];
-                  if (!m || m.is_system) continue;
-                  if (lAi < 0 && !m.is_user) lAi = i;
-                  if (lUsr < 0 && m.is_user) lUsr = i;
-                  if (lAi >= 0 && lUsr >= 0) break;
+                if (!chatEl) return;
+                const targetBottom = Math.max(0, chatEl.scrollHeight - chatEl.clientHeight);
+                if (targetBottom > chatEl.scrollTop + 4) {
+                  chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'smooth' });
                 }
-                if (lAi >= 0 && lAi > lUsr) {
-                  const mesEl = doc.querySelector(`#chat .mes[mesid="${lAi}"]`);
-                  if (mesEl) {
-                    const topOff = mesEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop - 6;
-                    chatEl.scrollTo({ top: Math.max(0, topOff), behavior: 'smooth' });
-                    return;
-                  }
-                }
-                // 新 AI 占位楼层刚在用户新消息下方出现或即将出现：滚动到底部，绝不往上跳到用户消息上方
-                chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'smooth' });
               } catch (_) {}
             };
-            setTimeout(scrollToGenFloor, 150);
-            setTimeout(scrollToGenFloor, 460);
+            setTimeout(scrollToGenFloor, 120);
+            setTimeout(scrollToGenFloor, 420);
           }
         });
       }
