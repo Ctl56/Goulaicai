@@ -10515,6 +10515,46 @@
   ['click', 'mousedown', 'touchstart', 'touchend'].forEach((evName) => {
     root.addEventListener(evName, (ev) => { ev.stopPropagation(); }, false);
   });
+  // 全局顶部安全区防护：手机端弹出键盘 / 灵动岛视口偏移时，自动把所有打开的浮窗和面板压回安全线下方，绝不被顶栏或灵动岛遮挡关闭按钮
+  let _vvClampTimer = null;
+  const clampAllOpenPanelsBelowNotch = () => {
+    try {
+      const vv = win.visualViewport;
+      const vvOff = (vv && Number.isFinite(vv.offsetTop)) ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      const vvH = (vv && Number.isFinite(vv.height) && vv.height > 180) ? Math.round(vv.height) : win.innerHeight;
+      const minTop = (win.innerWidth <= 600 ? 60 : 52) + vvOff;
+      const sels = ['#st-tb-dm-panel', '#st-tb-panel.open', '#st-tb-pup-bag.open', '#st-tb-reader.open', '.st-tb-mini-pop.open', '#st-tb-guest-pop.open'];
+      sels.forEach((sel) => {
+        root.querySelectorAll(sel).forEach((el) => {
+          const cs = win.getComputedStyle(el);
+          if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return;
+          if (el.id === 'st-tb-reader' && el.classList.contains('fullscreen')) return;
+          const r = el.getBoundingClientRect();
+          if (r.top < minTop) {
+            el.style.top = `${minTop}px`;
+            if (el.style.transform && el.style.transform.includes('translate')) {
+              el.style.left = `${Math.max(8, Math.round(r.left))}px`;
+              el.style.transform = 'none';
+            }
+          }
+          // 键盘弹出时若浮窗高度超出当前可视高度，临时收紧 maxHeight 避免底部输入框被键盘挡死
+          const maxH = Math.max(200, vvH - (win.innerWidth <= 600 ? 68 : 60));
+          if (el.id === 'st-tb-dm-panel' && r.height > maxH) {
+            el.style.maxHeight = `${maxH}px`;
+          }
+        });
+      });
+    } catch (_) {}
+  };
+  const scheduleVvClamp = () => {
+    clearTimeout(_vvClampTimer);
+    _vvClampTimer = setTimeout(clampAllOpenPanelsBelowNotch, 60);
+  };
+  if (win.visualViewport) {
+    win.visualViewport.addEventListener('resize', scheduleVvClamp);
+    win.visualViewport.addEventListener('scroll', scheduleVvClamp);
+  }
+  win.addEventListener('resize', scheduleVvClamp);
 
   // ==================== DOM 引用 ====================
   const backdrop = root.querySelector('#st-tb-backdrop');
@@ -37551,7 +37591,7 @@
                   dir: 'them',
                   text: String(meta.text || '').slice(0, 300),
                   sticker: String(meta.sticker || ''),
-                  quote: (meta.quote && typeof meta.quote === 'object') ? { sender: String(meta.quote.sender || '').slice(0, 32), text: String(meta.quote.text || '').slice(0, 90), ts: Number(meta.quote.ts) || 0 } : null,
+                  quote: (meta.quote && typeof meta.quote === 'object') ? { sender: String(meta.quote.sender || '').slice(0, 32), fromSelf: typeof meta.quote.fromSelf === 'boolean' ? meta.quote.fromSelf : undefined, text: String(meta.quote.text || '').slice(0, 90), ts: Number(meta.quote.ts) || 0 } : null,
                   stickerLook: (meta.stickerLook && typeof meta.stickerLook === 'object') ? meta.stickerLook : null,
                   bubbleId: String(meta.bubbleId || 'bub_default'),
                   bubBg: String(meta.bubBg || ''),
@@ -42123,7 +42163,7 @@
       listEl.innerHTML = `<div style="text-align:center;font-size:10.5px;opacity:0.65;padding:24px 8px;">${q ? '没有搜到包含该关键词的聊天记录~' : '还没有聊天记录，发句话或小狗表情包打个招呼吧~'}</div>`;
       return;
     }
-    const lay = Object.assign({ avPad: 2, bubGap: 11, bubPad: 6, rowGap: 13, fontSize: 11, bubTop: 0, showTime: true, timePos: 'below_bub', timeMode: 'all', avMode: 'all' }, config.puppyDmLayout || {});
+    const lay = Object.assign({ avPad: 2, bubGap: 11, bubPad: 6, rowGap: 13, groupGap: 5, fontSize: 11, bubTop: 0, showTime: true, timePos: 'below_bub', timeMode: 'all', avMode: 'all' }, config.puppyDmLayout || {});
     const isGroupMode = (lay.avMode && lay.avMode !== 'all') || lay.timeMode === 'last';
     const TIME_GAP_MS = 5 * 60 * 1000;
     const fmtDmCenterTime = (tsVal) => {
@@ -42169,7 +42209,7 @@
       const showTimeThis = putLastTimeUnderFirstAv
         ? showAvThis
         : ((lay.showTime !== false) && (lay.timeMode === 'last' ? !sameNext : true));
-      const rowBottomGap = (isGroupMode && sameNext) ? Math.max(4, Math.round(lay.rowGap * 0.42)) : lay.rowGap;
+      const rowBottomGap = (isGroupMode && sameNext) ? clamp(Number(lay.groupGap ?? 5), 0, 20) : lay.rowGap;
       const rowTopPad = (isGroupMode && samePrev) ? 0 : 4;
       const senderLook = isMe ? myLook : (fr.look || {});
       const row = doc.createElement('div');
@@ -42222,7 +42262,7 @@
           const previewTxt = m.text ? String(m.text).trim() : (stName ? `[${stName}]` : '[消息]');
           const senderNm = isMe ? getPupName() : (typeof getFriendDisplayName === 'function' ? getFriendDisplayName(fid) : (fr.name || '好友'));
           if (typeof panel._setDmQuoteTarget === 'function') {
-            panel._setDmQuoteTarget({ id: m.id, sender: senderNm, text: previewTxt.slice(0, 80), ts: m.ts || Date.now() });
+            panel._setDmQuoteTarget({ id: m.id, sender: senderNm, fromSelf: isMe, text: previewTxt.slice(0, 80), ts: m.ts || Date.now() });
           }
           bar.remove();
         });
@@ -42274,7 +42314,14 @@
         quoteChip.className = 'st-dm-quote-chip';
         const qFs = Math.max(8.5, Math.min(11, Number(lay.fontSize || 11) - 2));
         quoteChip.style.cssText = `max-width:196px;padding:2px 6px;margin-top:2px;border:1.5px solid var(--px-border,#bfa4ae);border-radius:0;background:var(--px-card,rgba(255,255,255,0.78));color:var(--px-custom-fg,var(--px-fg,#54444a));box-shadow:1.5px 1.5px 0 rgba(59,42,34,0.14);opacity:0.88;font-size:${qFs}px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;`;
-        const qSender = String(m.quote.sender || '').trim();
+        let qSender = String(m.quote.sender || '').trim();
+        if (typeof m.quote.fromSelf === 'boolean') {
+          if (isMe) {
+            qSender = m.quote.fromSelf ? getPupName() : (typeof getFriendDisplayName === 'function' ? getFriendDisplayName(fid, fr.name || '好友') : (fr.name || '好友'));
+          } else {
+            qSender = m.quote.fromSelf ? (typeof getFriendDisplayName === 'function' ? getFriendDisplayName(fid, fr.name || '好友') : (fr.name || '好友')) : getPupName();
+          }
+        }
         const qTxt = String(m.quote.text || '').trim();
         let qTimeStr = '';
         if (lay.showTime !== false && m.quote.ts) {
@@ -42359,7 +42406,7 @@
       accOffsets: stickerLook.accOffsets || {},
     } : null;
     const cleanQuote = (quote && typeof quote === 'object' && (quote.text || quote.sender))
-      ? { sender: String(quote.sender || '').slice(0, 32), text: String(quote.text || '').slice(0, 90), ts: Number(quote.ts) || 0 }
+      ? { sender: String(quote.sender || '').slice(0, 32), fromSelf: Boolean(quote.fromSelf), text: String(quote.text || '').slice(0, 90), ts: Number(quote.ts) || 0 }
       : null;
     const payloadItem = { kind: '__dm_chat__', id: msgId, text: cleanTxt, sticker, stickerLook: stLkCompact, bubbleId: bubId, bubBg, bubBd, bubFg, quote: cleanQuote, ts: nowTs };
     config.puppyDmHistory[fid].push({
@@ -42418,17 +42465,24 @@
     panel.dataset.fname = fname;
     panel.style.boxShadow = '5px 5px 0 rgba(59,42,34,0.28)';
 
+    const getSafeMobileTop = () => {
+      const vvOff = (win.visualViewport && Number.isFinite(win.visualViewport.offsetTop)) ? Math.max(0, Math.round(win.visualViewport.offsetTop)) : 0;
+      const baseTop = win.innerWidth <= 600 ? 60 : 52;
+      return Math.max(baseTop, vvOff + baseTop);
+    };
+    const dmSafeTop = getSafeMobileTop();
     const savedRect = config.puppyDmRect || {};
-    const pW = typeof savedRect.width === 'number' ? clamp(savedRect.width, 240, 440) : 296;
-    const pH = typeof savedRect.height === 'number' ? clamp(savedRect.height, 280, Math.round(win.innerHeight * 0.85)) : 382;
+    const pW = typeof savedRect.width === 'number' ? clamp(savedRect.width, 240, Math.min(440, win.innerWidth - 16)) : Math.min(296, win.innerWidth - 16);
+    const maxAvailH = Math.max(240, win.innerHeight - dmSafeTop - 16);
+    const pH = typeof savedRect.height === 'number' ? clamp(savedRect.height, 240, maxAvailH) : Math.min(382, maxAvailH);
     panel.style.width = `${pW}px`;
     panel.style.height = `${pH}px`;
     const left = typeof savedRect.left === 'number'
       ? clamp(savedRect.left, 8, Math.max(8, win.innerWidth - pW - 8))
       : Math.max(8, Math.round((win.innerWidth - pW) / 2));
     const top = typeof savedRect.top === 'number'
-      ? clamp(savedRect.top, 8, Math.max(8, win.innerHeight - pH - 8))
-      : Math.max(12, Math.round((win.innerHeight - pH) / 2));
+      ? clamp(savedRect.top, dmSafeTop, Math.max(dmSafeTop, win.innerHeight - pH - 8))
+      : Math.max(dmSafeTop, Math.round((win.innerHeight - pH) / 2));
     panel.style.left = `${left}px`;
     panel.style.top = `${top}px`;
 
@@ -42512,6 +42566,7 @@
               <button type="button" class="st-px-btn st-dm-avmode-btn" data-avmode="last" style="height:18px;padding:0 5px;font-size:8.5px;">仅末条</button>
             </div>
           </div>
+          <div id="st-dm-lay-ggap-row" style="display:flex;align-items:center;gap:5px;font-size:9.5px;"><span style="width:52px;flex-shrink:0;">连续间距</span><input id="st-dm-lay-ggap" type="range" min="0" max="18" step="1" class="st-px-range" /><span id="st-dm-lay-ggap-v" style="width:26px;text-align:right;">5px</span></div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
           <button type="button" id="st-dm-act-gift" class="st-px-btn care" style="height:21px;font-size:9.5px;padding:0 2px;">送礼</button>
@@ -42691,7 +42746,7 @@
       const onMove = (ev) => {
         if (ev.pointerId !== pid) return;
         panel.style.left = `${Math.round(clamp(ox + (ev.clientX - sx), 4, Math.max(4, win.innerWidth - rect.width - 4)))}px`;
-        panel.style.top = `${Math.round(clamp(oy + (ev.clientY - sy), 48, Math.max(48, win.innerHeight - Math.min(rect.height, 80) - 4)))}px`;
+        const _dmMinT = win.innerWidth <= 600 ? 60 : 52; panel.style.top = `${Math.round(clamp(oy + (ev.clientY - sy), _dmMinT, Math.max(_dmMinT, win.innerHeight - Math.min(rect.height, 80) - 4)))}px`;
       };
       const onUp = (ev) => {
         if (ev.pointerId !== pid) return;
@@ -42813,7 +42868,7 @@
       openPixelPupNoticeModal('已复制聊天记录', `共复制 ${list.length} 条与「${taN}」的私聊记录到剪贴板~`, '好哒');
     });
     const layBox = panel.querySelector('#st-dm-lay-box');
-    const layDefs = { avPad: 2, bubGap: 11, bubPad: 6, rowGap: 13, fontSize: 11, bubTop: 0, showTime: true, timePos: 'below_bub', timeMode: 'all', avMode: 'all' };
+    const layDefs = { avPad: 2, bubGap: 11, bubPad: 6, rowGap: 13, groupGap: 5, fontSize: 11, bubTop: 0, showTime: true, timePos: 'below_bub', timeMode: 'all', avMode: 'all' };
     const syncLayInputs = () => {
       const cur = Object.assign({}, layDefs, config.puppyDmLayout || {});
       const pairs = [
@@ -42821,6 +42876,7 @@
         ['#st-dm-lay-bgap', '#st-dm-lay-bgap-v', 'bubGap'],
         ['#st-dm-lay-bpad', '#st-dm-lay-bpad-v', 'bubPad'],
         ['#st-dm-lay-rgap', '#st-dm-lay-rgap-v', 'rowGap'],
+        ['#st-dm-lay-ggap', '#st-dm-lay-ggap-v', 'groupGap'],
         ['#st-dm-lay-btop', '#st-dm-lay-btop-v', 'bubTop'],
         ['#st-dm-lay-fs', '#st-dm-lay-fs-v', 'fontSize'],
       ];
@@ -42862,6 +42918,7 @@
       ['#st-dm-lay-bgap', '#st-dm-lay-bgap-v', 'bubGap'],
       ['#st-dm-lay-bpad', '#st-dm-lay-bpad-v', 'bubPad'],
       ['#st-dm-lay-rgap', '#st-dm-lay-rgap-v', 'rowGap'],
+        ['#st-dm-lay-ggap', '#st-dm-lay-ggap-v', 'groupGap'],
       ['#st-dm-lay-btop', '#st-dm-lay-btop-v', 'bubTop'],
       ['#st-dm-lay-fs', '#st-dm-lay-fs-v', 'fontSize'],
     ].forEach(([iSel, vSel, key]) => {
@@ -55022,6 +55079,36 @@
           beginReplyTrack();
           pauseStRegexDuringStream();
           try { if (typeof onDraftRescueGenStart === 'function') onDraftRescueGenStart(type, options); } catch (_) {}
+          if (config.jumpToReplyTop) {
+            const scrollToGenFloor = () => {
+              try {
+                const c = getContext();
+                const chatArr = Array.isArray(c?.chat) ? c.chat : [];
+                const chatEl = doc.querySelector('#chat');
+                if (!chatEl || !chatArr.length) return;
+                let lUsr = -1, lAi = -1;
+                for (let i = chatArr.length - 1; i >= 0; i--) {
+                  const m = chatArr[i];
+                  if (!m || m.is_system) continue;
+                  if (lAi < 0 && !m.is_user) lAi = i;
+                  if (lUsr < 0 && m.is_user) lUsr = i;
+                  if (lAi >= 0 && lUsr >= 0) break;
+                }
+                if (lAi >= 0 && lAi > lUsr) {
+                  const mesEl = doc.querySelector(`#chat .mes[mesid="${lAi}"]`);
+                  if (mesEl) {
+                    const topOff = mesEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop - 6;
+                    chatEl.scrollTo({ top: Math.max(0, topOff), behavior: 'smooth' });
+                    return;
+                  }
+                }
+                // 新 AI 占位楼层刚在用户新消息下方出现或即将出现：滚动到底部，绝不往上跳到用户消息上方
+                chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'smooth' });
+              } catch (_) {}
+            };
+            setTimeout(scrollToGenFloor, 150);
+            setTimeout(scrollToGenFloor, 460);
+          }
         });
       }
       if (ctxEv.eventTypes.STREAM_TOKEN_RECEIVED) {
@@ -62484,7 +62571,7 @@
     boxEl.dataset.stMovableBound = '1';
     const minW = Number(opts.minW) || 230;
     const minH = Number(opts.minH) || 140;
-    const safeTop = 52;
+    const safeTop = win.innerWidth <= 600 ? 60 : 52;
     const maxW = () => Math.max(minW, win.innerWidth - 16);
     const maxH = () => Math.max(minH, win.innerHeight - safeTop - 16);
     boxEl.style.position = 'fixed';
