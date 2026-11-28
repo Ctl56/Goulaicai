@@ -55056,32 +55056,47 @@
     }, true);
   } catch (_) {}
   if (ctxEv?.eventSource && ctxEv?.eventTypes) {
+      let _genFirstTokenScrolled = false;
+      const snapChatToGenBottom = () => {
+        try {
+          const chatEl = doc.querySelector('#chat');
+          if (!chatEl) return;
+          const targetBottom = Math.max(0, chatEl.scrollHeight - chatEl.clientHeight);
+          if (targetBottom > chatEl.scrollTop + 2) {
+            chatEl.scrollTop = chatEl.scrollHeight;
+          }
+        } catch (_) {}
+      };
+      const scheduleSendBottomLock = () => {
+        snapChatToGenBottom();
+        setTimeout(snapChatToGenBottom, 80);
+        setTimeout(snapChatToGenBottom, 240);
+        setTimeout(snapChatToGenBottom, 520);
+      };
+      if (ctxEv.eventTypes.MESSAGE_SENT) {
+        ctxEv.eventSource.on(ctxEv.eventTypes.MESSAGE_SENT, () => {
+          _genFirstTokenScrolled = false;
+          scheduleSendBottomLock();
+        });
+      }
       if (ctxEv.eventTypes.GENERATION_STARTED) {
         ctxEv.eventSource.on(ctxEv.eventTypes.GENERATION_STARTED, (type, options, dryRun) => {
           if (dryRun === true || type === 'quiet' || type === 'impersonate' || (options && options.quiet_prompt)) return;
           stRegexPausedByGenEvent = true;
+          _genFirstTokenScrolled = false;
           beginReplyTrack();
           pauseStRegexDuringStream();
           try { if (typeof onDraftRescueGenStart === 'function') onDraftRescueGenStart(type, options); } catch (_) {}
-          {
-            // 发送消息开始生成回复时：只平滑滚到 #chat 最底部（紧贴你刚发出消息下面正在准备生成的新回复楼层），严禁任何向上跳转
-            const scrollToGenFloor = () => {
-              try {
-                const chatEl = doc.querySelector('#chat');
-                if (!chatEl) return;
-                const targetBottom = Math.max(0, chatEl.scrollHeight - chatEl.clientHeight);
-                if (targetBottom > chatEl.scrollTop + 4) {
-                  chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'smooth' });
-                }
-              } catch (_) {}
-            };
-            setTimeout(scrollToGenFloor, 120);
-            setTimeout(scrollToGenFloor, 420);
-          }
+          scheduleSendBottomLock();
         });
       }
       if (ctxEv.eventTypes.STREAM_TOKEN_RECEIVED) {
         ctxEv.eventSource.on(ctxEv.eventTypes.STREAM_TOKEN_RECEIVED, (streamText) => {
+          if (!_genFirstTokenScrolled) {
+            _genFirstTokenScrolled = true;
+            snapChatToGenBottom();
+            setTimeout(snapChatToGenBottom, 100);
+          }
           if (config.perfStreamAdapt !== false) {
             stRegexPausedByGenEvent = true;
             if (!pausedRegexRefs.length) pauseStRegexDuringStream();
