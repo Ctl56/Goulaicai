@@ -16261,6 +16261,12 @@
       drawHood('#465e80', '#5c789e', '#ff9c38', (hc) => {
         px(hc + 1, hy - 3, '#ff9c38'); px(hc + 2, hy - 3, '#ffe066');
       });
+    } else if (outfit === 'ach_gold_robe') {
+      // [万元户成就专属] 金丝锦袍：朱红鎏金织锦富贵小袍，金领金扣配金边下摆
+      for (let x = 0; x <= topMax; x++) pxBody(bx + x, by, x === 4 ? '#fff4b0' : '#f7cf46');
+      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 1, x === 4 ? '#ffea85' : (x % 3 === 0 ? '#f0be30' : '#b82633'));
+      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 2, x === 4 ? '#f7cf46' : (x % 2 === 0 ? '#9e1c28' : '#c72e3c'));
+      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 3, x % 2 === 0 ? '#f7cf46' : '#ffea85');
     } else if (outfit === 'outfit_bond_lv10') {
       // [好感Lv10 绝版] 十级星纱礼裙：柔粉金星渐变梦幻纱裙
       for (let x = 0; x <= topMax; x++) pxBody(bx + x, by, x === 4 ? '#ffe478' : '#fff0f6');
@@ -17959,6 +17965,12 @@
       for (let x = -3; x <= 3; x++) px(hc + x, hy - 2, '#d1a8de');
       px(hc - 3, hy - 3, '#d1a8de'); px(hc - 2, hy - 3, '#ffbfd4');
       px(hc + 2, hy - 3, '#ffbfd4'); px(hc + 3, hy - 3, '#d1a8de');
+    } else if (acc === 'ach_dice_clip') {
+      // [扭蛋收藏家成就专属] 好运金骰发卡：别在耳畔的鎏金迷你小骰子发卡
+      px(hc + 2, hy - 3, '#fff2a6'); px(hc + 3, hy - 3, '#f7cf46'); px(hc + 4, hy - 3, '#e3ad24');
+      px(hc + 2, hy - 2, '#f7cf46'); px(hc + 3, hy - 2, '#b82633'); px(hc + 4, hy - 2, '#f7cf46');
+      px(hc + 2, hy - 1, '#e3ad24'); px(hc + 3, hy - 1, '#f7cf46'); px(hc + 4, hy - 1, '#231814');
+      px(hc + 1, hy - 1, '#c9911e');
     } else if (acc === 'acc_bond_lv7') {
       // [好感Lv7 专属] 同心结挂坠：绯红编绳配金色双心小挂坠
       if (isFlatPose) return;
@@ -19384,6 +19396,12 @@
       px(gx, gy - 2, '#ffffff'); px(gx + 2, gy - 2, '#ffffff');
       px(gx - 1, gy - 1, '#fff5f8'); px(gx, gy - 1, '#231814'); px(gx + 1, gy - 1, '#fff5f8'); px(gx + 2, gy - 1, '#231814');
       px(gx - 1, gy, '#ffbfd4'); px(gx, gy, '#ffbfd4'); px(gx + 1, gy, '#ffbfd4'); px(gx + 2, gy, '#ffbfd4');
+    } else if (comp === 'mini_ach_goldpig') {
+      // [小狗银行长隐藏成就专属] 招财小金猪：圆滚滚鎏金存钱罐小猪跟班
+      px(gx - 1, gy - 3, '#e3a520'); px(gx + 1, gy - 3, '#fff4b0'); px(gx + 2, gy - 3, '#e3a520');
+      px(gx - 1, gy - 2, '#ffd954'); px(gx, gy - 2, '#7a4d0e'); px(gx + 1, gy - 2, '#7a4d0e'); px(gx + 2, gy - 2, '#f7c93e');
+      px(gx - 1, gy - 1, '#f7c93e'); px(gx, gy - 1, '#231814'); px(gx + 1, gy - 1, '#ffb3b8'); px(gx + 2, gy - 1, '#231814');
+      px(gx - 1, gy, '#c98a14'); px(gx, gy, '#ffd954'); px(gx + 1, gy, '#f7c93e'); px(gx + 2, gy, '#c98a14');
     } else if (comp === 'comp_bond_lv8') {
       // [好感Lv8 专属] 迷你小狗玩偶：缩小版复刻主狗配色的小狗跟班
       const fCol = config.puppyFur || '#fffdf7';
@@ -23688,9 +23706,9 @@
         config.puppyCoins = Math.max(0, Math.floor(config.puppyCoins || 0)) + ach.reward;
         st.coinsEarned = (st.coinsEarned || 0) + ach.reward;
         if (ach.bonus) {
-          if (ach.bonus.outfit) { config.puppyOwnedOutfits = config.puppyOwnedOutfits || []; if (!config.puppyOwnedOutfits.includes(ach.bonus.outfit)) config.puppyOwnedOutfits.push(ach.bonus.outfit); }
+          if (ach.bonus.outfit) { config.puppyOwnedOutfits = config.puppyOwnedOutfits || []; if (!config.puppyOwnedOutfits.includes(ach.bonus.outfit)) config.puppyOwnedOutfits.push(ach.bonus.outfit); markWardItemNew(ach.bonus.outfit); }
           if (ach.bonus.acc) { config.puppyOwnedAccs = config.puppyOwnedAccs || []; if (!config.puppyOwnedAccs.includes(ach.bonus.acc)) config.puppyOwnedAccs.push(ach.bonus.acc); markWardItemNew(ach.bonus.acc); }
-          if (ach.bonus.comp) { config.puppyOwnedCompanions = config.puppyOwnedCompanions || []; if (!config.puppyOwnedCompanions.includes(ach.bonus.comp)) config.puppyOwnedCompanions.push(ach.bonus.comp); }
+          if (ach.bonus.comp) { config.puppyOwnedCompanions = config.puppyOwnedCompanions || []; if (!config.puppyOwnedCompanions.includes(ach.bonus.comp)) config.puppyOwnedCompanions.push(ach.bonus.comp); markWardItemNew(ach.bonus.comp); }
           if (ach.bonus.bubble) { config.puppyOwnedBubbles = config.puppyOwnedBubbles || []; if (!config.puppyOwnedBubbles.includes(ach.bonus.bubble)) config.puppyOwnedBubbles.push(ach.bonus.bubble); markWardItemNew(ach.bonus.bubble); }
           if (ach.bonus.avatarframe) { config.puppyOwnedAvatarFrames = config.puppyOwnedAvatarFrames || []; if (!config.puppyOwnedAvatarFrames.includes(ach.bonus.avatarframe)) config.puppyOwnedAvatarFrames.push(ach.bonus.avatarframe); markWardItemNew(ach.bonus.avatarframe); }
           if (ach.bonus.trail) { config.puppyOwnedTrails = config.puppyOwnedTrails || []; if (!config.puppyOwnedTrails.includes(ach.bonus.trail)) config.puppyOwnedTrails.push(ach.bonus.trail); markWardItemNew(ach.bonus.trail); }
