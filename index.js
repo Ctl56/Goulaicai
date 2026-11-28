@@ -58159,15 +58159,27 @@
 
   const positionNearPuppy = (el) => {
     if (!el || !puppyEl) return;
+    const minTop = win.innerWidth <= 600 ? 60 : 52;
     const rect = puppyEl.getBoundingClientRect();
-    const ew = el.offsetWidth || 236;
-    const eh = el.offsetHeight || 110;
-    let left = Math.round(rect.left + rect.width / 2 - ew / 2);
-    left = Math.max(10, Math.min(window.innerWidth - ew - 10, left));
-    let top = Math.round(rect.top - eh - 12);
-    if (top < 10) top = Math.min(window.innerHeight - eh - 10, Math.round(rect.bottom + 10));
-    el.style.left = left + 'px';
-    el.style.top = top + 'px';
+    const hasRect = rect && rect.width > 4 && rect.height > 4;
+    const pLeft = hasRect ? rect.left : (Number(pup.x) || Math.round(win.innerWidth / 2 - 36));
+    const pTop = hasRect ? rect.top : (Number(pup.y) || defaultPupY());
+    const pW = hasRect ? rect.width : 72;
+    const pH = hasRect ? rect.height : 72;
+    const pBot = pTop + pH;
+    const ew = el.offsetWidth || 244;
+    const eh = el.offsetHeight || 120;
+    let left = Math.round(pLeft + pW / 2 - ew / 2);
+    left = clamp(left, 10, Math.max(10, win.innerWidth - ew - 10));
+    let top = Math.round(pTop - eh - 12);
+    if (top < minTop) {
+      top = Math.round(pBot + 10);
+      if (top + eh > win.innerHeight - 10) {
+        top = Math.max(minTop, Math.round(win.innerHeight - eh - 10));
+      }
+    }
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
   };
 
   const showPupSignboard = (mode, title, msg) => {
@@ -59938,6 +59950,16 @@
 
     askEl.style.display = 'block';
     positionNearPuppy(askEl);
+    requestAnimationFrame(() => positionNearPuppy(askEl));
+    clearInterval(win.__stPupAskFollowTimer);
+    win.__stPupAskFollowTimer = setInterval(() => {
+      if (!askEl || askEl.style.display !== 'block') {
+        clearInterval(win.__stPupAskFollowTimer);
+        win.__stPupAskFollowTimer = null;
+        return;
+      }
+      positionNearPuppy(askEl);
+    }, 120);
     if (pup.state !== 'drag' && pup.state !== 'sleep') setPuppyState('sit', 140);
   };
 
@@ -62550,15 +62572,39 @@
     boxEl.style.overflow = 'auto';
     boxEl.style.pointerEvents = 'auto';
 
-    // 居中初始化（只算一次）
+    const persistKey = String(opts.persistKey || boxEl.id || (boxEl.parentElement && boxEl.parentElement.id) || '').trim();
+    const saveBoxRect = () => {
+      if (!persistKey) return;
+      try {
+        const r = boxEl.getBoundingClientRect();
+        if (r.width < 80 || r.height < 60) return;
+        if (!config.toolboxBoxRects || typeof config.toolboxBoxRects !== 'object') config.toolboxBoxRects = {};
+        config.toolboxBoxRects[persistKey] = {
+          left: Math.round(r.left),
+          top: Math.round(r.top),
+          width: Math.round(r.width),
+          height: Math.round(r.height),
+        };
+        saveConfig();
+      } catch (_) {}
+    };
+
+    // 优先恢复用户上次拖动/缩放保存的位置与尺寸，否则居中初始化
     const initCenter = () => {
+      const saved = persistKey && config.toolboxBoxRects && config.toolboxBoxRects[persistKey];
       const r = boxEl.getBoundingClientRect();
-      const w = r.width || Number(opts.defW) || 300;
-      const h = r.height || 260;
-      const l = Math.max(8, Math.round((win.innerWidth - w) / 2));
-      const t = Math.max(safeTop, Math.round((win.innerHeight - h) / 2));
-      boxEl.style.left = `${l}px`;
-      boxEl.style.top = `${t}px`;
+      const w = (saved && Number.isFinite(saved.width)) ? clamp(saved.width, minW, maxW()) : (r.width || Number(opts.defW) || 300);
+      const h = (saved && Number.isFinite(saved.height)) ? clamp(saved.height, minH, maxH()) : (r.height || 260);
+      if (saved && Number.isFinite(saved.width)) boxEl.style.width = `${Math.round(w)}px`;
+      if (saved && Number.isFinite(saved.height)) boxEl.style.height = `${Math.round(h)}px`;
+      const l = (saved && Number.isFinite(saved.left))
+        ? clamp(saved.left, 8, Math.max(8, win.innerWidth - w - 8))
+        : Math.max(8, Math.round((win.innerWidth - w) / 2));
+      const t = (saved && Number.isFinite(saved.top))
+        ? clamp(saved.top, safeTop, Math.max(safeTop, win.innerHeight - Math.min(h, 80) - 8))
+        : Math.max(safeTop, Math.round((win.innerHeight - h) / 2));
+      boxEl.style.left = `${Math.round(l)}px`;
+      boxEl.style.top = `${Math.round(t)}px`;
       boxEl.style.transform = 'none';
     };
     requestAnimationFrame(initCenter);
@@ -62591,6 +62637,7 @@
         if (!dg || dg.id !== ev.pointerId) return;
         dg = null;
         try { headEl.releasePointerCapture(ev.pointerId); } catch (_) {}
+        saveBoxRect();
       };
       headEl.addEventListener('pointerup', endDg);
       headEl.addEventListener('pointercancel', endDg);
@@ -62661,6 +62708,7 @@
       if (!rs || rs.id !== ev.pointerId) return;
       rs = null;
       try { boxEl.releasePointerCapture(ev.pointerId); } catch (_) {}
+      saveBoxRect();
     };
     boxEl.addEventListener('pointerup', endRs);
     boxEl.addEventListener('pointercancel', endRs);
