@@ -24037,17 +24037,30 @@
         info.title = unlocked ? '点击预览佩戴效果并清除 NEW 标记' : '解锁后可预览佩戴效果';
         info.addEventListener('click', () => {
           if (!unlocked) return;
+          const jumpToNextNewAch = () => {
+            if (freshNewAchs.size <= 0) return;
+            setTimeout(() => {
+              let nextNew = achListEl?.querySelector('.st-px-new-tag');
+              if (!nextNew && (achFilterMode !== 'all' || achCatFilter !== 'all')) {
+                achFilterMode = 'all';
+                achCatFilter = 'all';
+                renderPupAchievements();
+                setTimeout(() => {
+                  const nn2 = achListEl?.querySelector('.st-px-new-tag');
+                  const nr2 = nn2 ? (nn2.closest('.st-px-ach-item') || nn2) : null;
+                  if (nr2 && typeof nr2.scrollIntoView === 'function') nr2.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 90);
+                return;
+              }
+              const nextRow = nextNew ? (nextNew.closest('.st-px-ach-item') || nextNew) : null;
+              if (nextRow && typeof nextRow.scrollIntoView === 'function') nextRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+          };
           const hadNew = freshNewAchs.delete(ach.id);
           if (hadNew) {
             row.querySelector('.st-px-new-tag')?.remove();
             if (achHeadEl) achHeadEl.innerHTML = `成就称号 (${unlockedSet.size}/${PUP_ACHIEVEMENTS.length})${freshNewAchs.size > 0 ? '<span class="st-px-new-tag">NEW</span>' : ''}`;
-            if (freshNewAchs.size > 0) {
-              setTimeout(() => {
-                const nextNew = achListEl?.querySelector('.st-px-new-tag');
-                const nextRow = nextNew ? (nextNew.closest('.st-px-ach-item') || nextNew) : null;
-                if (nextRow && typeof nextRow.scrollIntoView === 'function') nextRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }, 120);
-            }
+            jumpToNextNewAch();
           }
           achListEl.querySelectorAll('.st-px-ach-item').forEach(el => { el.style.outline = ''; });
           row.style.outline = '2px solid var(--px-accent, #c486b8)';
@@ -24097,11 +24110,29 @@
         btn.textContent = !unlocked ? '未解锁' : (wearing ? '卸下' : '佩戴');
         btn.addEventListener('click', () => {
           if (!unlocked) return;
-          freshNewAchs.delete(ach.id);
+          const hadNewWear = freshNewAchs.delete(ach.id);
           config.puppyActiveTitle = wearing ? '' : ach.id;
           saveConfig();
           updatePupStatBars();
           renderPupAchievements();
+          if (hadNewWear && freshNewAchs.size > 0) {
+            setTimeout(() => {
+              let nextNew = achListEl?.querySelector('.st-px-new-tag');
+              if (!nextNew && (achFilterMode !== 'all' || achCatFilter !== 'all')) {
+                achFilterMode = 'all';
+                achCatFilter = 'all';
+                renderPupAchievements();
+                setTimeout(() => {
+                  const nn2 = achListEl?.querySelector('.st-px-new-tag');
+                  const nr2 = nn2 ? (nn2.closest('.st-px-ach-item') || nn2) : null;
+                  if (nr2 && typeof nr2.scrollIntoView === 'function') nr2.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 90);
+                return;
+              }
+              const nextRow = nextNew ? (nextNew.closest('.st-px-ach-item') || nextNew) : null;
+              if (nextRow && typeof nextRow.scrollIntoView === 'function') nextRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 110);
+          }
         });
         topWrap.append(info, btn);
         row.appendChild(topWrap);
