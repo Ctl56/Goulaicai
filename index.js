@@ -42315,11 +42315,25 @@
         const qFs = Math.max(8.5, Math.min(11, Number(lay.fontSize || 11) - 2));
         quoteChip.style.cssText = `max-width:196px;padding:2px 6px;margin-top:2px;border:1.5px solid var(--px-border,#bfa4ae);border-radius:0;background:var(--px-card,rgba(255,255,255,0.78));color:var(--px-custom-fg,var(--px-fg,#54444a));box-shadow:1.5px 1.5px 0 rgba(59,42,34,0.14);opacity:0.88;font-size:${qFs}px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;`;
         let qSender = String(m.quote.sender || '').trim();
+        const frDispName = typeof getFriendDisplayName === 'function' ? getFriendDisplayName(fid, fr.name || '好友') : (fr.name || '好友');
         if (typeof m.quote.fromSelf === 'boolean') {
           if (isMe) {
-            qSender = m.quote.fromSelf ? getPupName() : (typeof getFriendDisplayName === 'function' ? getFriendDisplayName(fid, fr.name || '好友') : (fr.name || '好友'));
+            qSender = m.quote.fromSelf ? getPupName() : frDispName;
           } else {
-            qSender = m.quote.fromSelf ? (typeof getFriendDisplayName === 'function' ? getFriendDisplayName(fid, fr.name || '好友') : (fr.name || '好友')) : getPupName();
+            qSender = m.quote.fromSelf ? frDispName : getPupName();
+          }
+        } else {
+          // 兼容历史旧引用记录（无 fromSelf 字段）：从当前私聊历史里按时间戳或文本反查原消息发送者
+          const qTxtMatch = String(m.quote.text || '').trim();
+          const qTsMatch = Number(m.quote.ts || 0);
+          const origRef = allMsgs.find(x => x && x.id !== m.id && (
+            (qTsMatch && Number(x.ts || 0) === qTsMatch) ||
+            (qTxtMatch && String(x.text || '').trim().startsWith(qTxtMatch))
+          ));
+          if (origRef) {
+            qSender = origRef.dir === 'me' ? getPupName() : frDispName;
+          } else if (!isMe && (!qSender || qSender === '好友' || qSender === fr.name || qSender === frDispName)) {
+            qSender = getPupName();
           }
         }
         const qTxt = String(m.quote.text || '').trim();
@@ -55079,7 +55093,7 @@
           beginReplyTrack();
           pauseStRegexDuringStream();
           try { if (typeof onDraftRescueGenStart === 'function') onDraftRescueGenStart(type, options); } catch (_) {}
-          if (config.jumpToReplyTop) {
+          {
             const scrollToGenFloor = () => {
               try {
                 const c = getContext();
