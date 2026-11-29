@@ -75682,120 +75682,56 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         }
         #st-tb-music-panel.layout-mobile .st-mp-top-vol-pill { display: none; }
 
-        /* 账号与外观 App 化精致卡片样式 */
-        .st-mp-acc-card {
-          border-radius: 16px; background: var(--mp-card-bg);
-          border: 1px solid var(--mp-border); overflow: hidden;
-          display: flex; flex-direction: column;
+        /* 账号与外观：极简扁平无套娃背景，纯单色跟随主题 */
+        .st-mp-flat-sec { display: flex; flex-direction: column; gap: 8px; }
+        .st-mp-flat-sec + .st-mp-flat-sec { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--mp-border); }
+        .st-mp-flat-row {
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          padding: 9px 2px; border-bottom: 1px solid var(--mp-border);
         }
-        .st-mp-acc-hero {
-          display: flex; align-items: center; gap: 11px; padding: 12px 13px;
-          background: linear-gradient(135deg, color-mix(in srgb, var(--mp-accent) 10%, transparent) 0%, transparent 72%);
+        .st-mp-flat-row:last-child { border-bottom: none; }
+        .st-mp-flat-col {
+          display: flex; flex-direction: column; gap: 8px;
+          padding: 9px 2px; border-bottom: 1px solid var(--mp-border);
         }
-        .st-mp-acc-hero.qq {
-          background: linear-gradient(135deg, rgba(49, 194, 124, 0.12) 0%, transparent 72%);
+        .st-mp-flat-col:last-child { border-bottom: none; }
+        .st-mp-flat-link {
+          display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          width: 100%; padding: 11px 2px; border-bottom: 1px solid var(--mp-border);
+          background: transparent !important; color: var(--mp-fg); font-size: 13px; font-weight: 500;
+          cursor: pointer; text-align: left; transition: opacity 0.14s ease;
         }
-        .st-mp-acc-ava {
-          width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
+        .st-mp-flat-link:hover { opacity: 0.72; }
+        .st-mp-flat-link .st-mp-flat-hint { font-size: 11.5px; color: var(--mp-sub); font-weight: 400; }
+        .st-mp-acc-head {
+          display: flex; align-items: center; gap: 12px; padding: 6px 2px 12px;
+          border-bottom: 1px solid var(--mp-border);
+        }
+        .st-mp-acc-monogram {
+          width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
           display: inline-flex; align-items: center; justify-content: center;
-          background: linear-gradient(135deg, #e8434a, #c72c38); color: #ffffff;
-          box-shadow: 0 6px 14px rgba(215, 52, 64, 0.24);
+          background: var(--mp-glass); color: var(--mp-fg);
         }
-        .st-mp-acc-ava.qq {
-          background: linear-gradient(135deg, #31c27c, #1da363);
-          box-shadow: 0 6px 14px rgba(49, 194, 124, 0.24);
-        }
-        .st-mp-acc-ava svg { width: 20px; height: 20px; fill: currentColor; }
-        .st-mp-acc-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-        .st-mp-acc-name { font-size: 14px; font-weight: 700; color: var(--mp-fg); line-height: 1.2; }
+        .st-mp-acc-monogram svg { width: 20px; height: 20px; fill: currentColor; opacity: 0.85; }
+        .st-mp-acc-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .st-mp-acc-name { font-size: 15px; font-weight: 700; color: var(--mp-fg); line-height: 1.25; }
         .st-mp-acc-sub {
-          font-size: 11.5px; color: var(--mp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+          font-size: 12px; color: var(--mp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .st-mp-acc-bar {
-          display: flex; align-items: center; justify-content: space-between; gap: 6px;
-          padding: 8px 12px; border-top: 1px solid var(--mp-border); flex-wrap: wrap;
-        }
-        .st-mp-acc-fold-btn {
-          height: 26px; padding: 0 10px; border-radius: 999px;
-          background: var(--mp-glass); color: var(--mp-fg); font-size: 11.5px; font-weight: 600;
-          cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
-          transition: background 0.15s ease, color 0.15s ease;
-        }
-        .st-mp-acc-fold-btn:hover { background: var(--mp-glass-hover); }
-        .st-mp-acc-fold-btn.active { background: var(--mp-accent-soft); color: var(--mp-accent); }
         .st-mp-acc-drawer {
           display: none; flex-direction: column; gap: 8px;
-          padding: 10px 12px 12px; border-top: 1px solid var(--mp-border);
-          background: color-mix(in srgb, var(--mp-glass) 55%, transparent);
+          padding: 10px 2px 12px; border-bottom: 1px solid var(--mp-border);
         }
         .st-mp-acc-drawer.open { display: flex; }
-
-        /* 外观主题与封面可视化选卡网格 */
-        .st-mp-theme-grid {
-          display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 7px;
-          background: transparent !important; padding: 0 !important; border-radius: 0 !important;
+        .st-mp-acc-pane { display: none; flex-direction: column; }
+        .st-mp-acc-pane.active { display: flex; }
+        .st-mp-flat-colors {
+          display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+          padding: 2px 0;
         }
-        .st-mp-theme-grid .st-mp-seg-opt {
-          flex-direction: column !important; align-items: center !important; justify-content: center !important;
-          gap: 5px !important; padding: 7px 4px 6px !important; border-radius: 12px !important;
-          background: var(--mp-card-bg) !important; color: var(--mp-fg) !important;
-          border: 1.5px solid var(--mp-border) !important; height: auto !important;
-          transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
-        }
-        .st-mp-theme-grid .st-mp-seg-opt.active {
-          border-color: var(--mp-accent) !important;
-          background: color-mix(in srgb, var(--mp-accent) 10%, var(--mp-card-bg)) !important;
-          color: var(--mp-accent) !important;
-          box-shadow: 0 4px 12px color-mix(in srgb, var(--mp-accent) 18%, transparent) !important;
-        }
-        .st-mp-th-swatch {
-          width: 34px; height: 22px; border-radius: 7px; display: block;
-          border: 1px solid rgba(128,128,128,0.18); position: relative; overflow: hidden;
-        }
-        .st-mp-th-swatch.sw-light { background: linear-gradient(135deg, #ffffff 0%, #eceef4 100%); }
-        .st-mp-th-swatch.sw-cover { background: linear-gradient(135deg, #7c89a6 0%, #43495c 55%, #232530 100%); }
-        .st-mp-th-swatch.sw-st { background: linear-gradient(135deg, #f3e8ee 0%, #d4bcc8 50%, #5e4b56 100%); }
-        .st-mp-th-swatch.sw-custom { background: linear-gradient(135deg, #f4c6d0 0%, #c8d8f0 50%, #d6c8e8 100%); }
-        .st-mp-th-lbl { font-size: 11px; font-weight: 600; line-height: 1.1; }
-
-        .st-mp-cov-grid {
-          display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 7px;
-          background: transparent !important; padding: 0 !important; border-radius: 0 !important;
-        }
-        .st-mp-cov-grid .st-mp-seg-opt {
-          flex-direction: column !important; align-items: center !important; justify-content: center !important;
-          gap: 5px !important; padding: 8px 4px 7px !important; border-radius: 12px !important;
-          background: var(--mp-card-bg) !important; color: var(--mp-fg) !important;
-          border: 1.5px solid var(--mp-border) !important; height: auto !important;
-        }
-        .st-mp-cov-grid .st-mp-seg-opt.active {
-          border-color: var(--mp-accent) !important;
-          background: color-mix(in srgb, var(--mp-accent) 10%, var(--mp-card-bg)) !important;
-          color: var(--mp-accent) !important;
-        }
-        .st-mp-cov-ico {
-          width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
-          opacity: 0.88;
-        }
-        .st-mp-cov-ico.card-shape {
-          border-radius: 6px; background: var(--mp-glass-hover); border: 1.5px solid currentColor;
-        }
-        .st-mp-cov-ico.full-shape {
-          width: 28px; border-radius: 6px;
-          background: linear-gradient(180deg, currentColor 0%, transparent 100%); opacity: 0.45;
-        }
-        .st-mp-cov-ico.vinyl-shape {
-          border-radius: 50%; border: 5px solid currentColor; background: transparent;
-        }
-        .st-mp-col-chip {
-          display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px;
-          border-radius: 999px; background: var(--mp-card-bg); border: 1px solid var(--mp-border);
-          font-size: 11px; font-weight: 600; color: var(--mp-fg); cursor: pointer;
-        }
-        .st-mp-sec-head {
-          display: flex; align-items: center; justify-content: space-between;
-          padding: 4px 2px 0; font-size: 12px; font-weight: 700; color: var(--mp-sub);
-          letter-spacing: 0.2px;
+        .st-mp-flat-col-item {
+          display: inline-flex; align-items: center; gap: 5px;
+          font-size: 11.5px; color: var(--mp-sub); cursor: pointer;
         }
 
         .st-mp-icon-btn {
@@ -77233,77 +77169,81 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                   </div>
                 </div>
 
-                <!-- 账号与音源（App 化卡片布局） -->
+                <!-- 账号与音源（极简扁平无套娃） -->
                 <div class="st-mp-pane" data-mp-pane="account">
                   <div class="st-mp-big-h">账号</div>
+                  <div class="st-mp-seg-pill" id="st-mp-acc-plat-seg">
+                    <button class="st-mp-seg-opt active" data-aplat="netease" type="button">网易云音乐</button>
+                    <button class="st-mp-seg-opt" data-aplat="qq" type="button">QQ 音乐</button>
+                  </div>
 
-                  <div class="st-mp-acc-card">
-                    <div class="st-mp-acc-hero">
-                      <div class="st-mp-acc-ava">${ICO.disc}</div>
+                  <div class="st-mp-acc-pane active" data-aplat-pane="netease">
+                    <div class="st-mp-acc-head">
+                      <div class="st-mp-acc-monogram">${ICO.user}</div>
                       <div class="st-mp-acc-meta">
                         <div class="st-mp-acc-name">网易云音乐</div>
                         <div class="st-mp-acc-sub" id="st-mp-ne-status">未登录</div>
                       </div>
-                      <div class="st-mp-row" style="gap:5px;flex-shrink:0;">
-                        <button class="st-mp-btn sm accent" id="st-mp-ne-qr-btn" type="button">扫码登录</button>
-                        <button class="st-mp-btn sm" id="st-mp-ne-sync-btn" type="button">同步歌单</button>
-                      </div>
+                      <button class="st-mp-btn sm accent" id="st-mp-ne-qr-btn" type="button">扫码登录</button>
                     </div>
-                    <div id="st-mp-ne-qr-box" style="display:none;flex-direction:column;align-items:center;gap:7px;padding:12px;border-top:1px solid var(--mp-border);background:color-mix(in srgb, var(--mp-glass) 45%, transparent);">
-                      <img id="st-mp-ne-qr-img" style="width:136px;height:136px;border-radius:12px;background:#fff;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,0.12);" alt="网易云扫码" />
+                    <div id="st-mp-ne-qr-box" style="display:none;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border-bottom:1px solid var(--mp-border);">
+                      <img id="st-mp-ne-qr-img" style="width:136px;height:136px;border-radius:12px;background:#fff;padding:5px;" alt="网易云扫码" />
                       <div id="st-mp-ne-qr-tip" style="font-size:11.5px;color:var(--mp-sub);">请用网易云音乐 App 扫码确认</div>
                     </div>
-                    <div class="st-mp-acc-bar">
-                      <div class="st-mp-row" style="gap:5px;flex-wrap:wrap;">
-                        <button class="st-mp-acc-fold-btn" id="st-mp-ne-fold-pwd" type="button">密码 / 验证码</button>
-                        <button class="st-mp-acc-fold-btn" id="st-mp-ne-fold-adv" type="button">Cookie / 节点</button>
-                        <button class="st-mp-acc-fold-btn" id="st-mp-ne-guide-btn" type="button">教程</button>
-                      </div>
-                      <button class="st-mp-btn sm" id="st-mp-ne-logout-btn" type="button">退出</button>
-                    </div>
-                    <div class="st-mp-guide-box" id="st-mp-ne-guide">
-                      <div><b>Cookie：</b>电脑登录 <code>music.163.com</code> -> 按 <code>F12</code> -> 点顶部 <b>Application</b> -> 左侧 <b>Cookies</b> -> 选 <code>https://music.163.com</code> -> 复制 <code>MUSIC_U</code> 的 Value 粘贴在下面。</div>
-                      <div><b>自定义节点：</b>留空自动使用内置高速节点；有自建节点也可直接填入地址。</div>
-                    </div>
+                    <button class="st-mp-flat-link" id="st-mp-ne-sync-btn" type="button">
+                      <span>同步我的歌单</span>
+                      <span class="st-mp-flat-hint">拉取云端歌单</span>
+                    </button>
+                    <button class="st-mp-flat-link" id="st-mp-ne-fold-pwd" type="button">
+                      <span>手机号 / 密码登录</span>
+                      <span class="st-mp-flat-hint">展开</span>
+                    </button>
                     <div class="st-mp-acc-drawer" id="st-mp-ne-pwd-drawer">
                       <div class="st-mp-row"><div class="st-mp-inp-wrap"><input id="st-mp-ne-acct" type="text" placeholder="手机号或邮箱" /></div></div>
                       <div class="st-mp-row">
                         <div class="st-mp-inp-wrap"><input id="st-mp-ne-pwd" type="password" placeholder="密码或短信验证码" /></div>
-                        <button class="st-mp-btn sm" id="st-mp-ne-sms-btn" type="button" style="flex-shrink:0;">发验证码</button>
+                        <button class="st-mp-btn sm" id="st-mp-ne-sms-btn" type="button" style="flex-shrink:0;">验证码</button>
                         <button class="st-mp-btn sm accent" id="st-mp-ne-pwd-login" type="button" style="flex-shrink:0;">登录</button>
                       </div>
                     </div>
+                    <button class="st-mp-flat-link" id="st-mp-ne-fold-adv" type="button">
+                      <span>Cookie 与自定义节点</span>
+                      <span class="st-mp-flat-hint">展开</span>
+                    </button>
                     <div class="st-mp-acc-drawer" id="st-mp-ne-adv-drawer">
                       <div class="st-mp-row"><div class="st-mp-inp-wrap"><input id="st-mp-ne-api" type="text" placeholder="自定义网易云 API 地址" /></div></div>
                       <div class="st-mp-row">
-                        <div class="st-mp-inp-wrap"><input id="st-mp-ne-cookie" type="password" placeholder="粘贴 MUSIC_U 或完整 Cookie" /></div>
+                        <div class="st-mp-inp-wrap"><input id="st-mp-ne-cookie" type="password" placeholder="粘贴 MUSIC_U 或 Cookie" /></div>
                         <button class="st-mp-btn sm accent" id="st-mp-ne-ck-save" type="button" style="flex-shrink:0;">保存</button>
                       </div>
                     </div>
+                    <button class="st-mp-flat-link" id="st-mp-ne-guide-btn" type="button">
+                      <span>获取教程</span>
+                      <span class="st-mp-flat-hint">查看</span>
+                    </button>
+                    <div class="st-mp-guide-box" id="st-mp-ne-guide">
+                      <div><b>Cookie：</b>电脑登录 <code>music.163.com</code> -> 按 <code>F12</code> -> 点顶部 <b>Application</b> -> 左侧 <b>Cookies</b> -> 选 <code>https://music.163.com</code> -> 复制 <code>MUSIC_U</code> 的 Value 粘贴即可。</div>
+                      <div><b>自定义节点：</b>留空自动使用内置节点；有自建节点也可直接填入地址。</div>
+                    </div>
+                    <button class="st-mp-flat-link" id="st-mp-ne-logout-btn" type="button" style="color:var(--mp-sub);">
+                      <span>退出当前账号</span>
+                      <span class="st-mp-flat-hint"></span>
+                    </button>
                   </div>
 
-                  <div class="st-mp-acc-card">
-                    <div class="st-mp-acc-hero qq">
-                      <div class="st-mp-acc-ava qq">${ICO.list}</div>
+                  <div class="st-mp-acc-pane" data-aplat-pane="qq">
+                    <div class="st-mp-acc-head">
+                      <div class="st-mp-acc-monogram">${ICO.user}</div>
                       <div class="st-mp-acc-meta">
                         <div class="st-mp-acc-name">QQ 音乐</div>
                         <div class="st-mp-acc-sub" id="st-mp-qq-status">未配置</div>
                       </div>
-                      <div class="st-mp-row" style="gap:5px;flex-shrink:0;">
-                        <button class="st-mp-btn sm" id="st-mp-qq-sync-btn" type="button">同步歌单</button>
-                      </div>
+                      <button class="st-mp-btn sm accent" id="st-mp-qq-sync-btn" type="button">同步歌单</button>
                     </div>
-                    <div class="st-mp-acc-bar">
-                      <div class="st-mp-row" style="gap:5px;flex-wrap:wrap;">
-                        <button class="st-mp-acc-fold-btn" id="st-mp-qq-fold-adv" type="button">Cookie / 节点</button>
-                        <button class="st-mp-acc-fold-btn" id="st-mp-qq-guide-btn" type="button">教程</button>
-                      </div>
-                      <button class="st-mp-btn sm" id="st-mp-qq-logout-btn" type="button">清除</button>
-                    </div>
-                    <div class="st-mp-guide-box" id="st-mp-qq-guide">
-                      <div><b>免登录导歌单：</b>复制 QQ 音乐公开歌单链接，去「歌单」页点导入图标即可直接听。</div>
-                      <div><b>QQ Cookie：</b>电脑登录 <code>y.qq.com</code> -> 按 <code>F12</code> -> <b>Network</b> 刷新 -> 点任意 <code>u.y.qq.com</code> 请求 -> 复制完整 <code>Cookie</code>。</div>
-                    </div>
+                    <button class="st-mp-flat-link" id="st-mp-qq-fold-adv" type="button">
+                      <span>Cookie 与自定义节点</span>
+                      <span class="st-mp-flat-hint">展开</span>
+                    </button>
                     <div class="st-mp-acc-drawer" id="st-mp-qq-adv-drawer">
                       <div class="st-mp-row"><div class="st-mp-inp-wrap"><input id="st-mp-qq-api" type="text" placeholder="自定义 QQ 音乐 API 地址" /></div></div>
                       <div class="st-mp-row">
@@ -77311,55 +77251,63 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <button class="st-mp-btn sm accent" id="st-mp-qq-save" type="button" style="flex-shrink:0;">保存</button>
                       </div>
                     </div>
+                    <button class="st-mp-flat-link" id="st-mp-qq-guide-btn" type="button">
+                      <span>获取教程</span>
+                      <span class="st-mp-flat-hint">查看</span>
+                    </button>
+                    <div class="st-mp-guide-box" id="st-mp-qq-guide">
+                      <div><b>免登录导歌单：</b>复制 QQ 音乐公开歌单链接，去「歌单」页点导入图标即可直接听。</div>
+                      <div><b>QQ Cookie：</b>电脑登录 <code>y.qq.com</code> -> 按 <code>F12</code> -> <b>Network</b> 刷新 -> 点任意 <code>u.y.qq.com</code> 请求 -> 复制完整 <code>Cookie</code>。</div>
+                    </div>
+                    <button class="st-mp-flat-link" id="st-mp-qq-logout-btn" type="button" style="color:var(--mp-sub);">
+                      <span>清除 QQ 音乐配置</span>
+                      <span class="st-mp-flat-hint"></span>
+                    </button>
                   </div>
 
-                  <div class="st-mp-sec-head"><span>音源与播放</span></div>
-                  <div class="st-mp-group">
-                    <div class="st-mp-cell">
-                      <div style="display:flex;flex-direction:column;gap:2px;">
-                        <span class="st-mp-cell-lbl">试听自动解灰完整版</span>
-                        <span style="font-size:11px;color:var(--mp-sub);">遇到 30 秒试听自动匹配完整音源</span>
-                      </div>
-                      <button class="st-mp-switch on" id="st-mp-unblock-btn" type="button"></button>
+                  <div class="st-mp-flat-row" style="margin-top:4px;border-bottom:none;">
+                    <div style="display:flex;flex-direction:column;gap:2px;">
+                      <span class="st-mp-cell-lbl">试听自动解灰完整版</span>
+                      <span style="font-size:11px;color:var(--mp-sub);">遇到试听片段自动切换完整音源</span>
                     </div>
+                    <button class="st-mp-switch on" id="st-mp-unblock-btn" type="button"></button>
                   </div>
                 </div>
 
-                <!-- 外观与悬浮歌词设置页（App 化可视化选卡） -->
+                <!-- 外观与悬浮歌词设置页（极简扁平，无包裹背景） -->
                 <div class="st-mp-pane" data-mp-pane="style">
                   <div class="st-mp-big-h">外观</div>
 
-                  <div class="st-mp-sec-head"><span>主题氛围</span></div>
-                  <div class="st-mp-theme-grid" id="st-mp-theme-seg">
-                    <button class="st-mp-seg-opt" data-th="light" type="button"><span class="st-mp-th-swatch sw-light"></span><span class="st-mp-th-lbl">明亮</span></button>
-                    <button class="st-mp-seg-opt" data-th="cover" type="button"><span class="st-mp-th-swatch sw-cover"></span><span class="st-mp-th-lbl">封面流光</span></button>
-                    <button class="st-mp-seg-opt" data-th="st" type="button"><span class="st-mp-th-swatch sw-st"></span><span class="st-mp-th-lbl">跟随酒馆</span></button>
-                    <button class="st-mp-seg-opt" data-th="custom" type="button"><span class="st-mp-th-swatch sw-custom"></span><span class="st-mp-th-lbl">自定义</span></button>
-                  </div>
-
-                  <div class="st-mp-group">
-                    <div class="st-mp-cell" id="st-mp-global-acc-row">
-                      <span class="st-mp-cell-lbl">主题强调色</span>
+                  <div class="st-mp-flat-sec">
+                    <div class="st-mp-sub-h">主题配色</div>
+                    <div class="st-mp-seg-pill" id="st-mp-theme-seg">
+                      <button class="st-mp-seg-opt" data-th="light" type="button">明亮</button>
+                      <button class="st-mp-seg-opt" data-th="cover" type="button">流光</button>
+                      <button class="st-mp-seg-opt" data-th="st" type="button">随酒馆</button>
+                      <button class="st-mp-seg-opt" data-th="custom" type="button">自定义</button>
+                    </div>
+                    <div class="st-mp-flat-row" id="st-mp-global-acc-row">
+                      <span class="st-mp-cell-lbl">强调色</span>
                       <div class="st-mp-row" style="gap:6px;">
                         <input type="color" class="st-vph-round-col" id="st-mp-global-acc" value="#fa2d48" />
-                        <button class="st-mp-btn sm" id="st-mp-global-acc-reset" type="button" style="height:22px;padding:0 8px;font-size:10.5px;border-radius:999px;">默认</button>
+                        <button class="st-mp-btn sm" id="st-mp-global-acc-reset" type="button" style="height:22px;padding:0 8px;font-size:10.5px;">默认</button>
                       </div>
                     </div>
-                    <div class="st-mp-cell" id="st-mp-custom-fold-bar" style="display:none;cursor:pointer;">
-                      <span class="st-mp-cell-lbl">自定义配色工坊</span>
+                    <div class="st-mp-flat-row" id="st-mp-custom-fold-bar" style="display:none;cursor:pointer;">
+                      <span class="st-mp-cell-lbl">自定义配色</span>
                       <button class="st-mp-btn sm" id="st-mp-custom-fold-btn" type="button">收起</button>
                     </div>
-                    <div class="st-mp-cell-col" id="st-mp-custom-cols" style="display:none;">
+                    <div class="st-mp-flat-col" id="st-mp-custom-cols" style="display:none;">
                       <div class="st-mp-seg-pill" id="st-mp-bgtype-seg">
-                        <button class="st-mp-seg-opt" data-bgt="solid" type="button">纯色背景</button>
-                        <button class="st-mp-seg-opt" data-bgt="grad" type="button">渐变背景</button>
+                        <button class="st-mp-seg-opt" data-bgt="solid" type="button">纯色</button>
+                        <button class="st-mp-seg-opt" data-bgt="grad" type="button">渐变</button>
                       </div>
-                      <div class="st-mp-row" style="gap:6px;flex-wrap:wrap;">
-                        <label class="st-mp-col-chip">背景1<input type="color" class="st-vph-round-col" id="st-mp-th-bg" value="#f7f7fa" /></label>
-                        <label class="st-mp-col-chip" id="st-mp-th-bg2-lbl" style="display:none;">背景2<input type="color" class="st-vph-round-col" id="st-mp-th-bg2" value="#e4e9ff" /></label>
-                        <label class="st-mp-col-chip">主字<input type="color" class="st-vph-round-col" id="st-mp-th-fg" value="#1d1d1f" /></label>
-                        <label class="st-mp-col-chip">次字<input type="color" class="st-vph-round-col" id="st-mp-th-sub" value="#6e6e73" /></label>
-                        <label class="st-mp-col-chip">强调<input type="color" class="st-vph-round-col" id="st-mp-th-acc" value="#fa2d48" /></label>
+                      <div class="st-mp-flat-colors">
+                        <label class="st-mp-flat-col-item">背景1<input type="color" class="st-vph-round-col" id="st-mp-th-bg" value="#f7f7fa" /></label>
+                        <label class="st-mp-flat-col-item" id="st-mp-th-bg2-lbl" style="display:none;">背景2<input type="color" class="st-vph-round-col" id="st-mp-th-bg2" value="#e4e9ff" /></label>
+                        <label class="st-mp-flat-col-item">主字<input type="color" class="st-vph-round-col" id="st-mp-th-fg" value="#1d1d1f" /></label>
+                        <label class="st-mp-flat-col-item">次字<input type="color" class="st-vph-round-col" id="st-mp-th-sub" value="#6e6e73" /></label>
+                        <label class="st-mp-flat-col-item">强调<input type="color" class="st-vph-round-col" id="st-mp-th-acc" value="#fa2d48" /></label>
                       </div>
                       <div class="st-mp-row" id="st-mp-th-ang-row" style="display:none;">
                         <span style="font-size:11.5px;color:var(--mp-sub);width:54px;">渐变角</span>
@@ -77382,53 +77330,73 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <button class="st-mp-btn sm" id="st-mp-preset-ren-no" type="button">取消</button>
                       </div>
                       <div class="st-mp-row">
-                        <div class="st-mp-inp-wrap"><input id="st-mp-preset-name-inp" type="text" maxlength="16" placeholder="输入配色配方名" /></div>
-                        <button class="st-mp-btn accent" id="st-mp-preset-save-btn" type="button">保存配方</button>
+                        <div class="st-mp-inp-wrap"><input id="st-mp-preset-name-inp" type="text" maxlength="16" placeholder="输入配方名" /></div>
+                        <button class="st-mp-btn accent" id="st-mp-preset-save-btn" type="button">保存</button>
                       </div>
                     </div>
-                    <div class="st-mp-cell-col">
-                      <span class="st-mp-cell-lbl">排版模式</span>
+                  </div>
+
+                  <div class="st-mp-flat-sec">
+                    <div class="st-mp-sub-h">播放页</div>
+                    <div class="st-mp-flat-col">
+                      <span class="st-mp-cell-lbl">排版</span>
                       <div class="st-mp-seg-pill" id="st-mp-lay-seg">
-                        <button class="st-mp-seg-opt" data-lay="auto" type="button">自动适配</button>
-                        <button class="st-mp-seg-opt" data-lay="desktop" type="button">电脑分屏</button>
-                        <button class="st-mp-seg-opt" data-lay="mobile" type="button">手机竖版</button>
+                        <button class="st-mp-seg-opt" data-lay="auto" type="button">自动</button>
+                        <button class="st-mp-seg-opt" data-lay="desktop" type="button">分屏</button>
+                        <button class="st-mp-seg-opt" data-lay="mobile" type="button">竖版</button>
                       </div>
                     </div>
-                    <div class="st-mp-cell-col">
-                      <span class="st-mp-cell-lbl">封面形态</span>
-                      <div class="st-mp-cov-grid" id="st-mp-cov-seg">
-                        <button class="st-mp-seg-opt" data-cov="card" type="button"><span class="st-mp-cov-ico card-shape"></span><span class="st-mp-th-lbl">圆角卡片</span></button>
-                        <button class="st-mp-seg-opt" data-cov="full" type="button"><span class="st-mp-cov-ico full-shape"></span><span class="st-mp-th-lbl">沉浸全幅</span></button>
-                        <button class="st-mp-seg-opt" data-cov="vinyl" type="button"><span class="st-mp-cov-ico vinyl-shape"></span><span class="st-mp-th-lbl">旋转黑胶</span></button>
+                    <div class="st-mp-flat-col">
+                      <span class="st-mp-cell-lbl">封面</span>
+                      <div class="st-mp-seg-pill" id="st-mp-cov-seg">
+                        <button class="st-mp-seg-opt" data-cov="card" type="button">卡片</button>
+                        <button class="st-mp-seg-opt" data-cov="full" type="button">全幅</button>
+                        <button class="st-mp-seg-opt" data-cov="vinyl" type="button">黑胶</button>
                       </div>
                     </div>
-                    <div class="st-mp-cell-col">
-                      <span class="st-mp-cell-lbl">最小化样式</span>
-                      <div class="st-mp-seg-pill" id="st-mp-mini-seg">
-                        <button class="st-mp-seg-opt" data-mst="pill" type="button">灵动胶囊</button>
-                        <button class="st-mp-seg-opt" data-mst="disc" type="button">悬浮唱片</button>
-                        <button class="st-mp-seg-opt" data-mst="card" type="button">迷你卡片</button>
-                        <button class="st-mp-seg-opt" data-mst="lyric" type="button">歌词条</button>
-                      </div>
-                      <div class="st-mp-row" style="margin-top:4px;">
-                        <span style="font-size:11px;color:var(--mp-sub);width:48px;">整体大小</span>
-                        <div class="st-mp-bar-track" id="st-mp-mini-scale-bar"><div class="st-mp-bar-fill" id="st-mp-mini-scale-fill" style="width:44%;"></div></div>
-                        <span id="st-mp-mini-scale-v" style="font-size:10.5px;width:36px;text-align:right;">100%</span>
+                    <div class="st-mp-flat-row">
+                      <span class="st-mp-cell-lbl">显示播放进度条</span>
+                      <button class="st-mp-switch on" id="st-mp-show-seek-sw" type="button"></button>
+                    </div>
+                    <div class="st-mp-flat-row">
+                      <span class="st-mp-cell-lbl">显示音量条</span>
+                      <button class="st-mp-switch on" id="st-mp-show-vol-sw" type="button"></button>
+                    </div>
+                    <div class="st-mp-flat-col" id="st-mp-barh-row">
+                      <div class="st-mp-row">
+                        <span style="font-size:11.5px;color:var(--mp-sub);width:68px;">进度/音量高</span>
+                        <div class="st-mp-bar-track" id="st-mp-barh-bar"><div class="st-mp-bar-fill" id="st-mp-barh-fill"></div></div>
+                        <span id="st-mp-barh-v" style="font-size:11px;width:36px;text-align:right;">7px</span>
                       </div>
                     </div>
-                    <div class="st-mp-cell" id="st-mp-mini-fold-bar">
+                  </div>
+
+                  <div class="st-mp-flat-sec">
+                    <div class="st-mp-sub-h">最小化</div>
+                    <div class="st-mp-seg-pill" id="st-mp-mini-seg">
+                      <button class="st-mp-seg-opt" data-mst="pill" type="button">胶囊</button>
+                      <button class="st-mp-seg-opt" data-mst="disc" type="button">唱片</button>
+                      <button class="st-mp-seg-opt" data-mst="card" type="button">卡片</button>
+                      <button class="st-mp-seg-opt" data-mst="lyric" type="button">歌词条</button>
+                    </div>
+                    <div class="st-mp-row" style="padding:4px 2px;">
+                      <span style="font-size:11.5px;color:var(--mp-sub);width:54px;">整体大小</span>
+                      <div class="st-mp-bar-track" id="st-mp-mini-scale-bar"><div class="st-mp-bar-fill" id="st-mp-mini-scale-fill" style="width:44%;"></div></div>
+                      <span id="st-mp-mini-scale-v" style="font-size:11px;width:36px;text-align:right;">100%</span>
+                    </div>
+                    <div class="st-mp-flat-row" id="st-mp-mini-fold-bar">
                       <span class="st-mp-cell-lbl">最小化外观</span>
                       <div class="st-mp-row" style="gap:6px;">
                         <button class="st-mp-btn sm" id="st-mp-mini-custom-btn" type="button" style="height:22px;padding:0 8px;font-size:10.5px;">随主题</button>
                         <button class="st-mp-btn sm" id="st-mp-mini-fold-btn" type="button" style="height:22px;padding:0 8px;font-size:10.5px;display:none;">展开</button>
                       </div>
                     </div>
-                    <div class="st-mp-cell-col" id="st-mp-mini-custom-box" style="display:none;">
-                      <div class="st-mp-row" style="justify-content:space-between;flex-wrap:wrap;">
-                        <label style="display:flex;align-items:center;gap:4px;font-size:11px;">背景<input type="color" class="st-vph-round-col" id="st-mp-mc-bg" value="#f8f8fb" /></label>
-                        <label style="display:flex;align-items:center;gap:4px;font-size:11px;">文字<input type="color" class="st-vph-round-col" id="st-mp-mc-fg" value="#1d1d1f" /></label>
-                        <label style="display:flex;align-items:center;gap:4px;font-size:11px;">边色<input type="color" class="st-vph-round-col" id="st-mp-mc-bcol" value="#888888" /></label>
-                        <label style="display:flex;align-items:center;gap:4px;font-size:11px;">影色<input type="color" class="st-vph-round-col" id="st-mp-mc-shcol" value="#000000" /></label>
+                    <div class="st-mp-flat-col" id="st-mp-mini-custom-box" style="display:none;">
+                      <div class="st-mp-flat-colors">
+                        <label class="st-mp-flat-col-item">背景<input type="color" class="st-vph-round-col" id="st-mp-mc-bg" value="#f8f8fb" /></label>
+                        <label class="st-mp-flat-col-item">文字<input type="color" class="st-vph-round-col" id="st-mp-mc-fg" value="#1d1d1f" /></label>
+                        <label class="st-mp-flat-col-item">边色<input type="color" class="st-vph-round-col" id="st-mp-mc-bcol" value="#888888" /></label>
+                        <label class="st-mp-flat-col-item">影色<input type="color" class="st-vph-round-col" id="st-mp-mc-shcol" value="#000000" /></label>
                       </div>
                       <div class="st-mp-row">
                         <span style="font-size:11px;color:var(--mp-sub);width:44px;">背景透</span>
@@ -77472,48 +77440,32 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         </div>
                       </div>
                     </div>
-                    <div class="st-mp-cell">
-                      <span class="st-mp-cell-lbl">显示播放进度条</span>
-                      <button class="st-mp-switch on" id="st-mp-show-seek-sw" type="button"></button>
-                    </div>
-                    <div class="st-mp-cell">
-                      <span class="st-mp-cell-lbl">显示音量条</span>
-                      <button class="st-mp-switch on" id="st-mp-show-vol-sw" type="button"></button>
-                    </div>
-                    <div class="st-mp-cell-col" id="st-mp-barh-row">
-                      <div class="st-mp-row">
-                        <span style="font-size:11.5px;color:var(--mp-sub);width:68px;">进度/音量高</span>
-                        <div class="st-mp-bar-track" id="st-mp-barh-bar"><div class="st-mp-bar-fill" id="st-mp-barh-fill"></div></div>
-                        <span id="st-mp-barh-v" style="font-size:11px;width:36px;text-align:right;">7px</span>
-                      </div>
-                    </div>
                   </div>
 
-                  <div class="st-mp-group-title">桌面悬浮歌词</div>
-                  <div class="st-mp-group">
-                    <div class="st-mp-cell">
+                  <div class="st-mp-flat-sec">
+                    <div class="st-mp-sub-h">桌面悬浮歌词</div>
+                    <div class="st-mp-flat-row">
                       <span class="st-mp-cell-lbl">开启悬浮歌词</span>
                       <button class="st-mp-switch" id="st-mp-fl-on-sw" type="button"></button>
                     </div>
-                    <div class="st-mp-cell">
+                    <div class="st-mp-flat-row">
                       <span class="st-mp-cell-lbl">固定位置</span>
                       <div class="st-mp-row" style="gap:6px;">
-                        <button class="st-mp-btn sm" id="st-mp-fl-reset-btn" type="button" style="height:22px;padding:0 7px;font-size:10.5px;border-radius:6px;">归位</button>
+                        <button class="st-mp-btn sm" id="st-mp-fl-reset-btn" type="button" style="height:22px;padding:0 7px;font-size:10.5px;">归位</button>
                         <button class="st-mp-switch" id="st-mp-fl-lock-sw" type="button"></button>
                       </div>
                     </div>
-                    <div class="st-mp-cell">
+                    <div class="st-mp-flat-row">
                       <span class="st-mp-cell-lbl">显示歌词背景</span>
                       <button class="st-mp-switch" id="st-mp-fl-bg-sw" type="button"></button>
                     </div>
-                    <div class="st-mp-cell" id="st-mp-fl-shadow-cell" style="display:none;">
+                    <div class="st-mp-flat-row" id="st-mp-fl-shadow-cell" style="display:none;">
                       <span class="st-mp-cell-lbl">背景阴影</span>
                       <button class="st-mp-switch on" id="st-mp-fl-shadow-sw" type="button"></button>
                     </div>
-                    <div class="st-mp-cell-col" id="st-mp-fl-shadow-opts" style="display:none;">
+                    <div class="st-mp-flat-col" id="st-mp-fl-shadow-opts" style="display:none;">
                       <div class="st-mp-row" style="justify-content:space-between;">
-                        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;">阴影色<input type="color" class="st-vph-round-col" id="st-mp-fl-sh-col" value="#000000" /></label>
-                        <span style="font-size:11px;color:var(--mp-sub);">可调颜色、程度与范围</span>
+                        <label class="st-mp-flat-col-item">阴影色<input type="color" class="st-vph-round-col" id="st-mp-fl-sh-col" value="#000000" /></label>
                       </div>
                       <div class="st-mp-row">
                         <span style="font-size:11.5px;color:var(--mp-sub);width:54px;">阴影深</span>
@@ -77526,11 +77478,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <span id="st-mp-fl-shb-v" style="font-size:11px;width:36px;text-align:right;">22px</span>
                       </div>
                     </div>
-                    <div class="st-mp-cell">
+                    <div class="st-mp-flat-row">
                       <span class="st-mp-cell-lbl">显示双行 / 翻译</span>
                       <button class="st-mp-switch on" id="st-mp-fl-lines-sw" type="button"></button>
                     </div>
-                    <div class="st-mp-cell-col">
+                    <div class="st-mp-flat-col">
                       <span class="st-mp-cell-lbl">文字对齐</span>
                       <div class="st-mp-seg-pill" id="st-mp-fl-align-seg">
                         <button class="st-mp-seg-opt" data-fla="left" type="button">左对齐</button>
@@ -77538,7 +77490,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <button class="st-mp-seg-opt" data-fla="right" type="button">右对齐</button>
                       </div>
                     </div>
-                    <div class="st-mp-cell-col">
+                    <div class="st-mp-flat-col">
                       <span class="st-mp-cell-lbl">悬浮样式</span>
                       <div class="st-mp-seg-pill" id="st-mp-fl-style-seg">
                         <button class="st-mp-seg-opt" data-fls="clean" type="button">纯净</button>
@@ -77547,19 +77499,19 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <button class="st-mp-seg-opt" data-fls="minimal" type="button">左竖线</button>
                       </div>
                     </div>
-                    <div class="st-mp-cell-col">
+                    <div class="st-mp-flat-col">
                       <span class="st-mp-cell-lbl">配色方案</span>
                       <div class="st-mp-seg-pill" id="st-mp-fl-theme-seg">
                         <button class="st-mp-seg-opt" data-flth="custom" type="button">自定义配色</button>
-                        <button class="st-mp-seg-opt" data-flth="st" type="button">自动跟随酒馆</button>
+                        <button class="st-mp-seg-opt" data-flth="st" type="button">跟随酒馆</button>
                       </div>
-                      <div class="st-mp-row" id="st-mp-fl-col-row" style="justify-content:space-between;padding-top:2px;">
-                        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;">主色<input type="color" class="st-vph-round-col" id="st-mp-fl-col" value="#ffffff" /></label>
-                        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;">次色<input type="color" class="st-vph-round-col" id="st-mp-fl-subcol" value="#e5e5ea" /></label>
-                        <label id="st-mp-fl-bgcol-lbl" style="display:flex;align-items:center;gap:5px;font-size:11.5px;">底色<input type="color" class="st-vph-round-col" id="st-mp-fl-bgcol" value="#1c1c1e" /></label>
+                      <div class="st-mp-flat-colors" id="st-mp-fl-col-row">
+                        <label class="st-mp-flat-col-item">主色<input type="color" class="st-vph-round-col" id="st-mp-fl-col" value="#ffffff" /></label>
+                        <label class="st-mp-flat-col-item">次色<input type="color" class="st-vph-round-col" id="st-mp-fl-subcol" value="#e5e5ea" /></label>
+                        <label class="st-mp-flat-col-item" id="st-mp-fl-bgcol-lbl">底色<input type="color" class="st-vph-round-col" id="st-mp-fl-bgcol" value="#1c1c1e" /></label>
                       </div>
                     </div>
-                    <div class="st-mp-cell-col">
+                    <div class="st-mp-flat-col">
                       <div class="st-mp-row">
                         <span style="font-size:11.5px;color:var(--mp-sub);width:54px;">字号</span>
                         <div class="st-mp-bar-track" id="st-mp-fl-size-bar"><div class="st-mp-bar-fill" id="st-mp-fl-size-fill"></div></div>
@@ -79621,7 +79573,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mpHead.addEventListener('pointercancel', () => { _thTap = false; });
     }
 
-    // 账号页折叠抽屉（密码/验证码、Cookie/节点）
+    // 账号页平台切换（网易云 / QQ 音乐）+ 极简折叠行
+    mpPanel.querySelectorAll('#st-mp-acc-plat-seg .st-mp-seg-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.aplat;
+        mpPanel.querySelectorAll('#st-mp-acc-plat-seg .st-mp-seg-opt').forEach(b => b.classList.toggle('active', b === btn));
+        mpPanel.querySelectorAll('.st-mp-acc-pane').forEach(pane => pane.classList.toggle('active', pane.dataset.aplatPane === p));
+      });
+    });
     const bindAccDrawer = (btnId, drawerId, siblingPairs = []) => {
       const btn = mpPanel.querySelector(btnId);
       const dr = mpPanel.querySelector(drawerId);
@@ -79629,11 +79588,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       btn.addEventListener('click', () => {
         const nextOpen = !dr.classList.contains('open');
         siblingPairs.forEach(([sb, sd]) => {
-          mpPanel.querySelector(sb)?.classList.remove('active');
+          const sBtn = mpPanel.querySelector(sb);
+          const sHint = sBtn && sBtn.querySelector('.st-mp-flat-hint');
+          if (sHint) sHint.textContent = '展开';
           mpPanel.querySelector(sd)?.classList.remove('open');
         });
-        btn.classList.toggle('active', nextOpen);
         dr.classList.toggle('open', nextOpen);
+        const hint = btn.querySelector('.st-mp-flat-hint');
+        if (hint) hint.textContent = nextOpen ? '收起' : '展开';
       });
     };
     bindAccDrawer('#st-mp-ne-fold-pwd', '#st-mp-ne-pwd-drawer', [['#st-mp-ne-fold-adv', '#st-mp-ne-adv-drawer']]);
