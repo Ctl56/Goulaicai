@@ -17043,6 +17043,7 @@
       activePxCtx.save();
       activePxCtx.translate(_dx, _dy);
     }
+    try {
     const hc = hx - 1;
     const ol = '#3b2a22';
 
@@ -19239,8 +19240,10 @@
       px(hc - 2, hy - 6 - cb, '#ffffff'); px(hc - 1, hy - 6 - cb, '#ffffff'); px(hc, hy - 6 - cb, '#ffffff'); px(hc + 1, hy - 6 - cb, '#ffffff'); px(hc + 2, hy - 6 - cb, '#e8f4ff');
       px(hc - 1, hy - 7 - cb, '#ffffff'); px(hc, hy - 7 - cb, '#ffffff'); px(hc + 1, hy - 7 - cb, '#ffffff');
     }
-    if (_hasSubPxOff && activePxCtx) {
-      activePxCtx.restore();
+    } finally {
+      if (_hasSubPxOff && activePxCtx) {
+        activePxCtx.restore();
+      }
     }
   };
 
@@ -40563,6 +40566,7 @@
         config.puppyAccOffsets = prevOffsets;
       }
       ctx2.restore();
+      ctx2.setTransform(sx, 0, 0, sy, 0, 0);
     };
 
     drawMiniDog(shot.myLook || {
