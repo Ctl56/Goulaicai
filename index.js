@@ -76582,10 +76582,19 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             return { tracks: results, hasMore: Boolean(d.hasMore) };
           }
         } catch (_) {}
-        // 直连全球曲库兜底（免受 Spotify 2026 开发模式 Premium/limit 限制，秒出高清封面与歌曲）
+        // 免 CORS 阻塞的 JSONP 全球曲库兜底（任何浏览器/手机端均可直连，秒出高清封面与歌曲）
         try {
           const itLim = 25, itOff = (page - 1) * itLim;
-          const idata = await mpFetchJson(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=${itLim}&offset=${itOff}`, {}, 9000);
+          const idata = await new Promise((resolve, reject) => {
+            const cbName = '__stItJsonp_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+            const sc = doc.createElement('script');
+            const tm = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 9000);
+            const cleanup = () => { clearTimeout(tm); try { delete win[cbName]; } catch (_) { win[cbName] = undefined; } try { sc.remove(); } catch (_) {} };
+            win[cbName] = (res) => { cleanup(); resolve(res); };
+            sc.onerror = () => { cleanup(); reject(new Error('jsonp err')); };
+            sc.src = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=${itLim}&offset=${itOff}&callback=${cbName}`;
+            (doc.head || doc.documentElement).appendChild(sc);
+          });
           const items = Array.isArray(idata?.results) ? idata.results : [];
           if (items.length) {
             items.forEach(t => results.push({
@@ -76645,6 +76654,36 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           return { tracks: results, hasMore: arr.length >= 40 };
         }
       } catch (_) {}
+      if (srcType === 'tencent') {
+        // GDStudio 波动时自动走专属 Worker QQ 官方搜索，绝不轻易搜空
+        try {
+          const base = (mCfg.neteaseApi || '').trim().replace(/\/+$/, '') || 'https://goulaicai-music.chanbaek99461.workers.dev';
+          const d = await mpFetchJson(`${base}/qq/search?${new URLSearchParams({ q, page: String(page), limit: '30' }).toString()}`, {}, 9000);
+          if (d?.code === 200 && Array.isArray(d.tracks) && d.tracks.length) {
+            d.tracks.forEach(s => results.push({
+              id: 'qq_' + s.id, rawId: String(s.id), source: 'tencent',
+              name: s.name || '未知歌曲', artist: s.artist || '未知歌手',
+              album: s.album || '', albumId: s.albumId || '',
+              cover: s.cover || '', duration: Number(s.duration) || 0,
+            }));
+            return { tracks: results, hasMore: Boolean(d.hasMore) };
+          }
+        } catch (_) {}
+        // 再兜底走 Meting 镜像
+        for (const mUrl of METING_MIRRORS) {
+          try {
+            const arr = await mpFetchJson(`${mUrl}?type=search&server=tencent&id=${encodeURIComponent(q)}`, {}, 6500);
+            if (Array.isArray(arr) && arr.length) {
+              arr.slice(0, 30).forEach((s, idx) => results.push({
+                id: 'qq_mt_' + (s.id || idx), rawId: String(s.id || ''), source: 'tencent',
+                name: s.name || s.title || '未知歌曲', artist: s.artist || s.author || '未知歌手',
+                album: s.album || '', cover: s.pic || '',
+              }));
+              return { tracks: results, hasMore: false };
+            }
+          } catch (_) {}
+        }
+      }
       if (srcType === 'netease') {
         try {
           const d = await callNeteaseApi('/cloudsearch', { keywords: q, limit, offset, type: 1 }, Boolean(mCfg.neteaseCookie));
