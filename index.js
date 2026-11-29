@@ -77278,7 +77278,25 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <div class="st-mp-acc-name">Spotify</div>
                         <div class="st-mp-acc-sub" id="st-mp-sp-status">未登录</div>
                       </div>
-                      <button class="st-mp-btn sm accent" id="st-mp-sp-sync-btn" type="button">同步歌单</button>
+                      <button class="st-mp-btn sm accent" id="st-mp-sp-oauth-btn" type="button">账号登录</button>
+                    </div>
+                    <button class="st-mp-flat-link" id="st-mp-sp-sync-btn" type="button">
+                      <span>同步我的歌单</span>
+                      <span class="st-mp-flat-hint">拉取云端歌单</span>
+                    </button>
+                    <button class="st-mp-flat-link" id="st-mp-sp-fold-oauth" type="button">
+                      <span>官方账号授权配置</span>
+                      <span class="st-mp-flat-hint">展开</span>
+                    </button>
+                    <div class="st-mp-acc-drawer" id="st-mp-sp-oauth-drawer">
+                      <div class="st-mp-row">
+                        <div class="st-mp-inp-wrap"><input id="st-mp-sp-client-id" type="text" placeholder="粘贴 Spotify Client ID" /></div>
+                        <button class="st-mp-btn sm" id="st-mp-sp-copy-cb" type="button" style="flex-shrink:0;">复制回调</button>
+                      </div>
+                      <div class="st-mp-row">
+                        <div class="st-mp-inp-wrap"><input id="st-mp-sp-auth-code" type="text" placeholder="手机端可粘贴授权码完成登录" /></div>
+                        <button class="st-mp-btn sm accent" id="st-mp-sp-code-ok" type="button" style="flex-shrink:0;">确认</button>
+                      </div>
                     </div>
                     <button class="st-mp-flat-link" id="st-mp-sp-fold-ck" type="button">
                       <span>sp_dc Cookie / Token 登录</span>
@@ -77305,8 +77323,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                       <span class="st-mp-flat-hint">查看</span>
                     </button>
                     <div class="st-mp-guide-box" id="st-mp-sp-guide">
-                      <div><b>sp_dc Cookie：</b>电脑登录 <code>open.spotify.com</code> -> 按 <code>F12</code> -> 点顶部 <b>Application</b> -> 左侧 <b>Cookies</b> -> 选 <code>https://open.spotify.com</code> -> 复制 <code>sp_dc</code> 的 Value 粘贴保存即可同步个人歌单。</div>
-                      <div><b>免登录导入：</b>任意公开的 Spotify 歌单链接都可以直接粘贴到上方导入，播放时会自动匹配完整音源与同步歌词。</div>
+                      <div><b>官方账号登录：</b>打开 <code>developer.spotify.com/dashboard</code> 点 Create app，Redirect URI 点上方「复制回调」粘贴进去，把生成的 <b>Client ID</b> 填好后点右上角「账号登录」即可用 Spotify 邮箱/密码/Google/Apple 直接授权，且长期自动续期。</div>
+                      <div><b>sp_dc Cookie：</b>电脑登录 <code>open.spotify.com</code> -> 按 <code>F12</code> -> <b>Application</b> -> <b>Cookies</b> -> 复制 <code>sp_dc</code> 的 Value 粘贴保存即可。</div>
                     </div>
                     <button class="st-mp-flat-link" id="st-mp-sp-logout-btn" type="button" style="color:var(--mp-sub);">
                       <span>退出当前账号</span>
@@ -78235,8 +78253,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const qqApi = mpPanel.querySelector('#st-mp-qq-api'); if (qqApi) qqApi.value = mCfg.qqApi || '';
       const qqSt = mpPanel.querySelector('#st-mp-qq-status');
       if (qqSt) qqSt.textContent = mCfg.qqUser?.nickname ? `已登录：${mCfg.qqUser.nickname}` : (mCfg.qqCookie ? '已存 Cookie' : (mCfg.qqApi ? '已填节点' : '未配置'));
+      const spCid = mpPanel.querySelector('#st-mp-sp-client-id');
+      if (spCid && !spCid.value && mCfg.spotifyClientId) spCid.value = mCfg.spotifyClientId;
       const spSt = mpPanel.querySelector('#st-mp-sp-status');
-      if (spSt) spSt.textContent = mCfg.spotifyUser?.display_name ? `已登录：${mCfg.spotifyUser.display_name}` : (mCfg.spotifyCookie ? '已存凭据' : '未登录');
+      if (spSt) spSt.textContent = mCfg.spotifyUser?.display_name ? `已登录：${mCfg.spotifyUser.display_name}` : ((mCfg.spotifyAccessToken || mCfg.spotifyCookie) ? '已登录' : '未登录');
       mpPanel.querySelector('#st-mp-unblock-btn')?.classList.toggle('on', mCfg.autoUnblock !== false);
     };
 
@@ -79652,21 +79672,148 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     bindAccDrawer('#st-mp-ne-fold-pwd', '#st-mp-ne-pwd-drawer', [['#st-mp-ne-fold-adv', '#st-mp-ne-adv-drawer']]);
     bindAccDrawer('#st-mp-ne-fold-adv', '#st-mp-ne-adv-drawer', [['#st-mp-ne-fold-pwd', '#st-mp-ne-pwd-drawer']]);
     bindAccDrawer('#st-mp-qq-fold-adv', '#st-mp-qq-adv-drawer', []);
-    bindAccDrawer('#st-mp-sp-fold-ck', '#st-mp-sp-ck-drawer', [['#st-mp-sp-fold-imp', '#st-mp-sp-imp-drawer']]);
-    bindAccDrawer('#st-mp-sp-fold-imp', '#st-mp-sp-imp-drawer', [['#st-mp-sp-fold-ck', '#st-mp-sp-ck-drawer']]);
+    bindAccDrawer('#st-mp-sp-fold-oauth', '#st-mp-sp-oauth-drawer', [['#st-mp-sp-fold-ck', '#st-mp-sp-ck-drawer'], ['#st-mp-sp-fold-imp', '#st-mp-sp-imp-drawer']]);
+    bindAccDrawer('#st-mp-sp-fold-ck', '#st-mp-sp-ck-drawer', [['#st-mp-sp-fold-oauth', '#st-mp-sp-oauth-drawer'], ['#st-mp-sp-fold-imp', '#st-mp-sp-imp-drawer']]);
+    bindAccDrawer('#st-mp-sp-fold-imp', '#st-mp-sp-imp-drawer', [['#st-mp-sp-fold-oauth', '#st-mp-sp-oauth-drawer'], ['#st-mp-sp-fold-ck', '#st-mp-sp-ck-drawer']]);
 
-    // Spotify 登录、同步歌单与公开歌单导入
+    // Spotify 官方 OAuth PKCE 账号登录 + 自动刷新令牌 + 同步歌单 + 公开歌单导入
+    const getSpotifyWorkerBase = () => (mCfg.neteaseApi || '').trim().replace(/\/+$/, '') || 'https://goulaicai-music.chanbaek99461.workers.dev';
+    const getSpotifyRedirectUri = () => `${getSpotifyWorkerBase()}/spotify/callback`;
+    let spPkceVerifier = '', spPkceState = '';
+
+    const spGenRandom = (len = 64) => {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+      const arr = new Uint8Array(len);
+      (win.crypto || crypto).getRandomValues(arr);
+      return Array.from(arr, x => chars[x % chars.length]).join('');
+    };
+    const spSha256B64Url = async (str) => {
+      const buf = await (win.crypto || crypto).subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    };
+    const ensureSpotifyAccessToken = async () => {
+      if (mCfg.spotifyAccessToken && Date.now() < (Number(mCfg.spotifyTokenExp) || 0) - 60000) {
+        return mCfg.spotifyAccessToken;
+      }
+      if (mCfg.spotifyRefreshToken && mCfg.spotifyClientId) {
+        try {
+          const qs = new URLSearchParams({
+            grant_type: 'refresh_token',
+            client_id: mCfg.spotifyClientId,
+            refresh_token: mCfg.spotifyRefreshToken,
+          });
+          const d = await mpFetchJson(`${getSpotifyWorkerBase()}/spotify/oauth/token?${qs.toString()}`, {}, 12000);
+          if (d?.code === 200 && d.access_token) {
+            mCfg.spotifyAccessToken = d.access_token;
+            if (d.refresh_token) mCfg.spotifyRefreshToken = d.refresh_token;
+            mCfg.spotifyTokenExp = Date.now() + (Number(d.expires_in) || 3600) * 1000;
+            saveConfig();
+            return mCfg.spotifyAccessToken;
+          }
+        } catch (_) {}
+      }
+      return '';
+    };
     const callSpotifyApi = async (spPath, params = {}) => {
-      const base = (mCfg.neteaseApi || '').trim().replace(/\/+$/, '') || 'https://goulaicai-music.chanbaek99461.workers.dev';
+      const base = getSpotifyWorkerBase();
       const qs = new URLSearchParams();
       Object.entries(params || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, String(v)); });
-      const raw = String(mCfg.spotifyCookie || '').trim();
-      if (raw) {
-        if (/^Bearer\s+/i.test(raw) || raw.startsWith('BQ')) qs.set('token', raw.replace(/^Bearer\s+/i, '').trim());
-        else qs.set('sp_dc', raw.replace(/^sp_dc=/i, '').split(';')[0].trim());
+      const oauthTok = await ensureSpotifyAccessToken();
+      if (oauthTok) {
+        qs.set('token', oauthTok);
+      } else {
+        const raw = String(mCfg.spotifyCookie || '').trim();
+        if (raw) {
+          if (/^Bearer\s+/i.test(raw) || raw.startsWith('BQ')) qs.set('token', raw.replace(/^Bearer\s+/i, '').trim());
+          else qs.set('sp_dc', raw.replace(/^sp_dc=/i, '').split(';')[0].trim());
+        }
       }
       return await mpFetchJson(`${base}${spPath}?${qs.toString()}`, {}, 14000);
     };
+    const finishSpotifyOAuthCode = async (code) => {
+      const cid = (mpPanel.querySelector('#st-mp-sp-client-id')?.value || mCfg.spotifyClientId || '').trim();
+      const verifier = spPkceVerifier || (win.sessionStorage && win.sessionStorage.getItem('goulaicai_sp_pkce_v')) || '';
+      if (!cid || !verifier || !code) { showImmNotice('缺少授权上下文，请重新点击「账号登录」'); return; }
+      showImmNotice('正在完成 Spotify 账号登录...');
+      try {
+        const qs = new URLSearchParams({
+          grant_type: 'authorization_code',
+          client_id: cid,
+          code: String(code).trim(),
+          redirect_uri: getSpotifyRedirectUri(),
+          code_verifier: verifier,
+        });
+        const d = await mpFetchJson(`${getSpotifyWorkerBase()}/spotify/oauth/token?${qs.toString()}`, {}, 14000);
+        if (d?.code === 200 && d.access_token) {
+          mCfg.spotifyClientId = cid;
+          mCfg.spotifyAccessToken = d.access_token;
+          if (d.refresh_token) mCfg.spotifyRefreshToken = d.refresh_token;
+          mCfg.spotifyTokenExp = Date.now() + (Number(d.expires_in) || 3600) * 1000;
+          try {
+            const me = await callSpotifyApi('/spotify/me');
+            if (me?.code === 200 && me.profile) mCfg.spotifyUser = me.profile;
+          } catch (_) {}
+          saveConfig(); syncAccountUI();
+          const cdInp = mpPanel.querySelector('#st-mp-sp-auth-code'); if (cdInp) cdInp.value = '';
+          showImmNotice(`Spotify 登录成功${mCfg.spotifyUser?.display_name ? '：' + mCfg.spotifyUser.display_name : ''}`);
+        } else {
+          showImmNotice(d?.message || 'Spotify 授权码无效或已过期，请重试');
+        }
+      } catch (_) { showImmNotice('Spotify 授权交换失败，请确认音乐 Worker 已更新到最新版'); }
+    };
+    if (!win.__stSpOAuthMsgBound) {
+      win.__stSpOAuthMsgBound = true;
+      win.addEventListener('message', (ev) => {
+        const d = ev?.data;
+        if (!d || d.type !== 'goulaicai_sp_oauth') return;
+        if (d.error) { showImmNotice('Spotify 授权已取消：' + d.error); return; }
+        if (d.code && (!spPkceState || d.state === spPkceState)) finishSpotifyOAuthCode(d.code);
+      });
+    }
+    mpPanel.querySelector('#st-mp-sp-copy-cb')?.addEventListener('click', async () => {
+      const uri = getSpotifyRedirectUri();
+      try { await navigator.clipboard.writeText(uri); showImmNotice('已复制回调地址：' + uri); }
+      catch (_) { showImmNotice('回调地址：' + uri); }
+    });
+    mpPanel.querySelector('#st-mp-sp-oauth-btn')?.addEventListener('click', async () => {
+      const cidInp = mpPanel.querySelector('#st-mp-sp-client-id');
+      const cid = (cidInp?.value || mCfg.spotifyClientId || '').trim();
+      if (!cid) {
+        mpPanel.querySelector('#st-mp-sp-oauth-drawer')?.classList.add('open');
+        const h = mpPanel.querySelector('#st-mp-sp-fold-oauth .st-mp-flat-hint'); if (h) h.textContent = '收起';
+        mpPanel.querySelector('#st-mp-sp-guide')?.classList.add('open');
+        showImmNotice('首次使用官方账号登录，请先填入你的 Spotify Client ID（下方有教程）');
+        return;
+      }
+      mCfg.spotifyClientId = cid; saveConfig();
+      try {
+        spPkceVerifier = spGenRandom(64);
+        spPkceState = spGenRandom(16);
+        try { win.sessionStorage && win.sessionStorage.setItem('goulaicai_sp_pkce_v', spPkceVerifier); } catch (_) {}
+        const challenge = await spSha256B64Url(spPkceVerifier);
+        const authQs = new URLSearchParams({
+          response_type: 'code',
+          client_id: cid,
+          scope: 'user-read-private user-read-email playlist-read-private playlist-read-collaborative user-library-read',
+          code_challenge_method: 'S256',
+          code_challenge: challenge,
+          redirect_uri: getSpotifyRedirectUri(),
+          state: spPkceState,
+        });
+        const authUrl = `https://accounts.spotify.com/authorize?${authQs.toString()}`;
+        const pop = win.open(authUrl, 'goulaicai_spotify_auth', 'width=480,height=680');
+        if (!pop) {
+          showImmNotice('浏览器拦截了弹窗，请允许弹窗或在下方使用 sp_dc 登录');
+        } else {
+          showImmNotice('已打开 Spotify 官方登录页，授权后将自动返回');
+        }
+      } catch (_) { showImmNotice('当前环境不支持加密校验，请改用 sp_dc Cookie 登录'); }
+    });
+    mpPanel.querySelector('#st-mp-sp-code-ok')?.addEventListener('click', () => {
+      const code = (mpPanel.querySelector('#st-mp-sp-auth-code')?.value || '').trim();
+      if (!code) { showImmNotice('请先粘贴回调页面复制的授权码'); return; }
+      finishSpotifyOAuthCode(code);
+    });
     const importSpotifyPlaylistById = async (rawInput) => {
       const s = String(rawInput || '').trim();
       const m = s.match(/playlist[/:]([a-zA-Z0-9]{10,40})/i) || s.match(/^([a-zA-Z0-9]{22})$/);
@@ -79674,7 +79821,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (!pid) { showImmNotice('请先输入 Spotify 歌单链接或 ID'); return false; }
       const d = await callSpotifyApi('/spotify/playlist/tracks', { id: pid });
       if (!d || d.code !== 200 || !Array.isArray(d.tracks) || !d.tracks.length) {
-        showImmNotice(d?.message || '未拉取到 Spotify 歌单曲目，请检查链接或 sp_dc');
+        showImmNotice(d?.message || '未拉取到 Spotify 歌单曲目，请检查链接或登录状态');
         return false;
       }
       const tracks = d.tracks.map(t => ({
@@ -79725,12 +79872,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       }
     });
     mpPanel.querySelector('#st-mp-sp-sync-btn')?.addEventListener('click', async () => {
-      if (!mCfg.spotifyCookie) { showImmNotice('请先在下方填写 sp_dc Cookie 或 Token，或直接导入公开歌单链接'); return; }
+      if (!mCfg.spotifyAccessToken && !mCfg.spotifyRefreshToken && !mCfg.spotifyCookie) {
+        showImmNotice('请先点击右上角「账号登录」或填写 sp_dc Cookie'); return;
+      }
       showImmNotice('正在获取你的 Spotify 歌单...');
       try {
         const d = await callSpotifyApi('/spotify/playlists');
         if (!d || d.code !== 200 || !Array.isArray(d.playlists) || !d.playlists.length) {
-          showImmNotice(d?.message || '未获取到 Spotify 歌单，请检查 sp_dc 是否有效');
+          showImmNotice(d?.message || '未获取到 Spotify 歌单，请检查登录状态');
           return;
         }
         let synced = 0, total = 0;
@@ -79767,7 +79916,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     });
     mpPanel.querySelector('#st-mp-sp-logout-btn')?.addEventListener('click', () => {
       mpConfirm('退出 Spotify 账号', '确定清除已保存的 Spotify 登录信息吗？', '确认退出', () => {
-        mCfg.spotifyCookie = ''; mCfg.spotifyUser = null;
+        mCfg.spotifyCookie = ''; mCfg.spotifyAccessToken = ''; mCfg.spotifyRefreshToken = ''; mCfg.spotifyTokenExp = 0; mCfg.spotifyUser = null;
         const inp = mpPanel.querySelector('#st-mp-sp-cookie'); if (inp) inp.value = '';
         saveConfig(); syncAccountUI(); showImmNotice('已退出 Spotify 账号');
       });
