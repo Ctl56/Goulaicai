@@ -6441,7 +6441,7 @@
     }
     #st-tb-quick-dock {
       position: fixed;
-      z-index: 2147483645;
+      z-index: 2147483647 !important;
       display: none;
       align-items: center;
       gap: 4px;
@@ -10349,7 +10349,7 @@
                   <div class="st-tb-cth-item"><span>次要文字</span><input id="st-tb-cth-sub" class="st-vph-round-col" type="color" value="#9e948c" style="width:19px;height:19px;" /></div>
                   <div class="st-tb-cth-item"><span>强调按钮</span><input id="st-tb-cth-accent" class="st-vph-round-col" type="color" value="#d4b494" style="width:19px;height:19px;" /></div>
                   <div class="st-tb-cth-item"><span>按钮字色</span><input id="st-tb-cth-accent-txt" class="st-vph-round-col" type="color" value="#1b1817" style="width:19px;height:19px;" /></div>
-                  <div class="st-tb-cth-item"><span>边框颜色</span><input id="st-tb-cth-border" class="st-vph-round-col" type="color" value="#f1ebe5" style="width:19px;height:19px;" /></div>
+                  <div class="st-tb-cth-item"><span style="white-space:nowrap;flex-shrink:0;">边色</span><input id="st-tb-cth-border" class="st-vph-round-col" type="color" value="#f1ebe5" style="width:19px;height:19px;" /></div>
                   <div class="st-tb-cth-item"><span>阴影颜色</span><input id="st-tb-cth-shadow" class="st-vph-round-col" type="color" value="#000000" style="width:19px;height:19px;" /></div>
                   <div class="st-tb-cth-item">
                     <span>背景渐变</span>
@@ -10375,7 +10375,7 @@
                   <span id="st-tb-cth-balpha-val">16%</span>
                 </div>
                 <div class="st-tb-slider-row" style="margin-bottom:7px;">
-                  <span>阴影浓度</span>
+                  <span style="white-space:nowrap;flex-shrink:0;">浓度</span>
                   <input class="st-tb-range" id="st-tb-cth-shalpha" type="range" min="0" max="100" step="2" value="22" />
                   <span id="st-tb-cth-shalpha-val">22%</span>
                 </div>
@@ -10577,12 +10577,12 @@
               </div>
               <div id="st-tb-badge-bs-box" style="display:none;padding:6px 8px;border-radius:8px;background:var(--tb-card,rgba(127,127,127,0.06));margin-bottom:8px;">
                 <div class="st-tb-slider-row" style="margin-bottom:5px;">
-                  <span>边框粗细</span>
+                  <span style="white-space:nowrap;flex-shrink:0;">边粗</span>
                   <input class="st-tb-range" id="st-tb-badge-bw" type="range" min="0" max="4" step="0.5" value="1" />
                   <span id="st-tb-badge-bw-val">1px</span>
                 </div>
                 <div class="st-tb-slider-row" style="margin-bottom:5px;">
-                  <span>边框颜色</span>
+                  <span style="white-space:nowrap;flex-shrink:0;">边色</span>
                   <input id="st-tb-badge-bcol" class="st-vph-round-col" type="color" value="#888888" style="width:18px;height:18px;flex:0 0 auto;" />
                   <input class="st-tb-range" id="st-tb-badge-balpha" type="range" min="0" max="100" step="2" value="22" />
                   <span id="st-tb-badge-balpha-val">22%</span>
@@ -10596,17 +10596,17 @@
                 </div>
                 <div id="st-tb-badge-sh-sliders">
                   <div class="st-tb-slider-row" style="margin-bottom:4px;">
-                    <span>阴影范围</span>
+                    <span style="white-space:nowrap;flex-shrink:0;">范围</span>
                     <input class="st-tb-range" id="st-tb-badge-shblur" type="range" min="0" max="40" step="1" value="10" />
                     <span id="st-tb-badge-shblur-val">10px</span>
                   </div>
                   <div class="st-tb-slider-row" style="margin-bottom:4px;">
-                    <span>阴影大小</span>
+                    <span style="white-space:nowrap;flex-shrink:0;">大小</span>
                     <input class="st-tb-range" id="st-tb-badge-shspread" type="range" min="-6" max="16" step="1" value="0" />
                     <span id="st-tb-badge-shspread-val">0px</span>
                   </div>
                   <div class="st-tb-slider-row" style="margin-bottom:0;">
-                    <span>阴影浓度</span>
+                    <span style="white-space:nowrap;flex-shrink:0;">浓度</span>
                     <input class="st-tb-range" id="st-tb-badge-shalpha" type="range" min="0" max="100" step="2" value="16" />
                     <span id="st-tb-badge-shalpha-val">16%</span>
                   </div>
@@ -10636,12 +10636,12 @@
               </div>
               <div id="st-tb-qd-bs-box" style="display:none;padding:6px 8px;border-radius:8px;background:var(--tb-card,rgba(127,127,127,0.06));margin-bottom:8px;">
                 <div class="st-tb-slider-row" style="margin-bottom:5px;">
-                  <span>边框粗细</span>
+                  <span style="white-space:nowrap;flex-shrink:0;">边粗</span>
                   <input class="st-tb-range" id="st-tb-qd-bw" type="range" min="0" max="4" step="0.5" value="1" />
                   <span id="st-tb-qd-bw-val">1px</span>
                 </div>
                 <div class="st-tb-slider-row" style="margin-bottom:5px;">
-                  <span>边框颜色</span>
+                  <span style="white-space:nowrap;flex-shrink:0;">边色</span>
                   <input id="st-tb-qd-bcol" class="st-vph-round-col" type="color" value="#888888" style="width:18px;height:18px;flex:0 0 auto;" />
                   <input class="st-tb-range" id="st-tb-qd-balpha" type="range" min="0" max="100" step="2" value="22" />
                   <span id="st-tb-qd-balpha-val">22%</span>
@@ -10655,17 +10655,17 @@
                 </div>
                 <div id="st-tb-qd-sh-sliders">
                   <div class="st-tb-slider-row" style="margin-bottom:4px;">
-                    <span>阴影范围</span>
+                    <span style="white-space:nowrap;flex-shrink:0;">范围</span>
                     <input class="st-tb-range" id="st-tb-qd-shblur" type="range" min="0" max="40" step="1" value="16" />
                     <span id="st-tb-qd-shblur-val">16px</span>
                   </div>
                   <div class="st-tb-slider-row" style="margin-bottom:4px;">
-                    <span>阴影大小</span>
+                    <span style="white-space:nowrap;flex-shrink:0;">大小</span>
                     <input class="st-tb-range" id="st-tb-qd-shspread" type="range" min="-6" max="16" step="1" value="0" />
                     <span id="st-tb-qd-shspread-val">0px</span>
                   </div>
                   <div class="st-tb-slider-row" style="margin-bottom:0;">
-                    <span>阴影浓度</span>
+                    <span style="white-space:nowrap;flex-shrink:0;">浓度</span>
                     <input class="st-tb-range" id="st-tb-qd-shalpha" type="range" min="0" max="100" step="2" value="18" />
                     <span id="st-tb-qd-shalpha-val">18%</span>
                   </div>
@@ -63218,19 +63218,13 @@
       if (dxL >= -6 && dxL <= 12) return 'w';
       return '';
     };
-    const isOuterRim = (ev) => {
-      const r = boxEl.getBoundingClientRect();
-      return (r.right - ev.clientX <= 10) || (ev.clientX - r.left <= 10) || (r.bottom - ev.clientY <= 10) || (ev.clientY - r.top <= 8);
-    };
     boxEl.addEventListener('pointerdown', (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest('button, input, select, textarea, a, label')) return;
       const edge = detectEdge(ev);
       if (!edge) return;
-      const hitCtrl = ev.target && ev.target.closest && ev.target.closest('button, input, select, textarea, a');
-      if (hitCtrl && !isOuterRim(ev)) return;
       ev.stopImmediatePropagation();
       ev.stopPropagation();
       ev.preventDefault();
-      armClickShield(3000);
       const r = boxEl.getBoundingClientRect();
       boxEl.style.left = `${Math.round(r.left)}px`;
       boxEl.style.top = `${Math.round(r.top)}px`;
@@ -63254,7 +63248,10 @@
       ev.preventDefault();
       const dx = ev.clientX - rs.sx;
       const dy = ev.clientY - rs.sy;
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) rs.moved = true;
+      if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+        rs.moved = true;
+        armClickShield(1500);
+      }
       const ed = rs.edge;
       if (ed.includes('e')) {
         boxEl.style.width = `${Math.round(clamp(rs.ow + dx, minW, maxW()))}px`;
@@ -63275,13 +63272,15 @@
     }, true);
     const endRs = (ev) => {
       if (!rs || rs.id !== ev.pointerId) return;
+      const wasMoved = rs.moved;
       ev.stopImmediatePropagation();
       ev.stopPropagation();
       ev.preventDefault();
       rs = null;
-      armClickShield(450);
+      if (wasMoved) armClickShield(220);
+      else { rzShieldUntil = 0; win.__stTbGlobalClickShieldUntil = 0; }
       try { boxEl.releasePointerCapture(ev.pointerId); } catch (_) {}
-      saveBoxRect();
+      if (wasMoved) saveBoxRect();
     };
     boxEl.addEventListener('pointerup', endRs, true);
     boxEl.addEventListener('pointercancel', endRs, true);
@@ -73507,14 +73506,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           bdStyleMask.id = 'st-tb-bd-style-modal';
           bdStyleMask.className = 'st-tb-qd-modal-mask';
           bdStyleMask.style.cssText = 'z-index:10038;background:transparent !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;pointer-events:none !important;';
-          bdStyleMask.innerHTML = `<div class="st-tb-qd-modal" style="width:min(340px,calc(100vw - 24px));max-height:min(78vh,520px);pointer-events:auto !important;">
+          bdStyleMask.innerHTML = `<div class="st-tb-qd-modal" style="width:min(340px,calc(100vw - 24px));max-height:min(54vh,420px);pointer-events:auto !important;">
             <div class="st-tb-qd-modal-title"><span>悬浮球与快捷栏样式</span><div style="display:flex;align-items:center;gap:5px;"><button class="st-tb-mini-btn" id="st-tb-bdstyle-preview-qd" type="button">预览快捷栏</button><button class="st-tb-mini-btn active" id="st-tb-bdstyle-close" type="button">完成</button></div></div>
             <div id="st-tb-bd-style-host" style="overflow-y:auto;flex:1 1 auto;min-height:80px;padding-right:2px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;"></div>
           </div>`;
           root.appendChild(bdStyleMask);
           const sBox = bdStyleMask.querySelector('.st-tb-qd-modal');
           const sTitle = bdStyleMask.querySelector('.st-tb-qd-modal-title');
-          if (sBox && sTitle) makeToolboxBoxMovableResizable(sBox, sTitle, { minW: 260, minH: 240, defW: 336 });
+          if (sBox && sTitle) makeToolboxBoxMovableResizable(sBox, sTitle, { minW: 260, minH: 200, defW: 336 });
           bdStyleMask.querySelector('#st-tb-bdstyle-close')?.addEventListener('click', closeBdStyleModal);
           bdStyleMask.querySelector('#st-tb-bdstyle-preview-qd')?.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -73531,7 +73530,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         if (badge) {
           if (badge.classList.contains('hidden')) { badge.classList.remove('hidden'); bdTempRevealed = true; }
           bdPrevZ = badge.style.zIndex || '';
-          badge.style.setProperty('z-index', '2147483644', 'important');
+          badge.style.setProperty('z-index', '2147483646', 'important');
+          if (quickDockEl) quickDockEl.style.setProperty('z-index', '2147483647', 'important');
         }
         const host = bdStyleMask.querySelector('#st-tb-bd-style-host');
         if (host && bodyEl.parentNode !== host) {
@@ -73547,6 +73547,13 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         }
         if (typeof applyBadgeAndDockStyle === 'function') applyBadgeAndDockStyle();
         bdStyleMask.classList.add('open');
+        requestAnimationFrame(() => {
+          const sBox = bdStyleMask.querySelector('.st-tb-qd-modal');
+          if (sBox) {
+            const bh = sBox.offsetHeight || 340;
+            sBox.style.top = `${Math.max(96, win.innerHeight - bh - 14)}px`;
+          }
+        });
       };
       qdCfgMask.querySelector('#st-tb-qd-open-bdstyle')?.addEventListener('click', openBdStyleModal);
       const closeCfg = () => { closeBdStyleModal(); qdCfgMask.classList.remove('open'); };
@@ -75445,9 +75452,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         }
         .st-mp-icon-btn:hover { background: var(--mp-glass-hover); }
         .st-mp-icon-btn:active { transform: scale(0.9); }
-        .st-mp-icon-btn.active { background: var(--mp-accent); color: #ffffff !important; }
+        .st-mp-icon-btn.active { background: var(--mp-accent); color: var(--mp-accent-fg, #ffffff) !important; }
         .st-mp-icon-btn.soft { background: var(--mp-glass); }
-        .st-mp-icon-btn.soft.active { background: var(--mp-accent); color: #ffffff !important; }
+        .st-mp-icon-btn.soft.active { background: var(--mp-accent); color: var(--mp-accent-fg, #ffffff) !important; }
         .st-mp-icon-btn svg { width: 15px; height: 15px; fill: currentColor; display: block; }
         .st-mp-top-vol-pill { padding: 4px 10px; gap: 7px; }
 
@@ -75702,7 +75709,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           white-space: nowrap; flex-shrink: 0;
         }
         .st-mp-btn:hover { background: var(--mp-glass-hover); }
-        .st-mp-btn.accent { background: var(--mp-accent); color: #ffffff !important; }
+        .st-mp-btn.accent { background: var(--mp-accent); color: var(--mp-accent-fg, #ffffff) !important; }
         .st-mp-btn.sm { height: 28px; padding: 0 9px; font-size: 11px; border-radius: 8px; }
         .st-mp-btn svg { width: 14px; height: 14px; fill: currentColor; }
 
@@ -75756,35 +75763,41 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
         .st-mp-genre-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
         .st-mp-genre-card {
-          height: 54px; border-radius: 12px; padding: 10px 12px; color: #fff; font-weight: 700;
-          font-size: 13px; display: flex; align-items: flex-end; cursor: pointer; transition: transform 0.14s ease;
+          height: 46px; border-radius: 12px; padding: 0 13px; color: var(--mp-fg); font-weight: 600;
+          font-size: 12.5px; display: flex; align-items: center; justify-content: space-between;
+          background: var(--mp-glass); cursor: pointer; transition: transform 0.14s ease, background 0.14s ease;
         }
+        .st-mp-genre-card:hover { background: var(--mp-glass-hover); }
         .st-mp-genre-card:active { transform: scale(0.97); }
 
         .st-mp-pl-chips { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-        .st-mp-pl-all-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .st-mp-pl-all-grid { display: flex; flex-direction: column; gap: 6px; }
         .st-mp-pl-card {
-          display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 13px;
-          background: var(--mp-glass); cursor: pointer; transition: transform 0.14s ease, background 0.14s ease;
+          display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 12px;
+          background: var(--mp-glass); cursor: pointer; transition: background 0.14s ease;
           position: relative;
         }
         .st-mp-pl-card:hover { background: var(--mp-glass-hover); }
-        .st-mp-pl-card:active { transform: scale(0.98); }
-        .st-mp-pl-card.active { box-shadow: inset 0 0 0 1.5px var(--mp-accent); }
-        .st-mp-pl-card-cov-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 9px; overflow: hidden; background: linear-gradient(135deg, #f2f3f6 0%, #e1e4eb 100%); }
+        .st-mp-pl-card.active { background: var(--mp-accent-soft); }
+        .st-mp-pl-card.active .st-mp-pl-card-name { color: var(--mp-accent); }
+        .st-mp-pl-card-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--mp-accent); flex-shrink: 0; }
+        .st-mp-pl-card-cov-wrap { position: relative; width: 44px; height: 44px; flex-shrink: 0; border-radius: 9px; overflow: hidden; background: linear-gradient(135deg, #f2f3f6 0%, #e1e4eb 100%); }
         .st-mp-pl-card-cov { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .st-mp-pl-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
         .st-mp-pl-card-play {
-          position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; border-radius: 50%;
-          background: rgba(255,255,255,0.88); color: #1d1d1f !important;
-          display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+          width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+          background: var(--mp-glass-hover); color: var(--mp-fg);
+          display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
         }
         .st-mp-pl-card-play svg { width: 13px; height: 13px; fill: currentColor; }
-        .st-mp-pl-card-name { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .st-mp-pl-card-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
         .st-mp-pl-card-sub { font-size: 11px; color: var(--mp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .st-mp-queue-sheet {
-          position: absolute; inset: 0; z-index: 25; display: none; flex-direction: column;
-          background: var(--mp-bg); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
-          padding: 12px 14px; gap: 10px; overflow: hidden;
+          position: absolute; left: 10px; right: 10px; bottom: 10px; max-height: 74%; z-index: 60;
+          display: none; flex-direction: column; border-radius: 16px;
+          background: var(--mp-bg); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
+          box-shadow: 0 -4px 28px rgba(0, 0, 0, 0.24);
+          padding: 12px 13px; gap: 8px; overflow: hidden;
         }
         .st-mp-queue-sheet.open { display: flex; }
         .st-mp-pl-chip {
@@ -75792,7 +75805,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           background: var(--mp-glass); color: var(--mp-sub); font-size: 11.5px; font-weight: 600;
           cursor: pointer; white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px;
         }
-        .st-mp-pl-chip.active { background: var(--mp-accent); color: #fff !important; }
+        .st-mp-pl-chip.active { background: var(--mp-accent); color: var(--mp-accent-fg, #ffffff) !important; }
 
         .st-mp-pl-hero { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 14px; background: var(--mp-glass); }
         .st-mp-pl-hero-cov-wrap { position: relative; width: 76px; height: 76px; flex-shrink: 0; cursor: pointer; border-radius: 12px; overflow: hidden; }
@@ -75822,7 +75835,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
           font-size: 11px; font-weight: 700; color: #fff;
         }
-        .st-mp-song-chk.checked { background: var(--mp-accent); border-color: var(--mp-accent); }
+        .st-mp-song-chk.checked { background: var(--mp-accent); border-color: var(--mp-accent); color: var(--mp-accent-fg, #ffffff) !important; }
         .st-mp-song-cov { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: linear-gradient(135deg, #f2f3f6 0%, #e1e4eb 100%); }
         .st-mp-song-num { width: 22px; text-align: center; font-size: 12px; color: var(--mp-sub); flex-shrink: 0; font-variant-numeric: tabular-nums; }
         .st-mp-song-info { flex: 1; min-width: 0; }
@@ -76512,10 +76525,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                     </div>
                     <div id="st-mp-search-status" style="font-size:11.5px;color:var(--mp-sub);">输入歌手、歌名或点下方流派直接试听</div>
                     <div class="st-mp-genre-grid" id="st-mp-genre-grid">
-                      <div class="st-mp-genre-card" data-q="华语流行 热歌" style="background:linear-gradient(135deg,#fa2d48,#ff6a88);">华语流行</div>
-                      <div class="st-mp-genre-card" data-q="欧美流行热单" style="background:linear-gradient(135deg,#5856d6,#af52de);">欧美热单</div>
-                      <div class="st-mp-genre-card" data-q="日系治愈 动漫" style="background:linear-gradient(135deg,#ff9500,#ff5e3a);">日系治愈</div>
-                      <div class="st-mp-genre-card" data-q="深夜助眠 轻音乐" style="background:linear-gradient(135deg,#007aff,#32ade6);">深夜轻音</div>
+                      <div class="st-mp-genre-card" data-q="华语流行 热歌"><span>华语流行</span><span style="width:7px;height:7px;border-radius:50%;background:#d8a39d;opacity:0.85;"></span></div>
+                      <div class="st-mp-genre-card" data-q="欧美流行热单"><span>欧美热单</span><span style="width:7px;height:7px;border-radius:50%;background:#a8a4ce;opacity:0.85;"></span></div>
+                      <div class="st-mp-genre-card" data-q="日系治愈 动漫"><span>日系治愈</span><span style="width:7px;height:7px;border-radius:50%;background:#9fb8ad;opacity:0.85;"></span></div>
+                      <div class="st-mp-genre-card" data-q="深夜助眠 轻音乐"><span>深夜轻音</span><span style="width:7px;height:7px;border-radius:50%;background:#9eb4c7;opacity:0.85;"></span></div>
                     </div>
                     <div id="st-mp-album-sec" style="display:none;flex-direction:column;gap:6px;">
                       <div class="st-mp-sub-h">专辑</div>
@@ -77244,6 +77257,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         mpPanel.style.setProperty('--mp-accent-soft', hexToRgba(gAcc, mode === 'cover' ? 0.22 : 0.14));
         if (mode !== 'cover' && mode !== 'light') mpPanel.style.setProperty('--mp-track-fill', gAcc);
       }
+      const effAcc = mpPanel.style.getPropertyValue('--mp-accent').trim() || '#fa2d48';
+      const accFg = effAcc.startsWith('#') ? (isHexDark(effAcc) ? '#ffffff' : '#1d1d1f') : '#ffffff';
+      mpPanel.style.setProperty('--mp-accent-fg', accFg);
       const gAccInp = mpPanel.querySelector('#st-mp-global-acc');
       const gAccRst = mpPanel.querySelector('#st-mp-global-acc-reset');
       if (gAccInp) gAccInp.value = gAcc || (mode === 'custom' ? (mTheme.accentColor || '#fa2d48') : '#fa2d48');
@@ -77452,7 +77468,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         return;
       }
       mpQueue.forEach((tr, i) => {
-        const isNow = Boolean(mpCurrent && mpCurrent.id === tr.id && i === mpQueueIdx);
+        const isNow = Boolean(mpCurrent && mpCurrent.id === tr.id && i === mpIndex);
         const row = doc.createElement('div');
         row.className = 'st-mp-song' + (isNow ? ' playing' : '');
         row.innerHTML = `
@@ -77466,8 +77482,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         row.addEventListener('click', (e) => {
           if (e.target.closest('[data-act="rm"]')) {
             mpQueue.splice(i, 1);
-            if (i < mpQueueIdx) mpQueueIdx--;
-            else if (i === mpQueueIdx) mpQueueIdx = Math.min(mpQueueIdx, mpQueue.length - 1);
+            if (i < mpIndex) mpIndex--;
+            else if (i === mpIndex) mpIndex = Math.min(mpIndex, mpQueue.length - 1);
             renderPlayQueueSheet();
             return;
           }
@@ -77920,7 +77936,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpPanel.querySelector('#st-mp-queue-clear')?.addEventListener('click', () => {
       if (!mpQueue.length) return;
       mpConfirm('清空播放列表', '确定要清空当前播放队列吗？', '确认清空', () => {
-        mpQueue = []; mpQueueIdx = -1; renderPlayQueueSheet(); showImmNotice('已清空当前播放列表');
+        mpQueue = []; mpIndex = -1; renderPlayQueueSheet(); showImmNotice('已清空当前播放列表');
       });
     });
     mpPanel.querySelector('#st-mp-rep-btn').addEventListener('click', () => {
@@ -77951,13 +77967,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         const hitTrack = kw ? (pl.tracks || []).find(t => ((t.name || '') + ' ' + (t.artist || '')).toLowerCase().includes(kw)) : null;
         const card = doc.createElement('div');
         card.className = 'st-mp-pl-card' + (pl.id === config.musicActivePlId ? ' active' : '');
+        const isAct = pl.id === config.musicActivePlId;
         card.innerHTML = `
           <div class="st-mp-pl-card-cov-wrap">
             ${cov ? `<img class="st-mp-pl-card-cov" src="${escapeHtmlSimple(cov)}" alt="" />` : ''}
-            <button class="st-mp-pl-card-play" data-act="play" type="button" title="播放歌单">${ICO.play}</button>
           </div>
-          <div class="st-mp-pl-card-name">${escapeHtmlSimple(pl.name || '未命名歌单')}</div>
-          <div class="st-mp-pl-card-sub">${hitTrack ? `含：${escapeHtmlSimple(hitTrack.name)}` : `${(pl.tracks || []).length} 首歌曲`}</div>
+          <div class="st-mp-pl-card-info">
+            <div class="st-mp-pl-card-name">${isAct ? '<span class="st-mp-pl-card-dot"></span>' : ''}<span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtmlSimple(pl.name || '未命名歌单')}</span></div>
+            <div class="st-mp-pl-card-sub">${hitTrack ? `含：${escapeHtmlSimple(hitTrack.name)}` : `${(pl.tracks || []).length} 首歌曲`}</div>
+          </div>
+          <button class="st-mp-pl-card-play" data-act="play" type="button" title="播放歌单">${ICO.play}</button>
         `;
         card.addEventListener('click', (e) => {
           if (e.target.closest('[data-act="play"]')) {
