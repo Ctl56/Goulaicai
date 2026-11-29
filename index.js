@@ -76004,18 +76004,19 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         /* Apple Music 柔和圆角搜索框胶囊（外层柔和浅底，内层输入框 100% 透明无框无白边无变色） */
         .st-mp-search-bar {
           display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px;
+          flex: 1 1 0%; min-width: 0 !important; max-width: 100%; overflow: hidden;
           border-radius: 10px; background: var(--mp-inp-bg); border: none !important;
         }
         .st-mp-search-bar svg { width: 15px; height: 15px; fill: var(--mp-sub); flex-shrink: 0; }
-        .st-mp-search-bar input { flex: 1; min-width: 0; height: 32px; line-height: 32px; font-size: 13px; }
+        .st-mp-search-bar input { flex: 1 1 0% !important; min-width: 0 !important; width: 0 !important; max-width: 100% !important; height: 32px; line-height: 32px; font-size: 13px; }
 
-        /* 普通无框柔和胶囊输入框（与旁边按钮严格 32px 垂直居中对齐） */
-        .st-mp-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+        /* 普通无框柔和胶囊输入框（与旁边按钮严格 32px 垂直居中对齐，绝不顶飞右侧按钮） */
+        .st-mp-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; max-width: 100%; }
         .st-mp-inp-wrap {
-          flex: 1; min-width: 0; height: 32px; display: flex; align-items: center;
+          flex: 1 1 0%; min-width: 0 !important; max-width: 100%; overflow: hidden; height: 32px; display: flex; align-items: center;
           border-radius: 9px; background: var(--mp-inp-bg); padding: 0 10px; border: none !important;
         }
-        .st-mp-inp-wrap input { width: 100%; height: 30px; line-height: 30px; font-size: 12px; }
+        .st-mp-inp-wrap input { flex: 1 1 0% !important; min-width: 0 !important; width: 0 !important; max-width: 100% !important; height: 30px; line-height: 30px; font-size: 12px; }
 
         .st-mp-btn {
           height: 32px; padding: 0 12px; border-radius: 9px;
@@ -76393,7 +76394,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     let mpMobShowLyrics = false, mpQrTimer = null;
     let mpSearchKw = '', mpSearchPage = 1, mpSearchHasMore = false, mpSearchResults = [], mpSearchAlbums = [];
     let mpActiveAlbum = null;
-    let mpSearchSrc = mCfg.source || 'netease', mpImpSrc = 'netease', mpImpOpen = false;
+    let mpSearchSrc = (mCfg.source && mCfg.source !== 'kuwo') ? mCfg.source : 'netease', mpImpSrc = 'netease', mpImpOpen = false;
     let mpSearchMulti = false, mpSearchSelected = new Set(), mpSearchTargetPlId = config.musicActivePlId;
     let mpPlMulti = false, mpPlSelected = new Set(), mpPlCopyTargetId = config.musicActivePlId;
     let mpLocalBlobMap = new Map(), mpPicCache = new Map();
@@ -76564,10 +76565,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const q = String(kw || '').trim(); if (!q) return { tracks: [], hasMore: false };
       const limit = 50, offset = (page - 1) * limit, results = [];
       if (srcType === 'spotify') {
+        const spLim = 10, spOff = (page - 1) * spLim;
         try {
-          const spLim = 10, spOff = (page - 1) * spLim;
           const d = await mpCallSpotifyApi('/spotify/search', { q, limit: spLim, offset: spOff });
-          if (d?.code === 200 && Array.isArray(d.tracks)) {
+          if (d?.code === 200 && Array.isArray(d.tracks) && d.tracks.length) {
             d.tracks.forEach(t => results.push({
               id: 'sp_' + t.id, rawId: String(t.id), source: 'spotify',
               name: t.name || '未知歌曲', artist: t.artist || '未知歌手',
@@ -76580,12 +76581,37 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             })) : [];
             return { tracks: results, hasMore: Boolean(d.hasMore) };
           }
-          mpLastSpAlbums = [];
-          return { tracks: [], hasMore: false, errMsg: d?.message || '请先在「账号 -> Spotify」登录后使用 Spotify 搜索' };
-        } catch (_) {
-          mpLastSpAlbums = [];
-          return { tracks: [], hasMore: false, errMsg: 'Spotify 搜索连接失败，请确认音乐 Worker 已更新并登录 Spotify' };
-        }
+        } catch (_) {}
+        // 直连全球曲库兜底（免受 Spotify 2026 开发模式 Premium/limit 限制，秒出高清封面与歌曲）
+        try {
+          const itLim = 25, itOff = (page - 1) * itLim;
+          const idata = await mpFetchJson(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=${itLim}&offset=${itOff}`, {}, 9000);
+          const items = Array.isArray(idata?.results) ? idata.results : [];
+          if (items.length) {
+            items.forEach(t => results.push({
+              id: 'sp_' + (t.trackId || `${t.trackName}_${t.artistName}`),
+              rawId: String(t.trackId || ''), source: 'spotify',
+              name: t.trackName || '未知歌曲', artist: t.artistName || '未知歌手',
+              album: t.collectionName || '', albumId: t.collectionId ? ('it_' + t.collectionId) : '',
+              cover: String(t.artworkUrl100 || '').replace(/100x100bb/i, '500x500bb'),
+              duration: Math.round((t.trackTimeMillis || 0) / 1000),
+            }));
+            const albMap = new Map();
+            items.forEach(t => {
+              if (!t.collectionName || albMap.has(t.collectionName)) return;
+              albMap.set(t.collectionName, {
+                id: t.collectionId ? ('it_' + t.collectionId) : ('grp_' + t.collectionName),
+                source: 'spotify', name: t.collectionName, artist: t.artistName || '',
+                cover: String(t.artworkUrl100 || '').replace(/100x100bb/i, '500x500bb'),
+                year: t.releaseDate ? String(t.releaseDate).slice(0, 4) : '',
+              });
+            });
+            mpLastSpAlbums = Array.from(albMap.values()).slice(0, 12);
+            return { tracks: results, hasMore: items.length >= itLim };
+          }
+        } catch (_) {}
+        mpLastSpAlbums = [];
+        return { tracks: [], hasMore: false, errMsg: '未搜到相关歌曲，请换个关键词试试' };
       }
       if (srcType === 'tencent' && getQqBase()) {
         try {
@@ -77104,7 +77130,6 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                     <div class="st-mp-seg-pill" id="st-mp-search-src-seg">
                       <button class="st-mp-seg-opt active" data-src="netease" type="button">网易云</button>
                       <button class="st-mp-seg-opt" data-src="tencent" type="button">QQ音乐</button>
-                      <button class="st-mp-seg-opt" data-src="kuwo" type="button">酷我完整</button>
                       <button class="st-mp-seg-opt" data-src="spotify" type="button">Spotify</button>
                     </div>
                     <div class="st-mp-batch-bar" id="st-mp-search-batch">
