@@ -76481,7 +76481,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const jobs = [];
       (tracks || []).slice(0, 24).forEach(tr => {
         if (!tr.cover && tr.picId) {
-          jobs.push(fetchGdPic(tr.source, tr.picId).then(u => {
+          jobs.push(fetchGdPic(tr.gdPicSrc || tr.source, tr.picId).then(u => {
             if (!u) return;
             tr.cover = u;
             const img = mpPanel.querySelector(`img[data-cov-id="${CSS.escape(tr.id)}"]`);
@@ -76591,7 +76591,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             if (Array.isArray(arr) && arr.length) {
               arr.forEach(s => results.push({
                 id: 'sp_' + (s.id || `${s.name}_${s.artist}`), rawId: String(s.id || ''), picId: String(s.pic_id || ''), lyricId: String(s.lyric_id || s.id || ''),
-                source: 'spotify', name: s.name || '未知歌曲',
+                source: 'spotify', gdPicSrc: gSrc, name: s.name || '未知歌曲',
                 artist: Array.isArray(s.artist) ? s.artist.join(' / ') : String(s.artist || '未知歌手'),
                 album: s.album || '', cover: mpPicCache.get(`${gSrc}:${s.pic_id || ''}`) || '',
               }));
@@ -76648,7 +76648,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               id: 'sp_ne_' + s.id, rawId: String(s.id), source: 'netease',
               name: s.name || '未知歌曲', artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
               album: s.al?.name || s.album?.name || '', albumId: s.al?.id ? String(s.al.id) : '',
-              cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
+              cover: s.al?.picUrl ? `${String(s.al.picUrl).replace(/^http:\/\//i, 'https://')}?param=400y400` : '',
             }));
             mpLastSpAlbums = [];
             return { tracks: results, hasMore: list.length >= 30 };
@@ -76742,7 +76742,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               id: 'ne_' + s.id, rawId: String(s.id), source: 'netease',
               name: s.name || '未知歌曲', artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
               album: s.al?.name || s.album?.name || '', albumId: s.al?.id ? String(s.al.id) : '',
-              cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
+              cover: s.al?.picUrl ? `${String(s.al.picUrl).replace(/^http:\/\//i, 'https://')}?param=400y400` : '',
             }));
             return { tracks: results, hasMore: total ? (offset + list.length < total) : (list.length >= limit) };
           }
@@ -76761,7 +76761,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           (d?.result?.albums || []).forEach(a => albums.push({
             id: String(a.id), source: 'netease', name: a.name || '未知专辑',
             artist: a.artist?.name || (a.artists || []).map(x => x.name).join(' / ') || '',
-            cover: a.picUrl ? `${a.picUrl}?param=400y400` : '',
+            cover: a.picUrl ? `${String(a.picUrl).replace(/^http:\/\//i, 'https://')}?param=400y400` : '',
             year: a.publishTime ? String(new Date(a.publishTime).getFullYear()) : '',
           }));
           if (albums.length) return albums;
@@ -77250,7 +77250,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                     <div class="st-mp-alb-hero">
                       <div class="st-mp-alb-hero-bg"><img id="st-mp-alb-bg-img" alt="" /></div>
                       <button class="st-mp-alb-back-fab" id="st-mp-alb-back" type="button" title="返回搜索">${ICO.back}</button>
-                      <div class="st-mp-alb-hero-art-wrap"><img id="st-mp-alb-cov" alt="" /></div>
+                      <div class="st-mp-alb-hero-art-wrap"><img id="st-mp-alb-cov" referrerpolicy="no-referrer" alt="" /></div>
                       <div class="st-mp-alb-meta">
                         <div class="st-mp-alb-title" id="st-mp-alb-name">专辑名称</div>
                         <div class="st-mp-alb-artist" id="st-mp-alb-artist">歌手</div>
@@ -78806,7 +78806,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           albSec.style.display = 'flex'; albStrip.innerHTML = '';
           mpSearchAlbums.forEach(alb => {
             const card = doc.createElement('div'); card.className = 'st-mp-album-card';
-            card.innerHTML = `<img data-alb-cov="${escapeHtmlSimple(String(alb.id))}" src="${escapeHtmlSimple(alb.cover || '')}" alt="" /><div class="st-mp-album-card-t">${escapeHtmlSimple(alb.name)}</div><div class="st-mp-album-card-a">${escapeHtmlSimple(alb.artist)}${alb.year ? ' · ' + alb.year : ''}</div>`;
+            card.innerHTML = `<img referrerpolicy="no-referrer" data-alb-cov="${escapeHtmlSimple(String(alb.id))}" src="${escapeHtmlSimple(alb.cover || '')}" alt="" /><div class="st-mp-album-card-t">${escapeHtmlSimple(alb.name)}</div><div class="st-mp-album-card-a">${escapeHtmlSimple(alb.artist)}${alb.year ? ' · ' + alb.year : ''}</div>`;
             card.addEventListener('click', () => openAlbumDetail(alb));
             albStrip.appendChild(card);
           });
@@ -78822,7 +78822,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         row.className = 'st-mp-song' + (mpCurrent && mpCurrent.id === tr.id ? ' playing' : '');
         row.innerHTML = `
           ${mpSearchMulti ? `<span class="st-mp-song-chk${checked ? ' checked' : ''}">${checked ? '✓' : ''}</span>` : ''}
-          <img class="st-mp-song-cov" data-cov-id="${escapeHtmlSimple(tr.id)}" src="${escapeHtmlSimple(tr.cover || '')}" alt="" />
+          <img class="st-mp-song-cov" referrerpolicy="no-referrer" data-cov-id="${escapeHtmlSimple(tr.id)}" src="${escapeHtmlSimple(tr.cover || '')}" alt="" />
           <div class="st-mp-song-info">
             <div class="st-mp-song-t">${escapeHtmlSimple(tr.name)}</div>
             <div class="st-mp-song-a">${escapeHtmlSimple(tr.artist)}${tr.album ? ' · ' + escapeHtmlSimple(tr.album) : ''}</div>
@@ -78915,7 +78915,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           songList.forEach(s => tracks.push({
             id: 'ne_' + s.id, rawId: String(s.id), source: 'netease', name: s.name || '未知歌曲',
             artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
-            album: s.al?.name || '', cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
+            album: s.al?.name || '', cover: s.al?.picUrl ? `${String(s.al.picUrl).replace(/^http:\/\//i, 'https://')}?param=400y400` : '',
           }));
         } catch (_) {}
       } else if (srcType === 'tencent' && getQqBase()) {
@@ -79595,7 +79595,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                 name: s.name || '未知歌曲',
                 artist: (s.ar || []).map(a => a.name).join(' / ') || '未知歌手',
                 album: s.al?.name || '',
-                cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
+                cover: s.al?.picUrl ? `${String(s.al.picUrl).replace(/^http:\/\//i, 'https://')}?param=400y400` : '',
               });
             });
             if (addedInBatch === 0) break;
