@@ -10465,10 +10465,51 @@
                 <input class="st-tb-range" id="st-tb-badge-pady" type="range" min="0" max="10" step="1" value="4" />
                 <span id="st-tb-badge-pady-val">4px</span>
               </div>
-              <div class="st-tb-slider-row" style="margin-bottom:8px;">
+              <div class="st-tb-slider-row" style="margin-bottom:6px;">
                 <span>宽度</span>
                 <input class="st-tb-range" id="st-tb-badge-padx" type="range" min="4" max="24" step="1" value="10" />
                 <span id="st-tb-badge-padx-val">10px</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 6px;">
+                <span style="font-size:11px;opacity:0.78;">悬浮球边框与阴影</span>
+                <button class="st-tb-mini-btn" id="st-tb-badge-bs-toggle" type="button">默认</button>
+              </div>
+              <div id="st-tb-badge-bs-box" style="display:none;padding:6px 8px;border-radius:8px;background:var(--tb-card,rgba(127,127,127,0.06));margin-bottom:8px;">
+                <div class="st-tb-slider-row" style="margin-bottom:5px;">
+                  <span>边框粗细</span>
+                  <input class="st-tb-range" id="st-tb-badge-bw" type="range" min="0" max="4" step="0.5" value="1" />
+                  <span id="st-tb-badge-bw-val">1px</span>
+                </div>
+                <div class="st-tb-slider-row" style="margin-bottom:5px;">
+                  <span>边框颜色</span>
+                  <input id="st-tb-badge-bcol" class="st-vph-round-col" type="color" value="#888888" style="width:18px;height:18px;flex:0 0 auto;" />
+                  <input class="st-tb-range" id="st-tb-badge-balpha" type="range" min="0" max="100" step="2" value="22" />
+                  <span id="st-tb-badge-balpha-val">22%</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 5px;">
+                  <span style="font-size:11px;opacity:0.78;">悬浮球阴影</span>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <input id="st-tb-badge-shcol" class="st-vph-round-col" type="color" value="#000000" style="width:18px;height:18px;" />
+                    <button class="st-tb-mini-btn" id="st-tb-badge-sh-toggle" type="button">开</button>
+                  </div>
+                </div>
+                <div id="st-tb-badge-sh-sliders">
+                  <div class="st-tb-slider-row" style="margin-bottom:4px;">
+                    <span>阴影范围</span>
+                    <input class="st-tb-range" id="st-tb-badge-shblur" type="range" min="0" max="40" step="1" value="10" />
+                    <span id="st-tb-badge-shblur-val">10px</span>
+                  </div>
+                  <div class="st-tb-slider-row" style="margin-bottom:4px;">
+                    <span>阴影大小</span>
+                    <input class="st-tb-range" id="st-tb-badge-shspread" type="range" min="-6" max="16" step="1" value="0" />
+                    <span id="st-tb-badge-shspread-val">0px</span>
+                  </div>
+                  <div class="st-tb-slider-row" style="margin-bottom:0;">
+                    <span>阴影浓度</span>
+                    <input class="st-tb-range" id="st-tb-badge-shalpha" type="range" min="0" max="100" step="2" value="16" />
+                    <span id="st-tb-badge-shalpha-val">16%</span>
+                  </div>
+                </div>
               </div>
               <div style="font-size:11px;opacity:0.78;margin:4px 0 5px;">快捷栏样式</div>
               <div class="st-tb-pills" id="st-tb-qd-styles" style="margin-bottom:7px;flex-wrap:wrap;">
@@ -10483,10 +10524,51 @@
                 <input class="st-tb-range" id="st-tb-qd-radius" type="range" min="0" max="24" step="1" value="16" />
                 <span id="st-tb-qd-radius-val">16px</span>
               </div>
-              <div class="st-tb-slider-row" style="margin-bottom:8px;">
+              <div class="st-tb-slider-row" style="margin-bottom:6px;">
                 <span>栏宽</span>
                 <input class="st-tb-range" id="st-tb-qd-maxw" type="range" min="180" max="420" step="10" value="320" />
                 <span id="st-tb-qd-maxw-val">320px</span>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 6px;">
+                <span style="font-size:11px;opacity:0.78;">快捷面板边框与阴影</span>
+                <button class="st-tb-mini-btn" id="st-tb-qd-bs-toggle" type="button">默认</button>
+              </div>
+              <div id="st-tb-qd-bs-box" style="display:none;padding:6px 8px;border-radius:8px;background:var(--tb-card,rgba(127,127,127,0.06));margin-bottom:8px;">
+                <div class="st-tb-slider-row" style="margin-bottom:5px;">
+                  <span>边框粗细</span>
+                  <input class="st-tb-range" id="st-tb-qd-bw" type="range" min="0" max="4" step="0.5" value="1" />
+                  <span id="st-tb-qd-bw-val">1px</span>
+                </div>
+                <div class="st-tb-slider-row" style="margin-bottom:5px;">
+                  <span>边框颜色</span>
+                  <input id="st-tb-qd-bcol" class="st-vph-round-col" type="color" value="#888888" style="width:18px;height:18px;flex:0 0 auto;" />
+                  <input class="st-tb-range" id="st-tb-qd-balpha" type="range" min="0" max="100" step="2" value="22" />
+                  <span id="st-tb-qd-balpha-val">22%</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 5px;">
+                  <span style="font-size:11px;opacity:0.78;">面板阴影</span>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <input id="st-tb-qd-shcol" class="st-vph-round-col" type="color" value="#000000" style="width:18px;height:18px;" />
+                    <button class="st-tb-mini-btn" id="st-tb-qd-sh-toggle" type="button">开</button>
+                  </div>
+                </div>
+                <div id="st-tb-qd-sh-sliders">
+                  <div class="st-tb-slider-row" style="margin-bottom:4px;">
+                    <span>阴影范围</span>
+                    <input class="st-tb-range" id="st-tb-qd-shblur" type="range" min="0" max="40" step="1" value="16" />
+                    <span id="st-tb-qd-shblur-val">16px</span>
+                  </div>
+                  <div class="st-tb-slider-row" style="margin-bottom:4px;">
+                    <span>阴影大小</span>
+                    <input class="st-tb-range" id="st-tb-qd-shspread" type="range" min="-6" max="16" step="1" value="0" />
+                    <span id="st-tb-qd-shspread-val">0px</span>
+                  </div>
+                  <div class="st-tb-slider-row" style="margin-bottom:0;">
+                    <span>阴影浓度</span>
+                    <input class="st-tb-range" id="st-tb-qd-shalpha" type="range" min="0" max="100" step="2" value="18" />
+                    <span id="st-tb-qd-shalpha-val">18%</span>
+                  </div>
+                </div>
               </div>
               <div style="font-size:11px;opacity:0.78;margin:4px 0 5px;">快捷按钮样式</div>
               <div class="st-tb-pills" id="st-tb-qbtn-styles" style="margin-bottom:6px;flex-wrap:wrap;">
@@ -10503,7 +10585,7 @@
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;">
                 <span style="font-size:11px;opacity:0.78;">悬浮球与快捷栏字色</span>
                 <div style="display:flex;align-items:center;gap:6px;">
-                  <input id="st-tb-badge-txtcol" type="color" value="#333333" title="自定义文字颜色" style="width:20px;height:20px;padding:0;border:1px solid var(--tb-border);border-radius:50%;background:none;cursor:pointer;overflow:hidden;" />
+                  <input id="st-tb-badge-txtcol" class="st-vph-round-col" type="color" value="#333333" title="自定义文字颜色" style="width:20px;height:20px;" />
                   <button class="st-tb-mini-btn" id="st-tb-badge-txtcol-reset" type="button">随主题</button>
                 </div>
               </div>
@@ -62851,6 +62933,25 @@
     };
     requestAnimationFrame(initCenter);
 
+    if (!win.__stTbClickShieldBound) {
+      win.__stTbClickShieldBound = true;
+      const shieldBlock = (e) => {
+        if (Date.now() < (win.__stTbGlobalClickShieldUntil || 0)) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+        }
+      };
+      doc.addEventListener('click', shieldBlock, true);
+      doc.addEventListener('dblclick', shieldBlock, true);
+    }
+    let rzShieldUntil = 0;
+    const armClickShield = (ms = 420) => {
+      const until = Date.now() + ms;
+      if (until > rzShieldUntil) rzShieldUntil = until;
+      if (until > (win.__stTbGlobalClickShieldUntil || 0)) win.__stTbGlobalClickShieldUntil = until;
+    };
+
     if (headEl) {
       headEl.style.cursor = 'grab';
       headEl.style.userSelect = 'none';
@@ -62863,29 +62964,38 @@
         boxEl.style.left = `${Math.round(r.left)}px`;
         boxEl.style.top = `${Math.round(r.top)}px`;
         boxEl.style.transform = 'none';
-        dg = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, ol: r.left, ot: r.top };
+        dg = { id: ev.pointerId, sx: ev.clientX, sy: ev.clientY, ol: r.left, ot: r.top, moved: false };
         try { headEl.setPointerCapture(ev.pointerId); } catch (_) {}
       });
       headEl.addEventListener('pointermove', (ev) => {
         if (!dg || dg.id !== ev.pointerId) return;
+        const dx = ev.clientX - dg.sx;
+        const dy = ev.clientY - dg.sy;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dg.moved = true;
         ev.preventDefault();
         const r = boxEl.getBoundingClientRect();
-        const nl = clamp(dg.ol + (ev.clientX - dg.sx), 4, Math.max(4, win.innerWidth - r.width - 4));
-        const nt = clamp(dg.ot + (ev.clientY - dg.sy), safeTop, Math.max(safeTop, win.innerHeight - Math.min(r.height, 80) - 4));
+        const nl = clamp(dg.ol + dx, 4, Math.max(4, win.innerWidth - r.width - 4));
+        const nt = clamp(dg.ot + dy, safeTop, Math.max(safeTop, win.innerHeight - Math.min(r.height, 80) - 4));
         boxEl.style.left = `${Math.round(nl)}px`;
         boxEl.style.top = `${Math.round(nt)}px`;
       });
       const endDg = (ev) => {
         if (!dg || dg.id !== ev.pointerId) return;
+        const wasMoved = dg.moved;
         dg = null;
         try { headEl.releasePointerCapture(ev.pointerId); } catch (_) {}
-        saveBoxRect();
+        if (wasMoved) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          armClickShield(380);
+          saveBoxRect();
+        }
       };
       headEl.addEventListener('pointerup', endDg);
       headEl.addEventListener('pointercancel', endDg);
     }
 
-    // 隐形全边缩放热区（无任何可见标记：拉上边/下边/右边/左边/右下角都可轻松缩放）
+    // 隐形全边缩放热区 + 彻底防误触护盾（拉四边/右下角/左下角全程拦截残留点击）
     let rs = null;
     const detectEdge = (ev) => {
       const r = boxEl.getBoundingClientRect();
@@ -62893,27 +63003,34 @@
       const dxR = r.right - ev.clientX;
       const dyT = ev.clientY - r.top;
       const dyB = r.bottom - ev.clientY;
-      if (dxR >= -4 && dxR <= 24 && dyB >= -4 && dyB <= 24) return 'se';
-      if (dxL >= -4 && dxL <= 20 && dyB >= -4 && dyB <= 20) return 'sw';
-      if (dyB >= -4 && dyB <= 14) return 's';
-      if (dyT >= -4 && dyT <= 10) return 'n';
-      if (dxR >= -4 && dxR <= 14) return 'e';
-      if (dxL >= -4 && dxL <= 12) return 'w';
+      if (dxR >= -6 && dxR <= 24 && dyB >= -6 && dyB <= 24) return 'se';
+      if (dxL >= -6 && dxL <= 20 && dyB >= -6 && dyB <= 20) return 'sw';
+      if (dyB >= -6 && dyB <= 14) return 's';
+      if (dyT >= -6 && dyT <= 10) return 'n';
+      if (dxR >= -6 && dxR <= 14) return 'e';
+      if (dxL >= -6 && dxL <= 12) return 'w';
       return '';
     };
+    const isOuterRim = (ev) => {
+      const r = boxEl.getBoundingClientRect();
+      return (r.right - ev.clientX <= 10) || (ev.clientX - r.left <= 10) || (r.bottom - ev.clientY <= 10) || (ev.clientY - r.top <= 8);
+    };
     boxEl.addEventListener('pointerdown', (ev) => {
-      if (ev.target && ev.target.closest && ev.target.closest('button, input, select, textarea, a')) return;
       const edge = detectEdge(ev);
       if (!edge) return;
+      const hitCtrl = ev.target && ev.target.closest && ev.target.closest('button, input, select, textarea, a');
+      if (hitCtrl && !isOuterRim(ev)) return;
+      ev.stopImmediatePropagation();
       ev.stopPropagation();
       ev.preventDefault();
+      armClickShield(3000);
       const r = boxEl.getBoundingClientRect();
       boxEl.style.left = `${Math.round(r.left)}px`;
       boxEl.style.top = `${Math.round(r.top)}px`;
       boxEl.style.width = `${Math.round(r.width)}px`;
       boxEl.style.height = `${Math.round(r.height)}px`;
       boxEl.style.transform = 'none';
-      rs = { id: ev.pointerId, edge, sx: ev.clientX, sy: ev.clientY, ol: r.left, ot: r.top, ow: r.width, oh: r.height };
+      rs = { id: ev.pointerId, edge, sx: ev.clientX, sy: ev.clientY, ol: r.left, ot: r.top, ow: r.width, oh: r.height, moved: false };
       try { boxEl.setPointerCapture(ev.pointerId); } catch (_) {}
     }, true);
     boxEl.addEventListener('pointermove', (ev) => {
@@ -62925,9 +63042,12 @@
         return;
       }
       if (rs.id !== ev.pointerId) return;
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
       ev.preventDefault();
       const dx = ev.clientX - rs.sx;
       const dy = ev.clientY - rs.sy;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) rs.moved = true;
       const ed = rs.edge;
       if (ed.includes('e')) {
         boxEl.style.width = `${Math.round(clamp(rs.ow + dx, minW, maxW()))}px`;
@@ -62945,15 +63065,35 @@
         boxEl.style.top = `${Math.round(clamp(rs.ot + (rs.oh - nh), 4, win.innerHeight - minH - 4))}px`;
         boxEl.style.height = `${Math.round(nh)}px`;
       }
-    });
+    }, true);
     const endRs = (ev) => {
       if (!rs || rs.id !== ev.pointerId) return;
+      ev.stopImmediatePropagation();
+      ev.stopPropagation();
+      ev.preventDefault();
       rs = null;
+      armClickShield(450);
       try { boxEl.releasePointerCapture(ev.pointerId); } catch (_) {}
       saveBoxRect();
     };
-    boxEl.addEventListener('pointerup', endRs);
-    boxEl.addEventListener('pointercancel', endRs);
+    boxEl.addEventListener('pointerup', endRs, true);
+    boxEl.addEventListener('pointercancel', endRs, true);
+    const boxShield = (ev) => {
+      if (rs || Date.now() < rzShieldUntil) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+      }
+    };
+    boxEl.addEventListener('click', boxShield, true);
+    boxEl.addEventListener('dblclick', boxShield, true);
+    boxEl.addEventListener('touchend', (ev) => {
+      if (rs || Date.now() < rzShieldUntil) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ev.stopImmediatePropagation();
+      }
+    }, { capture: true, passive: false });
   }
 
   var openQuickMaskPanel = () => {
@@ -73347,6 +73487,59 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     root.querySelectorAll('#st-tb-qd-styles [data-qstyle]').forEach(b => {
       b.classList.toggle('active', b.dataset.qstyle === qs);
     });
+
+    const hexToRgbaBd = (hex, alphaPct) => {
+      const h = String(hex || '#000000').replace('#', '');
+      const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0');
+      const r = parseInt(full.slice(0, 2), 16) || 0;
+      const g = parseInt(full.slice(2, 4), 16) || 0;
+      const b = parseInt(full.slice(4, 6), 16) || 0;
+      const a = clamp(Number(alphaPct) || 0, 0, 100) / 100;
+      return `rgba(${r},${g},${b},${a.toFixed(2)})`;
+    };
+    const applyCustomBs = (el, prefix, cfgPrefix) => {
+      const enabled = config[cfgPrefix + 'CustomBs'] === true;
+      const bw = Number.isFinite(Number(config[cfgPrefix + 'BorderWidth'])) ? clamp(Number(config[cfgPrefix + 'BorderWidth']), 0, 4) : 1;
+      const bcol = String(config[cfgPrefix + 'BorderColor'] || '#888888');
+      const balpha = Number.isFinite(Number(config[cfgPrefix + 'BorderAlpha'])) ? clamp(Number(config[cfgPrefix + 'BorderAlpha']), 0, 100) : 22;
+      const shOn = config[cfgPrefix + 'ShadowEnabled'] !== false;
+      const shCol = String(config[cfgPrefix + 'ShadowColor'] || '#000000');
+      const shBlur = Number.isFinite(Number(config[cfgPrefix + 'ShadowBlur'])) ? clamp(Number(config[cfgPrefix + 'ShadowBlur']), 0, 40) : (cfgPrefix === 'badge' ? 10 : 16);
+      const shSpread = Number.isFinite(Number(config[cfgPrefix + 'ShadowSpread'])) ? clamp(Number(config[cfgPrefix + 'ShadowSpread']), -6, 16) : 0;
+      const shAlpha = Number.isFinite(Number(config[cfgPrefix + 'ShadowAlpha'])) ? clamp(Number(config[cfgPrefix + 'ShadowAlpha']), 0, 100) : (cfgPrefix === 'badge' ? 16 : 18);
+      if (el) {
+        if (enabled) {
+          el.style.setProperty('border', bw <= 0 ? 'none' : `${bw}px solid ${hexToRgbaBd(bcol, balpha)}`, 'important');
+          el.style.setProperty('box-shadow', shOn ? `0 ${Math.round(shBlur * 0.25)}px ${shBlur}px ${shSpread}px ${hexToRgbaBd(shCol, shAlpha)}` : 'none', 'important');
+        } else {
+          el.style.removeProperty('border');
+          el.style.removeProperty('box-shadow');
+        }
+      }
+      const tg = root.querySelector(`#st-tb-${prefix}-bs-toggle`);
+      const bx = root.querySelector(`#st-tb-${prefix}-bs-box`);
+      if (tg) { tg.textContent = enabled ? '自定义' : '默认'; tg.classList.toggle('active', enabled); }
+      if (bx) bx.style.display = enabled ? 'block' : 'none';
+      const setV = (id, val, txt) => {
+        const inp = root.querySelector(`#st-tb-${prefix}-${id}`);
+        const lbl = root.querySelector(`#st-tb-${prefix}-${id}-val`);
+        if (inp) inp.value = String(val);
+        if (lbl && txt !== undefined) lbl.textContent = txt;
+      };
+      setV('bw', bw, `${bw}px`);
+      setV('bcol', bcol);
+      setV('balpha', balpha, `${balpha}%`);
+      setV('shcol', shCol);
+      setV('shblur', shBlur, `${shBlur}px`);
+      setV('shspread', shSpread, `${shSpread}px`);
+      setV('shalpha', shAlpha, `${shAlpha}%`);
+      const shTg = root.querySelector(`#st-tb-${prefix}-sh-toggle`);
+      const shSl = root.querySelector(`#st-tb-${prefix}-sh-sliders`);
+      if (shTg) { shTg.textContent = shOn ? '开' : '关'; shTg.classList.toggle('active', shOn); }
+      if (shSl) shSl.style.display = shOn ? 'block' : 'none';
+    };
+    applyCustomBs(badge, 'badge', 'badge');
+    applyCustomBs(quickDockEl, 'qd', 'qd');
   };
   root.querySelectorAll('#st-tb-qbtn-styles [data-qbstyle]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -73437,6 +73630,46 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       applyBadgeAndDockStyle();
     });
   });
+  const bindCustomBsEvents = (prefix, cfgPrefix) => {
+    root.querySelector(`#st-tb-${prefix}-bs-toggle`)?.addEventListener('click', () => {
+      config[cfgPrefix + 'CustomBs'] = config[cfgPrefix + 'CustomBs'] !== true;
+      saveConfig(); applyBadgeAndDockStyle();
+    });
+    root.querySelector(`#st-tb-${prefix}-bw`)?.addEventListener('input', (e) => {
+      config[cfgPrefix + 'BorderWidth'] = clamp(Number(e.target.value) || 0, 0, 4);
+      saveConfig(); applyBadgeAndDockStyle();
+    });
+    root.querySelector(`#st-tb-${prefix}-bcol`)?.addEventListener('input', (e) => {
+      config[cfgPrefix + 'BorderColor'] = e.target.value;
+      saveConfig(); applyBadgeAndDockStyle();
+    });
+    root.querySelector(`#st-tb-${prefix}-balpha`)?.addEventListener('input', (e) => {
+      config[cfgPrefix + 'BorderAlpha'] = clamp(Number(e.target.value) || 0, 0, 100);
+      saveConfig(); applyBadgeAndDockStyle();
+    });
+    root.querySelector(`#st-tb-${prefix}-sh-toggle`)?.addEventListener('click', () => {
+      config[cfgPrefix + 'ShadowEnabled'] = config[cfgPrefix + 'ShadowEnabled'] === false;
+      saveConfig(); applyBadgeAndDockStyle();
+    });
+    root.querySelector(`#st-tb-${prefix}-shcol`)?.addEventListener('input', (e) => {
+      config[cfgPrefix + 'ShadowColor'] = e.target.value;
+      saveConfig(); applyBadgeAndDockStyle();
+    });
+    root.querySelector(`#st-tb-${prefix}-shblur`)?.addEventListener('input', (e) => {
+      config[cfgPrefix + 'ShadowBlur'] = clamp(Number(e.target.value) || 0, 0, 40);
+      saveConfig(); applyBadgeAndDockStyle();
+    });
+    root.querySelector(`#st-tb-${prefix}-shspread`)?.addEventListener('input', (e) => {
+      config[cfgPrefix + 'ShadowSpread'] = clamp(Number(e.target.value) || 0, -6, 16);
+      saveConfig(); applyBadgeAndDockStyle();
+    });
+    root.querySelector(`#st-tb-${prefix}-shalpha`)?.addEventListener('input', (e) => {
+      config[cfgPrefix + 'ShadowAlpha'] = clamp(Number(e.target.value) || 0, 0, 100);
+      saveConfig(); applyBadgeAndDockStyle();
+    });
+  };
+  bindCustomBsEvents('badge', 'badge');
+  bindCustomBsEvents('qd', 'qd');
   applyBadgeAndDockStyle();
   root.querySelector('#st-tb-qd-cfg-open')?.addEventListener('click', openQuickDockCustomizer);
   renderQuickDock();
@@ -76272,30 +76505,38 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         mpMini.style.left = Math.round(clamp(ox + dx, 6, Math.max(6, win.innerWidth - mpMini.offsetWidth - 6))) + 'px';
         mpMini.style.top = Math.round(clamp(oy + dy, mt, Math.max(mt, win.innerHeight - mpMini.offsetHeight - 6))) + 'px';
       });
-      const endM = () => {
+      const endM = (e) => {
         if (!dragging) return; dragging = false;
-        if (moved) { config.musicMiniLeft = parseInt(mpMini.style.left, 10) || 14; config.musicMiniTop = parseInt(mpMini.style.top, 10) || 110; saveConfig(); }
-        else { mpMinimized = false; mpMini.classList.remove('open'); mpPanel.classList.add('open'); mpPanelOpen = true; syncLayoutUI(); syncMusicGlobalButtons(); }
+        if (moved) {
+          if (e) { e.preventDefault(); e.stopPropagation(); }
+          win.__stTbGlobalClickShieldUntil = Math.max(win.__stTbGlobalClickShieldUntil || 0, Date.now() + 400);
+          config.musicMiniLeft = parseInt(mpMini.style.left, 10) || 14; config.musicMiniTop = parseInt(mpMini.style.top, 10) || 110; saveConfig();
+        } else { mpMinimized = false; mpMini.classList.remove('open'); mpPanel.classList.add('open'); mpPanelOpen = true; syncLayoutUI(); syncMusicGlobalButtons(); }
       };
       mpMini.addEventListener('pointerup', endM);
       mpMini.addEventListener('pointercancel', endM);
-      // 迷你卡片右下角自由调整大小
+      // 迷你卡片右下角自由调整大小（带防误触护盾）
       const rzEl = mpMini.querySelector('#st-mmini-rz');
       if (rzEl) {
         let rzg = false, rsx = 0, rsy = 0, rw = 210, rh = 86;
         rzEl.addEventListener('pointerdown', (e) => {
-          e.stopPropagation(); rzg = true; rsx = e.clientX; rsy = e.clientY;
+          e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault();
+          win.__stTbGlobalClickShieldUntil = Math.max(win.__stTbGlobalClickShieldUntil || 0, Date.now() + 3000);
+          rzg = true; rsx = e.clientX; rsy = e.clientY;
           rw = mpMini.offsetWidth || 210; rh = mpMini.offsetHeight || 86;
           try { rzEl.setPointerCapture(e.pointerId); } catch (_) {}
         });
         rzEl.addEventListener('pointermove', (e) => {
           if (!rzg) return;
+          e.stopPropagation(); e.preventDefault();
           const nw = clamp(Math.round(rw + (e.clientX - rsx)), 156, Math.min(340, win.innerWidth - 20));
           const nh = clamp(Math.round(rh + (e.clientY - rsy)), 76, 160);
           mpMini.style.width = nw + 'px'; mpMini.style.height = nh + 'px';
         });
-        const endRz = () => {
+        const endRz = (e) => {
           if (!rzg) return; rzg = false;
+          if (e) { e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault(); }
+          win.__stTbGlobalClickShieldUntil = Math.max(win.__stTbGlobalClickShieldUntil || 0, Date.now() + 450);
           config.musicMiniCardW = mpMini.offsetWidth; config.musicMiniCardH = mpMini.offsetHeight; saveConfig();
         };
         rzEl.addEventListener('pointerup', endRz);
@@ -76337,27 +76578,55 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       clearTimeout(flUnlockHideTimer);
       flUnlockHideTimer = setTimeout(() => { flUnlockPill.classList.remove('open'); }, 4500);
     };
-    flUnlockPill.addEventListener('click', (e) => {
-      e.stopPropagation(); flCfg.locked = false; saveConfig(); flUnlockPill.classList.remove('open'); syncFloatLrcUI();
+    const stopFlPillBleed = (e) => { e.stopImmediatePropagation(); e.stopPropagation(); };
+    flUnlockPill.addEventListener('pointerdown', stopFlPillBleed, true);
+    flUnlockPill.addEventListener('mousedown', stopFlPillBleed, true);
+    flUnlockPill.addEventListener('touchstart', stopFlPillBleed, { capture: true, passive: true });
+    flUnlockPill.addEventListener('touchend', (e) => {
+      e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault();
+      win.__stTbGlobalClickShieldUntil = Math.max(win.__stTbGlobalClickShieldUntil || 0, Date.now() + 480);
+      flCfg.locked = false; saveConfig(); flUnlockPill.classList.remove('open'); syncFloatLrcUI();
       showImmNotice('悬浮歌词已解锁，现在可以直接拖动位置');
-    });
+    }, { capture: true, passive: false });
+    flUnlockPill.addEventListener('click', (e) => {
+      e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault();
+      win.__stTbGlobalClickShieldUntil = Math.max(win.__stTbGlobalClickShieldUntil || 0, Date.now() + 480);
+      if (flCfg.locked) {
+        flCfg.locked = false; saveConfig(); flUnlockPill.classList.remove('open'); syncFloatLrcUI();
+        showImmNotice('悬浮歌词已解锁，现在可以直接拖动位置');
+      } else {
+        flUnlockPill.classList.remove('open');
+      }
+    }, true);
 
     const hitLockedFloatLrc = (x, y) => {
       if (!flCfg.enabled || !flCfg.locked) return false;
       const r = flEl.getBoundingClientRect();
       return x >= r.left - 10 && x <= r.right + 10 && y >= r.top - 10 && y <= r.bottom + 10;
     };
-    const onDocDblClickFl = (e) => { if (hitLockedFloatLrc(e.clientX, e.clientY)) showUnlockPillNearLyrics(); };
+    const onDocDblClickFl = (e) => {
+      if (hitLockedFloatLrc(e.clientX, e.clientY)) {
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        win.__stTbGlobalClickShieldUntil = Math.max(win.__stTbGlobalClickShieldUntil || 0, Date.now() + 450);
+        showUnlockPillNearLyrics();
+      }
+    };
     let _lastFlTapTs = 0, _lastFlTapX = 0, _lastFlTapY = 0;
     const onDocTouchEndFl = (e) => {
       if (!flCfg.enabled || !flCfg.locked || !e.changedTouches || !e.changedTouches.length) return;
       const t = e.changedTouches[0]; if (!hitLockedFloatLrc(t.clientX, t.clientY)) return;
       const now = Date.now();
-      if (now - _lastFlTapTs < 340 && Math.hypot(t.clientX - _lastFlTapX, t.clientY - _lastFlTapY) < 42) { _lastFlTapTs = 0; showUnlockPillNearLyrics(); }
-      else { _lastFlTapTs = now; _lastFlTapX = t.clientX; _lastFlTapY = t.clientY; }
+      if (now - _lastFlTapTs < 360 && Math.hypot(t.clientX - _lastFlTapX, t.clientY - _lastFlTapY) < 46) {
+        _lastFlTapTs = 0;
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        win.__stTbGlobalClickShieldUntil = Math.max(win.__stTbGlobalClickShieldUntil || 0, Date.now() + 480);
+        showUnlockPillNearLyrics();
+      } else {
+        _lastFlTapTs = now; _lastFlTapX = t.clientX; _lastFlTapY = t.clientY;
+      }
     };
-    doc.addEventListener('dblclick', onDocDblClickFl, { passive: true });
-    doc.addEventListener('touchend', onDocTouchEndFl, { passive: true });
+    doc.addEventListener('dblclick', onDocDblClickFl, true);
+    doc.addEventListener('touchend', onDocTouchEndFl, { capture: true, passive: false });
 
     const updateMediaSession = () => {
       try {
@@ -76407,17 +76676,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         defW: isDesk ? Math.min(760, Math.round(win.innerWidth * 0.88)) : Math.min(372, Math.round(win.innerWidth * 0.94)),
         defH: isDesk ? Math.min(510, Math.round(win.innerHeight * 0.8)) : Math.min(610, Math.round(win.innerHeight * 0.82)),
       });
-      // 缩放防误触护盾：拖拉四边/右下角缩放结束后 300ms 内拦截所有残留点击
-      let mpRzShieldUntil = 0;
-      mpPanel.addEventListener('pointerdown', (e) => {
-        if (e.target && (e.target.dataset?.rz || e.target.classList?.contains('st-tb-pop-rz') || e.target.classList?.contains('st-tb-resize'))) {
-          mpRzShieldUntil = Date.now() + 2000;
-        }
-      }, true);
-      win.addEventListener('pointerup', () => { if (mpRzShieldUntil > Date.now()) mpRzShieldUntil = Date.now() + 300; }, true);
-      mpPanel.addEventListener('click', (e) => {
-        if (Date.now() < mpRzShieldUntil) { e.preventDefault(); e.stopPropagation(); }
-      }, true);
+
     }
 
     (() => {
@@ -76436,10 +76695,13 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         flEl.style.top = Math.round(clamp(oy + dy, minTop, Math.max(minTop, win.innerHeight - flEl.offsetHeight - 6))) + 'px';
         flEl.style.transform = 'none';
       });
-      const endD = () => {
+      const endD = (e) => {
         if (!dragging) return; dragging = false;
-        if (moved) { flCfg.left = parseInt(flEl.style.left, 10) || 12; flCfg.top = parseInt(flEl.style.top, 10) || 76; saveConfig(); }
-        else flEl.classList.toggle('show-bar');
+        if (moved) {
+          if (e) { e.preventDefault(); e.stopPropagation(); }
+          win.__stTbGlobalClickShieldUntil = Math.max(win.__stTbGlobalClickShieldUntil || 0, Date.now() + 400);
+          flCfg.left = parseInt(flEl.style.left, 10) || 12; flCfg.top = parseInt(flEl.style.top, 10) || 76; saveConfig();
+        } else flEl.classList.toggle('show-bar');
       };
       flEl.addEventListener('pointerup', endD);
       flEl.addEventListener('pointercancel', endD);
