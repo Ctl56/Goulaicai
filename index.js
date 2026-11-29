@@ -3366,20 +3366,60 @@
       --tb-accent-text: #fafafa;
     }
 
-    #st-tb-root[data-theme="cocoa"] {
+    #st-tb-root[data-theme="custom"] {
       --tb-bg: #1b1817;
       --tb-surface: #262220;
       --tb-surface-hover: #322c29;
       --tb-text: #f1ebe5;
       --tb-sub: #9e948c;
-      --tb-border: #38312d;
+      --tb-border: rgba(241, 235, 229, 0.16);
       --tb-accent: #d4b494;
       --tb-accent-text: #1b1817;
     }
+    #st-tb-root[data-theme="custom"] #st-tb-panel {
+      background-image: var(--tb-bg-image, none);
+      box-shadow: var(--tb-custom-shadow, 0 8px 26px rgba(0, 0, 0, 0.22));
+    }
+    #st-tb-bd-expand-body .st-tb-pills { gap: 4px !important; }
+    #st-tb-bd-expand-body .st-tb-pill {
+      padding: 2px 7px !important;
+      font-size: 10.5px !important;
+      min-height: 21px !important;
+      height: auto !important;
+      line-height: 1.25 !important;
+      border-radius: 7px !important;
+    }
+    #st-tb-bd-expand-body .st-tb-mini-btn {
+      padding: 2px 7px !important;
+      font-size: 10.5px !important;
+      min-height: 20px !important;
+      height: auto !important;
+      line-height: 1.25 !important;
+    }
+    #st-tb-custom-theme-wrap {
+      margin-top: 8px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: var(--tb-surface);
+      border: 1px solid var(--tb-border);
+    }
+    .st-tb-cth-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 10px;
+      margin-bottom: 7px;
+    }
+    .st-tb-cth-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .st-tb-cth-item span { opacity: 0.82; white-space: nowrap; }
 
     /* 深色主题与跟随手机日夜的各主题夜间模式（纯正灰黑系，无偏蓝） */
     #st-tb-root[data-theme="obsidian"],
-    #st-tb-root[data-theme="cocoa"],
     #st-tb-root[data-sys-night="1"] {
       color-scheme: dark;
     }
@@ -10293,7 +10333,68 @@
               <button class="st-tb-pill" data-theme-val="snow" type="button">素白</button>
               <button class="st-tb-pill" data-theme-val="obsidian" type="button">墨黑</button>
               <button class="st-tb-pill" data-theme-val="fog" type="button">素灰</button>
-              <button class="st-tb-pill" data-theme-val="cocoa" type="button">深咖</button>
+              <button class="st-tb-pill" data-theme-val="custom" type="button">自定义</button>
+            </div>
+            <div id="st-tb-custom-theme-wrap" style="display:none;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                <span style="font-size:11.5px;font-weight:700;">自定义主题配色</span>
+                <button class="st-tb-mini-btn" id="st-tb-cth-fold-btn" type="button">收起</button>
+              </div>
+              <div id="st-tb-cth-body">
+                <div class="st-tb-cth-grid">
+                  <div class="st-tb-cth-item"><span>主背景</span><input id="st-tb-cth-bg" class="st-vph-round-col" type="color" value="#1b1817" style="width:19px;height:19px;" /></div>
+                  <div class="st-tb-cth-item"><span>卡片底色</span><input id="st-tb-cth-surface" class="st-vph-round-col" type="color" value="#262220" style="width:19px;height:19px;" /></div>
+                  <div class="st-tb-cth-item"><span>悬停高亮</span><input id="st-tb-cth-hover" class="st-vph-round-col" type="color" value="#322c29" style="width:19px;height:19px;" /></div>
+                  <div class="st-tb-cth-item"><span>主文字</span><input id="st-tb-cth-text" class="st-vph-round-col" type="color" value="#f1ebe5" style="width:19px;height:19px;" /></div>
+                  <div class="st-tb-cth-item"><span>次要文字</span><input id="st-tb-cth-sub" class="st-vph-round-col" type="color" value="#9e948c" style="width:19px;height:19px;" /></div>
+                  <div class="st-tb-cth-item"><span>强调按钮</span><input id="st-tb-cth-accent" class="st-vph-round-col" type="color" value="#d4b494" style="width:19px;height:19px;" /></div>
+                  <div class="st-tb-cth-item"><span>按钮字色</span><input id="st-tb-cth-accent-txt" class="st-vph-round-col" type="color" value="#1b1817" style="width:19px;height:19px;" /></div>
+                  <div class="st-tb-cth-item"><span>边框颜色</span><input id="st-tb-cth-border" class="st-vph-round-col" type="color" value="#f1ebe5" style="width:19px;height:19px;" /></div>
+                  <div class="st-tb-cth-item"><span>阴影颜色</span><input id="st-tb-cth-shadow" class="st-vph-round-col" type="color" value="#000000" style="width:19px;height:19px;" /></div>
+                  <div class="st-tb-cth-item">
+                    <span>背景渐变</span>
+                    <div style="display:flex;align-items:center;gap:5px;">
+                      <input id="st-tb-cth-bg2" class="st-vph-round-col" type="color" value="#2e2520" style="width:19px;height:19px;display:none;" />
+                      <button class="st-tb-mini-btn" id="st-tb-cth-grad-btn" type="button">关</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="st-tb-cth-ang-row" class="st-tb-slider-row" style="display:none;margin-bottom:5px;">
+                  <span>渐变角度</span>
+                  <input class="st-tb-range" id="st-tb-cth-ang" type="range" min="0" max="360" step="5" value="135" />
+                  <span id="st-tb-cth-ang-val">135°</span>
+                </div>
+                <div class="st-tb-slider-row" style="margin-bottom:5px;">
+                  <span>背景不透明</span>
+                  <input class="st-tb-range" id="st-tb-cth-alpha" type="range" min="40" max="100" step="2" value="98" />
+                  <span id="st-tb-cth-alpha-val">98%</span>
+                </div>
+                <div class="st-tb-slider-row" style="margin-bottom:5px;">
+                  <span>边框透明度</span>
+                  <input class="st-tb-range" id="st-tb-cth-balpha" type="range" min="0" max="100" step="2" value="16" />
+                  <span id="st-tb-cth-balpha-val">16%</span>
+                </div>
+                <div class="st-tb-slider-row" style="margin-bottom:7px;">
+                  <span>阴影浓度</span>
+                  <input class="st-tb-range" id="st-tb-cth-shalpha" type="range" min="0" max="100" step="2" value="22" />
+                  <span id="st-tb-cth-shalpha-val">22%</span>
+                </div>
+                <div style="font-size:11px;opacity:0.78;margin-bottom:4px;">配色配方</div>
+                <div style="display:flex;align-items:center;gap:5px;margin-bottom:5px;">
+                  <select id="st-tb-cth-preset-sel" class="st-tb-select" style="flex:1;min-width:0;height:26px;font-size:11.5px;padding:0 6px;"></select>
+                  <button class="st-tb-mini-btn" id="st-tb-cth-preset-ren" type="button">改名</button>
+                  <button class="st-tb-mini-btn" id="st-tb-cth-preset-del" type="button">删除</button>
+                </div>
+                <div id="st-tb-cth-ren-row" style="display:none;align-items:center;gap:5px;margin-bottom:5px;">
+                  <input id="st-tb-cth-ren-inp" class="st-tb-input" type="text" maxlength="18" placeholder="输入新配方名称" style="flex:1;min-width:0;height:26px;font-size:11.5px;" />
+                  <button class="st-tb-mini-btn active" id="st-tb-cth-ren-ok" type="button">存</button>
+                  <button class="st-tb-mini-btn" id="st-tb-cth-ren-no" type="button">取消</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:5px;">
+                  <input id="st-tb-cth-name-inp" class="st-tb-input" type="text" maxlength="18" placeholder="输入配方名保存当前配色" style="flex:1;min-width:0;height:26px;font-size:11.5px;" />
+                  <button class="st-tb-mini-btn active" id="st-tb-cth-save-btn" type="button">保存配方</button>
+                </div>
+              </div>
             </div>
             <div class="st-tb-slider-group">
               <div class="st-tb-slider-row">
@@ -62333,10 +62434,116 @@
     }
   });
 
+  // ==================== 工具箱自定义主题与配方 ====================
+  const TB_CUSTOM_DEFAULT = {
+    bgColor: '#1b1817', bgGrad: false, bgColor2: '#2e2520', bgAngle: 135, bgAlpha: 98,
+    surfaceColor: '#262220', hoverColor: '#322c29',
+    textColor: '#f1ebe5', subColor: '#9e948c',
+    accentColor: '#d4b494', accentTextColor: '#1b1817',
+    borderColor: '#f1ebe5', borderAlpha: 16,
+    shadowColor: '#000000', shadowAlpha: 22,
+  };
+  const ensureTbCustomTheme = () => {
+    if (!config.tbCustomTheme || typeof config.tbCustomTheme !== 'object') config.tbCustomTheme = { ...TB_CUSTOM_DEFAULT };
+    Object.keys(TB_CUSTOM_DEFAULT).forEach(k => {
+      if (config.tbCustomTheme[k] === undefined) config.tbCustomTheme[k] = TB_CUSTOM_DEFAULT[k];
+    });
+    if (!Array.isArray(config.tbThemePresets) || !config.tbThemePresets.length) {
+      config.tbThemePresets = [{ id: 'tb_cocoa_default', name: '深咖拿铁', ...TB_CUSTOM_DEFAULT }];
+    }
+    return config.tbCustomTheme;
+  };
+  const hexToRgbaTb = (hex, alphaPct) => {
+    const h = String(hex || '#000000').replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0');
+    const r = parseInt(full.slice(0, 2), 16) || 0;
+    const g = parseInt(full.slice(2, 4), 16) || 0;
+    const b = parseInt(full.slice(4, 6), 16) || 0;
+    const a = clamp(Number(alphaPct) || 0, 0, 100) / 100;
+    return `rgba(${r},${g},${b},${a.toFixed(2)})`;
+  };
+  const isHexDarkTb = (hex) => {
+    const h = String(hex || '#1b1817').replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0');
+    const r = parseInt(full.slice(0, 2), 16) || 0;
+    const g = parseInt(full.slice(2, 4), 16) || 0;
+    const b = parseInt(full.slice(4, 6), 16) || 0;
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 138;
+  };
+  const renderTbThemePresets = () => {
+    ensureTbCustomTheme();
+    const sel = root.querySelector('#st-tb-cth-preset-sel');
+    if (!sel) return;
+    const prev = config.tbActivePresetId || '';
+    sel.innerHTML = `<option value="">选择已保存配方（${config.tbThemePresets.length}）</option>` +
+      config.tbThemePresets.map(p => `<option value="${escapeHtmlSimple(p.id)}">${escapeHtmlSimple(p.name)}</option>`).join('');
+    if (prev && config.tbThemePresets.some(p => p.id === prev)) sel.value = prev;
+  };
+  const applyTbCustomTheme = () => {
+    const cth = ensureTbCustomTheme();
+    const isCustom = config.theme === 'custom';
+    const wrap = root.querySelector('#st-tb-custom-theme-wrap');
+    if (wrap) wrap.style.display = isCustom ? 'block' : 'none';
+    const customVars = ['--tb-bg', '--tb-bg-image', '--tb-surface', '--tb-surface-hover', '--tb-card', '--tb-text', '--tb-sub', '--tb-border', '--tb-accent', '--tb-accent-text', '--tb-custom-shadow'];
+    if (isCustom) {
+      const bg1 = hexToRgbaTb(cth.bgColor, cth.bgAlpha);
+      const bg2 = hexToRgbaTb(cth.bgColor2 || '#2e2520', cth.bgAlpha);
+      root.style.setProperty('--tb-bg', bg1);
+      root.style.setProperty('--tb-bg-image', cth.bgGrad ? `linear-gradient(${clamp(Number(cth.bgAngle) || 135, 0, 360)}deg, ${bg1}, ${bg2})` : 'none');
+      root.style.setProperty('--tb-surface', cth.surfaceColor);
+      root.style.setProperty('--tb-surface-hover', cth.hoverColor);
+      root.style.setProperty('--tb-card', cth.surfaceColor);
+      root.style.setProperty('--tb-text', cth.textColor);
+      root.style.setProperty('--tb-sub', cth.subColor);
+      root.style.setProperty('--tb-border', hexToRgbaTb(cth.borderColor, cth.borderAlpha));
+      root.style.setProperty('--tb-accent', cth.accentColor);
+      root.style.setProperty('--tb-accent-text', cth.accentTextColor);
+      root.style.setProperty('--tb-custom-shadow', `0 8px 26px ${hexToRgbaTb(cth.shadowColor, cth.shadowAlpha)}`);
+      root.style.colorScheme = isHexDarkTb(cth.bgColor) ? 'dark' : 'light';
+    } else {
+      customVars.forEach(v => root.style.removeProperty(v));
+      root.style.colorScheme = '';
+    }
+    const setVal = (id, v, txt) => {
+      const el = root.querySelector(`#st-tb-cth-${id}`);
+      const lbl = root.querySelector(`#st-tb-cth-${id}-val`);
+      if (el) el.value = String(v);
+      if (lbl && txt !== undefined) lbl.textContent = txt;
+    };
+    setVal('bg', cth.bgColor);
+    setVal('bg2', cth.bgColor2 || '#2e2520');
+    setVal('surface', cth.surfaceColor);
+    setVal('hover', cth.hoverColor);
+    setVal('text', cth.textColor);
+    setVal('sub', cth.subColor);
+    setVal('accent', cth.accentColor);
+    setVal('accent-txt', cth.accentTextColor);
+    setVal('border', cth.borderColor);
+    setVal('shadow', cth.shadowColor);
+    setVal('ang', clamp(Number(cth.bgAngle) || 135, 0, 360), `${clamp(Number(cth.bgAngle) || 135, 0, 360)}°`);
+    setVal('alpha', clamp(Number(cth.bgAlpha) || 98, 40, 100), `${clamp(Number(cth.bgAlpha) || 98, 40, 100)}%`);
+    setVal('balpha', clamp(Number(cth.borderAlpha) || 0, 0, 100), `${clamp(Number(cth.borderAlpha) || 0, 0, 100)}%`);
+    setVal('shalpha', clamp(Number(cth.shadowAlpha) || 0, 0, 100), `${clamp(Number(cth.shadowAlpha) || 0, 0, 100)}%`);
+    const gradBtn = root.querySelector('#st-tb-cth-grad-btn');
+    const bg2El = root.querySelector('#st-tb-cth-bg2');
+    const angRow = root.querySelector('#st-tb-cth-ang-row');
+    if (gradBtn) { gradBtn.textContent = cth.bgGrad ? '开' : '关'; gradBtn.classList.toggle('active', Boolean(cth.bgGrad)); }
+    if (bg2El) bg2El.style.display = cth.bgGrad ? 'inline-block' : 'none';
+    if (angRow) angRow.style.display = cth.bgGrad ? 'flex' : 'none';
+    const folded = config.tbCustomThemeFolded === true;
+    const fBtn = root.querySelector('#st-tb-cth-fold-btn');
+    const fBody = root.querySelector('#st-tb-cth-body');
+    if (fBtn) fBtn.textContent = folded ? '展开' : '收起';
+    if (fBody) fBody.style.display = folded ? 'none' : 'block';
+    renderTbThemePresets();
+  };
+
   // ==================== UI 同步与事件 ====================
   const syncUI = () => {
+    if (config.theme === 'cocoa') config.theme = 'custom';
     root.dataset.theme = config.theme;
     syncSystemNightMode();
+    applyTbCustomTheme();
     const uiFs = Math.round(clamp(Number(config.uiFontSize) || 12, 10, 18) * 2) / 2;
     root.style.setProperty('--tb-fs', `${uiFs}px`);
     if (uiFontSizeRange) uiFontSizeRange.value = uiFs;
@@ -63318,6 +63525,109 @@
       syncUI();
     });
   });
+
+  // 工具箱自定义主题控件事件
+  (() => {
+    const bindCthColor = (id, key) => {
+      root.querySelector(`#st-tb-cth-${id}`)?.addEventListener('input', (e) => {
+        ensureTbCustomTheme()[key] = e.target.value;
+        config.tbActivePresetId = '';
+        saveConfig(); applyTbCustomTheme();
+      });
+    };
+    bindCthColor('bg', 'bgColor');
+    bindCthColor('bg2', 'bgColor2');
+    bindCthColor('surface', 'surfaceColor');
+    bindCthColor('hover', 'hoverColor');
+    bindCthColor('text', 'textColor');
+    bindCthColor('sub', 'subColor');
+    bindCthColor('accent', 'accentColor');
+    bindCthColor('accent-txt', 'accentTextColor');
+    bindCthColor('border', 'borderColor');
+    bindCthColor('shadow', 'shadowColor');
+    const bindCthRange = (id, key, mn, mx) => {
+      root.querySelector(`#st-tb-cth-${id}`)?.addEventListener('input', (e) => {
+        ensureTbCustomTheme()[key] = clamp(Number(e.target.value) || 0, mn, mx);
+        config.tbActivePresetId = '';
+        saveConfig(); applyTbCustomTheme();
+      });
+    };
+    bindCthRange('ang', 'bgAngle', 0, 360);
+    bindCthRange('alpha', 'bgAlpha', 40, 100);
+    bindCthRange('balpha', 'borderAlpha', 0, 100);
+    bindCthRange('shalpha', 'shadowAlpha', 0, 100);
+    root.querySelector('#st-tb-cth-grad-btn')?.addEventListener('click', () => {
+      const cth = ensureTbCustomTheme();
+      cth.bgGrad = !cth.bgGrad;
+      config.tbActivePresetId = '';
+      saveConfig(); applyTbCustomTheme();
+    });
+    root.querySelector('#st-tb-cth-fold-btn')?.addEventListener('click', () => {
+      config.tbCustomThemeFolded = config.tbCustomThemeFolded !== true;
+      saveConfig(); applyTbCustomTheme();
+    });
+    root.querySelector('#st-tb-cth-preset-sel')?.addEventListener('change', (e) => {
+      const id = e.target.value;
+      if (!id) return;
+      ensureTbCustomTheme();
+      const pr = config.tbThemePresets.find(x => x.id === id);
+      if (!pr) return;
+      Object.keys(TB_CUSTOM_DEFAULT).forEach(k => {
+        if (pr[k] !== undefined) config.tbCustomTheme[k] = pr[k];
+      });
+      config.theme = 'custom';
+      config.tbActivePresetId = pr.id;
+      saveConfig(); applyTbCustomTheme();
+      showImmNotice(`已套用配色配方「${pr.name}」`);
+    });
+    root.querySelector('#st-tb-cth-save-btn')?.addEventListener('click', () => {
+      const inp = root.querySelector('#st-tb-cth-name-inp');
+      const name = (inp?.value || '').trim() || `配方 ${ensureTbCustomTheme() && config.tbThemePresets.length + 1}`;
+      const cth = ensureTbCustomTheme();
+      const id = 'tb_pr_' + Date.now();
+      config.tbThemePresets.unshift({ id, name, ...cth });
+      config.tbActivePresetId = id;
+      if (inp) inp.value = '';
+      saveConfig(); renderTbThemePresets();
+      showImmNotice(`已保存配色配方「${name}」`);
+    });
+    const renRow = root.querySelector('#st-tb-cth-ren-row');
+    const renInp = root.querySelector('#st-tb-cth-ren-inp');
+    let renTargetId = '';
+    root.querySelector('#st-tb-cth-preset-ren')?.addEventListener('click', () => {
+      const sel = root.querySelector('#st-tb-cth-preset-sel');
+      const id = sel?.value || config.tbActivePresetId || '';
+      const pr = (config.tbThemePresets || []).find(x => x.id === id);
+      if (!pr) { showImmNotice('请先在下拉框选择一个配方'); return; }
+      renTargetId = pr.id;
+      if (renInp) renInp.value = pr.name;
+      if (renRow) renRow.style.display = 'flex';
+      renInp?.focus();
+    });
+    root.querySelector('#st-tb-cth-ren-ok')?.addEventListener('click', () => {
+      const nv = (renInp?.value || '').trim();
+      const pr = (config.tbThemePresets || []).find(x => x.id === renTargetId);
+      if (pr && nv) { pr.name = nv; saveConfig(); renderTbThemePresets(); showImmNotice(`已重命名为「${nv}」`); }
+      renTargetId = '';
+      if (renRow) renRow.style.display = 'none';
+    });
+    root.querySelector('#st-tb-cth-ren-no')?.addEventListener('click', () => {
+      renTargetId = '';
+      if (renRow) renRow.style.display = 'none';
+    });
+    root.querySelector('#st-tb-cth-preset-del')?.addEventListener('click', () => {
+      const sel = root.querySelector('#st-tb-cth-preset-sel');
+      const id = sel?.value || config.tbActivePresetId || '';
+      const pr = (config.tbThemePresets || []).find(x => x.id === id);
+      if (!pr) { showImmNotice('请先在下拉框选择一个配方'); return; }
+      openGuardConfirm('删除配色配方', `确定要删除配色配方「${pr.name}」吗？`, () => {
+        config.tbThemePresets = config.tbThemePresets.filter(x => x.id !== pr.id);
+        if (config.tbActivePresetId === pr.id) config.tbActivePresetId = '';
+        saveConfig(); renderTbThemePresets();
+        showImmNotice(`已删除配方「${pr.name}」`);
+      }, '确认删除');
+    });
+  })();
 
   if (sysNightBtn) {
     sysNightBtn.addEventListener('click', () => {
@@ -73122,7 +73432,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       qdCfgMask.id = 'st-tb-qd-cfg-mask';
       qdCfgMask.className = 'st-tb-qd-modal-mask';
       qdCfgMask.innerHTML = `<div class="st-tb-qd-modal">
-        <div class="st-tb-qd-modal-title"><span>自定义快捷面板与悬浮球手势</span><button class="st-tb-mini-btn" id="st-tb-qd-cfg-close" type="button">关闭</button></div>
+        <div class="st-tb-qd-modal-title"><span>自定义快捷面板与悬浮球手势</span><div style="display:flex;align-items:center;gap:5px;"><button class="st-tb-mini-btn" id="st-tb-qd-open-bdstyle" type="button">悬浮球样式</button><button class="st-tb-mini-btn" id="st-tb-qd-cfg-close" type="button">关闭</button></div></div>
         <div style="padding:7px 8px;border:1px solid var(--tb-border,#ccc);border-radius:8px;background:var(--tb-surface,#fff);margin-bottom:4px;display:flex;flex-direction:column;gap:6px;">
           <div style="font-size:0.96em;font-weight:700;">悬浮球打开方式</div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -73165,7 +73475,55 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const qdBox = qdCfgMask.querySelector('.st-tb-qd-modal');
       const qdTitle = qdCfgMask.querySelector('.st-tb-qd-modal-title');
       if (qdBox && qdTitle) makeToolboxBoxMovableResizable(qdBox, qdTitle, { minW: 260, minH: 220, defW: 320 });
-      const closeCfg = () => qdCfgMask.classList.remove('open');
+      let bdStyleMask = null, bdOrigParent = null, bdOrigNext = null, bdOrigDisp = '', bdOrigStyleCss = '';
+      const closeBdStyleModal = () => {
+        if (!bdStyleMask) return;
+        const bodyEl = root.querySelector('#st-tb-bd-expand-body');
+        if (bodyEl && bdOrigParent) {
+          bodyEl.style.cssText = bdOrigStyleCss;
+          bodyEl.style.display = bdOrigDisp || 'none';
+          if (bdOrigNext && bdOrigNext.parentNode === bdOrigParent) bdOrigParent.insertBefore(bodyEl, bdOrigNext);
+          else bdOrigParent.appendChild(bodyEl);
+          bdOrigParent = null; bdOrigNext = null;
+        }
+        bdStyleMask.classList.remove('open');
+      };
+      const openBdStyleModal = () => {
+        const bodyEl = root.querySelector('#st-tb-bd-expand-body');
+        if (!bodyEl) return;
+        if (!bdStyleMask) {
+          bdStyleMask = doc.createElement('div');
+          bdStyleMask.id = 'st-tb-bd-style-modal';
+          bdStyleMask.className = 'st-tb-qd-modal-mask';
+          bdStyleMask.style.zIndex = '10038';
+          bdStyleMask.innerHTML = `<div class="st-tb-qd-modal" style="width:min(350px,calc(100vw - 24px));max-height:min(82vh,560px);">
+            <div class="st-tb-qd-modal-title"><span>悬浮球与快捷栏样式</span><button class="st-tb-mini-btn" id="st-tb-bdstyle-close" type="button">完成</button></div>
+            <div id="st-tb-bd-style-host" style="overflow-y:auto;flex:1 1 auto;min-height:80px;padding-right:2px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;"></div>
+          </div>`;
+          root.appendChild(bdStyleMask);
+          const sBox = bdStyleMask.querySelector('.st-tb-qd-modal');
+          const sTitle = bdStyleMask.querySelector('.st-tb-qd-modal-title');
+          if (sBox && sTitle) makeToolboxBoxMovableResizable(sBox, sTitle, { minW: 260, minH: 240, defW: 340 });
+          bdStyleMask.querySelector('#st-tb-bdstyle-close')?.addEventListener('click', closeBdStyleModal);
+          bdStyleMask.addEventListener('click', (e) => { if (e.target === bdStyleMask) closeBdStyleModal(); });
+        }
+        const host = bdStyleMask.querySelector('#st-tb-bd-style-host');
+        if (host && bodyEl.parentNode !== host) {
+          bdOrigParent = bodyEl.parentNode;
+          bdOrigNext = bodyEl.nextSibling;
+          bdOrigDisp = bodyEl.style.display;
+          bdOrigStyleCss = bodyEl.style.cssText;
+          bodyEl.style.marginTop = '0';
+          bodyEl.style.paddingTop = '0';
+          bodyEl.style.borderTop = 'none';
+          bodyEl.style.display = 'block';
+          host.appendChild(bodyEl);
+        }
+        if (typeof applyBadgeAndDockStyle === 'function') applyBadgeAndDockStyle();
+        bdStyleMask.classList.add('open');
+      };
+      qdCfgMask.querySelector('#st-tb-qd-open-bdstyle')?.addEventListener('click', openBdStyleModal);
+      const closeCfg = () => { closeBdStyleModal(); qdCfgMask.classList.remove('open'); };
       qdCfgMask.querySelector('#st-tb-qd-cfg-close')?.addEventListener('click', closeCfg);
       qdCfgMask.querySelector('#st-tb-qd-cfg-done')?.addEventListener('click', closeCfg);
       qdCfgMask.addEventListener('click', (e) => { if (e.target === qdCfgMask) closeCfg(); });
@@ -74998,6 +75356,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           -webkit-text-fill-color: var(--mp-sub) !important;
           opacity: 0.78 !important;
         }
+        #st-tb-root #st-tb-music-panel select.st-mp-preset-sel,
+        #st-tb-root #st-tb-music-panel select.st-mp-preset-sel:focus,
+        #st-tb-root #st-tb-music-panel select.st-mp-preset-sel:hover {
+          flex: 1 !important; min-width: 0 !important; height: 28px !important; min-height: 28px !important;
+          padding: 0 8px !important; border-radius: 8px !important;
+          border: 0 !important; outline: none !important; box-shadow: none !important;
+          background: var(--mp-glass) !important; background-color: var(--mp-glass) !important;
+          color: var(--mp-text) !important; -webkit-text-fill-color: var(--mp-text) !important;
+          font-size: 12px !important; cursor: pointer !important;
+        }
         #st-tb-music-panel button,
         #st-tb-music-panel button:focus,
         #st-tb-music-panel button:active {
@@ -76299,10 +76667,19 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <span id="st-mp-th-alpha-v" style="font-size:11px;width:36px;text-align:right;">96%</span>
                       </div>
                       <div class="st-mp-row" style="margin-top:2px;">
+                        <select id="st-mp-preset-sel" class="st-mp-preset-sel"></select>
+                        <button class="st-mp-icon-btn" id="st-mp-preset-ren-btn" type="button" style="width:26px;height:26px;" title="重命名配方">${ICO.edit}</button>
+                        <button class="st-mp-icon-btn" id="st-mp-preset-del-btn" type="button" style="width:26px;height:26px;" title="删除配方">${ICO.trash}</button>
+                      </div>
+                      <div class="st-mp-row" id="st-mp-preset-ren-row" style="display:none;">
+                        <div class="st-mp-inp-wrap"><input id="st-mp-preset-ren-inp" type="text" maxlength="16" placeholder="输入新配方名" /></div>
+                        <button class="st-mp-btn accent sm" id="st-mp-preset-ren-ok" type="button">存</button>
+                        <button class="st-mp-btn sm" id="st-mp-preset-ren-no" type="button">取消</button>
+                      </div>
+                      <div class="st-mp-row">
                         <div class="st-mp-inp-wrap"><input id="st-mp-preset-name-inp" type="text" maxlength="16" placeholder="输入配色配方名" /></div>
                         <button class="st-mp-btn accent" id="st-mp-preset-save-btn" type="button">保存配方</button>
                       </div>
-                      <div id="st-mp-preset-list" style="display:flex;flex-direction:column;gap:4px;"></div>
                     </div>
                     <div class="st-mp-cell-col">
                       <span class="st-mp-cell-lbl">排版模式</span>
@@ -76708,42 +77085,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     })();
 
     const renderThemePresets = () => {
-      const box = mpPanel.querySelector('#st-mp-preset-list'); if (!box) return;
-      box.innerHTML = '';
-      config.musicThemePresets.forEach(pr => {
-        const row = doc.createElement('div');
-        row.className = 'st-mp-row';
-        row.style.cssText = 'justify-content:space-between;padding:4px 6px;border-radius:8px;background:var(--mp-glass);';
-        if (mpRenamingPresetId === pr.id) {
-          row.innerHTML = `<div class="st-mp-inp-wrap"><input class="st-mp-pr-ren-inp" type="text" maxlength="16" value="${escapeHtmlSimple(pr.name)}" /></div><button class="st-mp-btn accent sm" data-act="ok" type="button">存</button><button class="st-mp-btn sm" data-act="no" type="button">取消</button>`;
-          row.querySelector('[data-act="ok"]').addEventListener('click', () => { const nv = row.querySelector('.st-mp-pr-ren-inp').value.trim(); if (nv) { pr.name = nv; saveConfig(); } mpRenamingPresetId = ''; renderThemePresets(); });
-          row.querySelector('[data-act="no"]').addEventListener('click', () => { mpRenamingPresetId = ''; renderThemePresets(); });
-        } else {
-          const swBg = pr.bgGrad ? `linear-gradient(135deg,${pr.bgColor},${pr.bgColor2 || '#e4e9ff'})` : pr.bgColor;
-          row.innerHTML = `
-            <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;cursor:pointer;" data-act="apply">
-              <span style="width:12px;height:12px;border-radius:50%;background:${escapeHtmlSimple(swBg)};flex-shrink:0;"></span>
-              <span style="width:12px;height:12px;border-radius:50%;background:${escapeHtmlSimple(pr.accentColor)};flex-shrink:0;"></span>
-              <span style="font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtmlSimple(pr.name)}</span>
-            </div>
-            <div class="st-mp-row" style="gap:2px;">
-              <button class="st-mp-icon-btn" data-act="ren" type="button" style="width:24px;height:24px;" title="重命名">${ICO.edit}</button>
-              <button class="st-mp-icon-btn" data-act="del" type="button" style="width:24px;height:24px;" title="删除">${ICO.trash}</button>
-            </div>
-          `;
-          row.querySelector('[data-act="apply"]').addEventListener('click', () => {
-            mTheme.mode = 'custom'; mTheme.bgGrad = Boolean(pr.bgGrad); mTheme.bgColor = pr.bgColor; mTheme.bgColor2 = pr.bgColor2 || '#e4e9ff'; mTheme.bgAngle = Number(pr.bgAngle ?? 135); mTheme.bgAlpha = pr.bgAlpha; mTheme.textColor = pr.textColor; mTheme.subColor = pr.subColor; mTheme.accentColor = pr.accentColor;
-            saveConfig(); syncPlayerThemeUI(); showImmNotice(`已套用配色配方「${pr.name}」`);
-          });
-          row.querySelector('[data-act="ren"]').addEventListener('click', () => { mpRenamingPresetId = pr.id; renderThemePresets(); });
-          row.querySelector('[data-act="del"]').addEventListener('click', () => {
-            mpConfirm('删除配色配方', `确定要删除配色配方「${pr.name}」吗？`, '确认删除', () => {
-              config.musicThemePresets = config.musicThemePresets.filter(x => x.id !== pr.id); saveConfig(); renderThemePresets(); showImmNotice(`已删除「${pr.name}」`);
-            });
-          });
-        }
-        box.appendChild(row);
-      });
+      const sel = mpPanel.querySelector('#st-mp-preset-sel'); if (!sel) return;
+      const list = Array.isArray(config.musicThemePresets) ? config.musicThemePresets : [];
+      const curId = config.musicActivePresetId || '';
+      sel.innerHTML = `<option value="">选择已保存配色配方（${list.length}）</option>` +
+        list.map(pr => `<option value="${escapeHtmlSimple(pr.id)}">${escapeHtmlSimple(pr.name)}</option>`).join('');
+      if (curId && list.some(x => x.id === curId)) sel.value = curId;
     };
 
     const syncPlayerThemeUI = () => {
@@ -77737,14 +78084,60 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpPanel.querySelector('#st-mp-unblock-btn').addEventListener('click', () => { mCfg.autoUnblock = !(mCfg.autoUnblock !== false); saveConfig(); syncAccountUI(); });
 
     // 外观配方、渐变背景、最小化样式与悬浮歌词交互
+    mpPanel.querySelector('#st-mp-preset-sel')?.addEventListener('change', (e) => {
+      const id = e.target.value; if (!id) return;
+      const pr = (config.musicThemePresets || []).find(x => x.id === id); if (!pr) return;
+      mTheme.mode = 'custom'; mTheme.bgGrad = Boolean(pr.bgGrad); mTheme.bgColor = pr.bgColor; mTheme.bgColor2 = pr.bgColor2 || '#e4e9ff'; mTheme.bgAngle = Number(pr.bgAngle ?? 135); mTheme.bgAlpha = pr.bgAlpha; mTheme.textColor = pr.textColor; mTheme.subColor = pr.subColor; mTheme.accentColor = pr.accentColor;
+      config.musicActivePresetId = pr.id;
+      saveConfig(); syncPlayerThemeUI(); showImmNotice(`已套用配色配方「${pr.name}」`);
+    });
+    mpPanel.querySelector('#st-mp-preset-ren-btn')?.addEventListener('click', () => {
+      const sel = mpPanel.querySelector('#st-mp-preset-sel');
+      const id = sel?.value || config.musicActivePresetId || '';
+      const pr = (config.musicThemePresets || []).find(x => x.id === id);
+      if (!pr) { showImmNotice('请先在下拉框选择一个配方'); return; }
+      mpRenamingPresetId = pr.id;
+      const rRow = mpPanel.querySelector('#st-mp-preset-ren-row');
+      const rInp = mpPanel.querySelector('#st-mp-preset-ren-inp');
+      if (rInp) rInp.value = pr.name;
+      if (rRow) rRow.style.display = 'flex';
+      rInp?.focus();
+    });
+    mpPanel.querySelector('#st-mp-preset-ren-ok')?.addEventListener('click', () => {
+      const rInp = mpPanel.querySelector('#st-mp-preset-ren-inp');
+      const rRow = mpPanel.querySelector('#st-mp-preset-ren-row');
+      const nv = (rInp?.value || '').trim();
+      const pr = (config.musicThemePresets || []).find(x => x.id === mpRenamingPresetId);
+      if (pr && nv) { pr.name = nv; saveConfig(); renderThemePresets(); showImmNotice(`已重命名为「${nv}」`); }
+      mpRenamingPresetId = '';
+      if (rRow) rRow.style.display = 'none';
+    });
+    mpPanel.querySelector('#st-mp-preset-ren-no')?.addEventListener('click', () => {
+      mpRenamingPresetId = '';
+      const rRow = mpPanel.querySelector('#st-mp-preset-ren-row');
+      if (rRow) rRow.style.display = 'none';
+    });
+    mpPanel.querySelector('#st-mp-preset-del-btn')?.addEventListener('click', () => {
+      const sel = mpPanel.querySelector('#st-mp-preset-sel');
+      const id = sel?.value || config.musicActivePresetId || '';
+      const pr = (config.musicThemePresets || []).find(x => x.id === id);
+      if (!pr) { showImmNotice('请先在下拉框选择一个配方'); return; }
+      mpConfirm('删除配色配方', `确定要删除配色配方「${pr.name}」吗？`, '确认删除', () => {
+        config.musicThemePresets = config.musicThemePresets.filter(x => x.id !== pr.id);
+        if (config.musicActivePresetId === pr.id) config.musicActivePresetId = '';
+        saveConfig(); renderThemePresets(); showImmNotice(`已删除「${pr.name}」`);
+      });
+    });
     mpPanel.querySelector('#st-mp-preset-save-btn').addEventListener('click', () => {
       const inp = mpPanel.querySelector('#st-mp-preset-name-inp');
       const name = (inp.value || '').trim() || `配色配方 ${config.musicThemePresets.length + 1}`;
+      const newId = 'mtp_' + Date.now();
       config.musicThemePresets.unshift({
-        id: 'mtp_' + Date.now(), name,
+        id: newId, name,
         bgGrad: Boolean(mTheme.bgGrad), bgColor: mTheme.bgColor || '#f7f7fa', bgColor2: mTheme.bgColor2 || '#e4e9ff', bgAngle: Number(mTheme.bgAngle ?? 135),
         bgAlpha: mTheme.bgAlpha ?? 0.96, textColor: mTheme.textColor || '#1d1d1f', subColor: mTheme.subColor || '#6e6e73', accentColor: mTheme.accentColor || '#fa2d48',
       });
+      config.musicActivePresetId = newId;
       inp.value = ''; saveConfig(); renderThemePresets(); showImmNotice(`已保存配色配方「${name}」`);
     });
     mpPanel.querySelectorAll('#st-mp-theme-seg [data-th]').forEach(b => b.addEventListener('click', () => { mTheme.mode = b.dataset.th; saveConfig(); syncPlayerThemeUI(); }));
