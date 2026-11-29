@@ -78142,6 +78142,20 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (mpUserPaused && config.keepAlive && config.keepAliveMode === 'light') {
         try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (_) {}
       }
+      // 暂停/停止音乐时，立即恢复强保活（独占保活）的灵动岛上岛图片与信息
+      if (config.keepAlive && config.keepAlivePolicy === 'exclusive') {
+        try {
+          if ('mediaSession' in navigator) {
+            ['play', 'pause', 'previoustrack', 'nexttrack'].forEach(a => {
+              try { navigator.mediaSession.setActionHandler(a, null); } catch (_) {}
+            });
+          }
+          if (typeof syncDynamicIslandArtwork === 'function') {
+            syncDynamicIslandArtwork();
+            setTimeout(() => { if (mpAudio.paused && typeof syncDynamicIslandArtwork === 'function') syncDynamicIslandArtwork(); }, 250);
+          }
+        } catch (_) {}
+      }
     });
 
     const renderPlaylistChipRow = (containerSel, activeId, onPick, showNewBtn = false) => {
@@ -78388,7 +78402,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpPanel.querySelector('#st-mp-close-btn').addEventListener('click', () => toggleMusicPlayer(false));
     mpPanel.querySelector('#st-mp-min-btn').addEventListener('click', () => {
       saveCurrentModeRect(getResolvedLayout());
-      mpPanel.classList.remove('open'); mpPanelOpen = false; if (mpMini.dataset.stPreviewing === '1' && !mpMinimized) { mpMini.classList.remove('open'); delete mpMini.dataset.stPreviewing; } mpMinimized = true; mpMini.classList.add('open'); syncMusicGlobalButtons();
+      mpPanel.classList.remove('open'); mpPanelOpen = false; if (mpMini.dataset.stPreviewing === '1' && !mpMinimized) { mpMini.classList.remove('open'); delete mpMini.dataset.stPreviewing; } if (mpAudio.paused && config.keepAlive && config.keepAlivePolicy === 'exclusive' && typeof syncDynamicIslandArtwork === 'function') { setTimeout(() => { if (mpAudio.paused) syncDynamicIslandArtwork(); }, 180); } mpMinimized = true; mpMini.classList.add('open'); syncMusicGlobalButtons();
     });
     mpPanel.querySelector('#st-mp-layout-btn').addEventListener('click', () => {
       const ord = ['auto', 'desktop', 'mobile'], names = { auto: '自动适配', desktop: '电脑左右分屏', mobile: '手机竖版' };
