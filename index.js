@@ -75595,8 +75595,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-tr-btn {
           background: transparent; color: var(--mp-fg); cursor: pointer;
           display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+          padding: 0 !important; margin: 0 !important; line-height: 0 !important; box-sizing: border-box !important; flex-shrink: 0;
           transition: transform 0.14s ease, opacity 0.16s ease, background 0.16s ease, color 0.16s ease;
         }
+        .st-mp-tr-btn svg, .st-mp-icon-btn svg { display: block; flex-shrink: 0; margin: 0 !important; }
         .st-mp-tr-btn:hover { background: var(--mp-glass); }
         .st-mp-tr-btn:active { transform: scale(0.88); }
         .st-mp-tr-btn.sm { width: 32px; height: 32px; opacity: 0.65; }
@@ -76013,7 +76015,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       list: '<svg viewBox="0 0 24 24"><path d="M4 6h2.2v2.2H4V6zm4.5.3h11.5v1.8H8.5V6.3zM4 11h2.2v2.2H4V11zm4.5.2h11.5V13H8.5v-1.8zM4 16h2.2v2.2H4V16zm4.5.2h11.5V18H8.5v-1.8z"/></svg>',
       search: '<svg viewBox="0 0 24 24"><path d="M10.5 3.5a7 7 0 1 0 4.3 12.5l4.4 4.4 1.4-1.4-4.4-4.4a7 7 0 0 0-5.7-11.1zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>',
       user: '<svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 10c4.4 0 8 2.2 8 5v1H4v-1c0-2.8 3.6-5 8-5z"/></svg>',
-      disc: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 13.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zm0-5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>',
+      disc: '<svg viewBox="0 0 24 24"><path d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v12h12V6H6zm2.2 9.4l2.7-3.1 2.1 2.2 1.7-2 3.1 3.7H8.2v-.8z"/></svg>',
       lock: '<svg viewBox="0 0 24 24"><path d="M17 10h-1V8a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V8z"/></svg>',
       unlock: '<svg viewBox="0 0 24 24"><path d="M17 10h-1V8a4 4 0 0 0-7.7-1.5l1.9.8A2 2 0 0 1 14 8v2H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2z"/></svg>',
       plus: '<svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>',
@@ -76343,32 +76345,164 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       renderSearchResults();
     };
 
-    const resolveFullTrackUrlAndLrc = async (track) => {
-      if (!track) return { url: '', lrc: '', trans: '', cover: '' };
+    const mpPlayUrlCache = new Map();
+    const mpLrcCache = new Map();
+    const mpBlobUrlMap = new Map();
+
+    // 永久音频与歌词本地缓存（IndexedDB 磁盘存储，最多 250 首，0 内存占用、空闲写入，不影响酒馆流畅度）
+    const mpIdb = (() => {
+      let dbP = null;
+      const MAX_CACHED_SONGS = 250;
+      const openDb = () => {
+        if (dbP) return dbP;
+        dbP = new Promise((resolve) => {
+          try {
+            const req = indexedDB.open('goulaicai_music_cache_v1', 2);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs', { keyPath: 'id' });
+              if (!db.objectStoreNames.contains('lyrics')) db.createObjectStore('lyrics', { keyPath: 'id' });
+              if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'id' });
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) { resolve(null); }
+        });
+        return dbP;
+      };
+      const getItem = async (store, id) => {
+        const db = await openDb(); if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(store, 'readonly');
+            const req = tx.objectStore(store).get(id);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (_) { resolve(null); }
+        });
+      };
+      const pruneOldest = async (db, dropCount) => {
+        try {
+          const metas = await new Promise((resolve) => {
+            const r = db.transaction('meta', 'readonly').objectStore('meta').getAll();
+            r.onsuccess = () => resolve(r.result || []);
+            r.onerror = () => resolve([]);
+          });
+          if (!metas.length) return;
+          metas.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+          const toDel = metas.slice(0, Math.max(1, dropCount)).map(x => x.id);
+          const tx = db.transaction(['blobs', 'meta'], 'readwrite');
+          toDel.forEach(k => { tx.objectStore('blobs').delete(k); tx.objectStore('meta').delete(k); });
+        } catch (_) {}
+      };
+      const putBlob = async (id, blob) => {
+        if (!blob || blob.size < 350000) return;
+        const db = await openDb(); if (!db) return;
+        const writeOnce = () => new Promise((resolve) => {
+          try {
+            const tx = db.transaction(['blobs', 'meta'], 'readwrite');
+            tx.objectStore('blobs').put({ id, blob, ts: Date.now() });
+            tx.objectStore('meta').put({ id, ts: Date.now(), size: blob.size });
+            tx.oncomplete = () => resolve('ok');
+            tx.onerror = (e) => resolve(e?.target?.error?.name || 'err');
+            tx.onabort = (e) => resolve(e?.target?.error?.name || 'abort');
+          } catch (e) { resolve(e?.name || 'err'); }
+        });
+        let st = await writeOnce();
+        if (st === 'QuotaExceededError') {
+          await pruneOldest(db, 12);
+          st = await writeOnce();
+        }
+        if (st === 'ok') {
+          try {
+            const cntReq = db.transaction('meta', 'readonly').objectStore('meta').count();
+            cntReq.onsuccess = () => {
+              const cnt = Number(cntReq.result || 0);
+              if (cnt > MAX_CACHED_SONGS) pruneOldest(db, cnt - MAX_CACHED_SONGS + 5);
+            };
+          } catch (_) {}
+        }
+      };
+      const putLrc = async (id, lrc, trans) => {
+        if (!lrc) return;
+        const db = await openDb(); if (!db) return;
+        try { db.transaction('lyrics', 'readwrite').objectStore('lyrics').put({ id, lrc, trans: trans || '', ts: Date.now() }); } catch (_) {}
+      };
+      const runIdle = (fn) => {
+        if (typeof win.requestIdleCallback === 'function') win.requestIdleCallback(() => fn(), { timeout: 4000 });
+        else setTimeout(fn, 800);
+      };
+      return {
+        getBlobUrl: async (id) => {
+          if (mpBlobUrlMap.has(id)) return mpBlobUrlMap.get(id);
+          const rec = await getItem('blobs', id);
+          if (rec && rec.blob) {
+            // 内存中最多保留 10 个活跃 BlobURL，超出自动释放内存，磁盘缓存永久保留
+            if (mpBlobUrlMap.size >= 10) {
+              const firstKey = mpBlobUrlMap.keys().next().value;
+              if (firstKey && firstKey !== id) {
+                try { URL.revokeObjectURL(mpBlobUrlMap.get(firstKey)); } catch (_) {}
+                mpBlobUrlMap.delete(firstKey);
+              }
+            }
+            const u = URL.createObjectURL(rec.blob);
+            mpBlobUrlMap.set(id, u);
+            try {
+              const db = await openDb();
+              if (db) db.transaction('meta', 'readwrite').objectStore('meta').put({ id, ts: Date.now(), size: rec.blob.size });
+            } catch (_) {}
+            return u;
+          }
+          return '';
+        },
+        cacheRemoteBlob: (id, url) => {
+          if (!id || !url || url.startsWith('blob:') || mpBlobUrlMap.has(id)) return;
+          runIdle(async () => {
+            try {
+              const existed = await getItem('meta', id);
+              if (existed) return;
+              const res = await fetch(url);
+              if (!res.ok) return;
+              const blob = await res.blob();
+              if (blob && blob.size >= 350000 && (!blob.type || /audio|octet-stream/i.test(blob.type))) {
+                await putBlob(id, blob);
+              }
+            } catch (_) {}
+          });
+        },
+        getLrc: (id) => getItem('lyrics', id),
+        putLrc,
+      };
+    })();
+    const tryGdUrlFast = async (s, id) => { try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=url&source=${s}&id=${encodeURIComponent(id)}&br=320`); return d?.url ? String(d.url).replace(/^http:\/\//i, 'https://') : ''; } catch (_) { return ''; } };
+    const tryGdLrcFast = async (s, id) => { try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=lyric&source=${s}&id=${encodeURIComponent(id)}`); return (d && (d.lyric || d.tlyric)) ? { lrc: d.lyric || '', trans: d.tlyric || '' } : null; } catch (_) { return null; } };
+
+    // 极速仅解析音频直链（拿到立刻开播，不阻塞等歌词和封面）
+    const resolveTrackUrlFast = async (track) => {
+      if (!track) return { url: '', fbSrc: '', fbCand: null };
       if (track.source === 'local') {
         const lo = mpLocalBlobMap.get(track.id);
-        return { url: lo?.url || track.directUrl || '', lrc: lo?.lrcText || track.lrcText || '', trans: '', cover: track.cover || '' };
+        return { url: lo?.url || track.directUrl || '', fbSrc: '', fbCand: null };
       }
-      let playUrl = '', lrc = '', trans = '', cover = track.cover || '';
-      const tryGdUrl = async (s, id) => { try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=url&source=${s}&id=${encodeURIComponent(id)}&br=320`); return d?.url ? String(d.url).replace(/^http:\/\//i, 'https://') : ''; } catch (_) { return ''; } };
-      const tryGdLrc = async (s, id) => { try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=lyric&source=${s}&id=${encodeURIComponent(id)}`); return (d && (d.lyric || d.tlyric)) ? { lrc: d.lyric || '', trans: d.tlyric || '' } : null; } catch (_) { return null; } };
+      const cached = mpPlayUrlCache.get(track.id);
+      if (cached && Date.now() < cached.exp) return cached.val;
+      let playUrl = '', fbSrc = '', fbCand = null;
+      // 0. 优先命中永久本地 IndexedDB 缓存（0ms 秒开、0 Worker 消耗）
+      const idbUrl = await mpIdb.getBlobUrl(track.id);
+      if (idbUrl) return { url: idbUrl, fbSrc: '', fbCand: null, fromIdb: true };
 
       if (track.source === 'netease') {
-        // 优先走免额度直连解析（0 Worker 消耗），仅在无结果且已登录时兜底走 Worker
-        playUrl = await tryGdUrl('netease', track.rawId);
-        if (!playUrl && (mCfg.neteaseCookie || mCfg.neteaseApi)) {
+        // 已登录网易云会员账号时，优先走会员 Cookie 接口拿完整无损/高品直链（避免被 30s 试听截断）
+        if (mCfg.neteaseCookie) {
           try {
             const uData = await callNeteaseApi('/song/url/v1', { id: track.rawId, level: 'exhigh' }, true);
             const item = uData?.data?.[0];
-            if (item && item.url && !item.freeTrialInfo) playUrl = String(item.url).replace(/^http:\/\//i, 'https://');
+            if (item && item.url && !item.freeTrialInfo && (!item.time || item.time > 45000)) {
+              playUrl = String(item.url).replace(/^http:\/\//i, 'https://');
+            }
           } catch (_) {}
         }
-        const gl = await tryGdLrc('netease', track.lyricId || track.rawId);
-        if (gl) { lrc = gl.lrc; trans = gl.trans; }
-        if (!lrc) {
-          try { const ld = await callNeteaseApi('/lyric', { id: track.rawId }, false); if (ld?.lrc?.lyric) { lrc = ld.lrc.lyric; trans = ld?.tlyric?.lyric || ''; } } catch (_) {}
-        }
-        if (!cover && track.picId) cover = await fetchGdPic('netease', track.picId);
+        if (!playUrl) playUrl = await tryGdUrlFast('netease', track.rawId);
       } else if (track.source === 'tencent') {
         if (getQqBase()) {
           try {
@@ -76378,47 +76512,72 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             if (u && /^https?:\/\//i.test(u)) playUrl = String(u).replace(/^http:\/\//i, 'https://');
           } catch (_) {}
         }
-        if (!playUrl) playUrl = await tryGdUrl('tencent', track.rawId);
-        const gl = await tryGdLrc('tencent', track.lyricId || track.rawId); if (gl) { lrc = gl.lrc; trans = gl.trans; }
-        if (!cover && track.picId) cover = await fetchGdPic('tencent', track.picId);
+        if (!playUrl) playUrl = await tryGdUrlFast('tencent', track.rawId);
       } else if (track.source === 'kuwo') {
-        playUrl = await tryGdUrl('kuwo', track.rawId);
-        const gl = await tryGdLrc('kuwo', track.lyricId || track.rawId); if (gl) { lrc = gl.lrc; trans = gl.trans; }
-        if (!cover && track.picId) cover = await fetchGdPic('kuwo', track.picId);
+        playUrl = await tryGdUrlFast('kuwo', track.rawId);
       }
-
       if (!playUrl && mCfg.autoUnblock !== false) {
         const qStr = `${track.name} ${String(track.artist || '').split('/')[0] || ''}`.trim();
-        for (const fbSrc of ['kuwo', 'netease', 'tencent'].filter(s => s !== track.source)) {
+        for (const s of ['kuwo', 'netease', 'tencent'].filter(x => x !== track.source)) {
           try {
-            const arr = await mpFetchJson(`${GDSTUDIO_API}?types=search&source=${fbSrc}&name=${encodeURIComponent(qStr)}&count=5&pages=1`);
+            const arr = await mpFetchJson(`${GDSTUDIO_API}?types=search&source=${s}&name=${encodeURIComponent(qStr)}&count=5&pages=1`);
             if (Array.isArray(arr) && arr.length) {
-              const cand = arr[0], uFb = await tryGdUrl(fbSrc, cand.id);
-              if (uFb) {
-                playUrl = uFb;
-                if (!lrc) { const gl = await tryGdLrc(fbSrc, cand.lyric_id || cand.id); if (gl) { lrc = gl.lrc; trans = gl.trans; } }
-                if (!cover && cand.pic_id) cover = await fetchGdPic(fbSrc, cand.pic_id);
-                break;
-              }
+              const cand = arr[0], uFb = await tryGdUrlFast(s, cand.id);
+              if (uFb) { playUrl = uFb; fbSrc = s; fbCand = cand; break; }
             }
           } catch (_) {}
         }
       }
-      if (!playUrl && (track.source === 'netease' || track.source === 'tencent')) {
-        for (const mir of METING_MIRRORS) {
-          try {
-            const arr = await mpFetchJson(`${mir}?server=${track.source}&type=song&id=${encodeURIComponent(track.rawId)}`);
-            const item = Array.isArray(arr) ? arr[0] : arr;
-            if (item?.url) {
-              playUrl = String(item.url).replace(/^http:\/\//i, 'https://');
-              if (!cover && item.pic) cover = item.pic;
-              if (!lrc && item.lrc) { try { lrc = await mpFetchText(item.lrc); } catch (_) {} }
-              break;
-            }
-          } catch (_) {}
-        }
+      const res = { url: playUrl, fbSrc, fbCand };
+      if (playUrl) {
+        if (mpPlayUrlCache.size > 160) mpPlayUrlCache.clear();
+        mpPlayUrlCache.set(track.id, { val: res, exp: Date.now() + 12 * 60 * 1000 });
       }
-      return { url: playUrl, lrc, trans, cover };
+      return res;
+    };
+
+    // 后台异步补歌词与封面（绝不阻塞音频开播）
+    const hydrateTrackLrcAndCoverAsync = async (track, fbSrc = '', fbCand = null) => {
+      if (!track || mpCurrent !== track) return;
+      if (track.source === 'local') {
+        const lo = mpLocalBlobMap.get(track.id);
+        const lrc = lo?.lrcText || track.lrcText || '';
+        if (lrc && mpCurrent === track) { mpLyrics = parseLrc(lrc, ''); renderLyricDOM(); updateActiveLyric(true); }
+        return;
+      }
+      const coverTask = (async () => {
+        if (track.cover) return;
+        let cov = '';
+        if (track.picId) cov = await fetchGdPic(track.source === 'tencent' ? 'tencent' : (track.source === 'kuwo' ? 'kuwo' : 'netease'), track.picId);
+        if (!cov && fbSrc && fbCand?.pic_id) cov = await fetchGdPic(fbSrc, fbCand.pic_id);
+        if (cov && mpCurrent === track) { track.cover = cov; updateCoverArt(cov); updateMediaSession(); }
+      })();
+      const lrcTask = (async () => {
+        const cachedLrc = mpLrcCache.get(track.id) || await mpIdb.getLrc(track.id);
+        if (cachedLrc && cachedLrc.lrc) {
+          mpLrcCache.set(track.id, { lrc: cachedLrc.lrc, trans: cachedLrc.trans || '' });
+          if (mpCurrent === track) { mpLyrics = parseLrc(cachedLrc.lrc, cachedLrc.trans || ''); renderLyricDOM(); updateActiveLyric(true); }
+          return;
+        }
+        let lrc = '', trans = '';
+        const gdSrc = track.source === 'tencent' ? 'tencent' : (track.source === 'kuwo' ? 'kuwo' : 'netease');
+        const gl = await tryGdLrcFast(gdSrc, track.lyricId || track.rawId);
+        if (gl) { lrc = gl.lrc; trans = gl.trans; }
+        if (!lrc && track.source === 'netease') {
+          try { const ld = await callNeteaseApi('/lyric', { id: track.rawId }, false); if (ld?.lrc?.lyric) { lrc = ld.lrc.lyric; trans = ld?.tlyric?.lyric || ''; } } catch (_) {}
+        }
+        if (!lrc && fbSrc && fbCand) {
+          const gl2 = await tryGdLrcFast(fbSrc, fbCand.lyric_id || fbCand.id);
+          if (gl2) { lrc = gl2.lrc; trans = gl2.trans; }
+        }
+        if (lrc) {
+          if (mpLrcCache.size > 200) mpLrcCache.clear();
+          mpLrcCache.set(track.id, { lrc, trans });
+          mpIdb.putLrc(track.id, lrc, trans);
+          if (mpCurrent === track) { mpLyrics = parseLrc(lrc, trans); renderLyricDOM(); updateActiveLyric(true); }
+        }
+      })();
+      await Promise.allSettled([coverTask, lrcTask]);
     };
 
     // 构建播放器主面板
@@ -77032,6 +77191,20 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           </div>
           <div class="st-mp-list" id="st-mp-queue-list" style="flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;"></div>
         </div>
+        <div class="st-mp-queue-sheet" id="st-mp-pl-pick-sheet">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:15px;font-weight:800;">收藏到歌单</div>
+              <div id="st-mp-pl-pick-sub" style="font-size:11px;color:var(--mp-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+            </div>
+            <button class="st-mp-icon-btn soft" id="st-mp-pl-pick-close" type="button" title="关闭">${ICO.close}</button>
+          </div>
+          <div class="st-mp-list" id="st-mp-pl-pick-list" style="flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;gap:5px;"></div>
+          <div class="st-mp-row" style="flex-shrink:0;padding-top:4px;border-top:1px solid var(--mp-border);">
+            <div class="st-mp-inp-wrap"><input id="st-mp-pl-pick-new-inp" type="text" maxlength="20" placeholder="新建歌单并加入" /></div>
+            <button class="st-mp-btn sm accent" id="st-mp-pl-pick-new-btn" type="button" style="flex-shrink:0;">新建</button>
+          </div>
+        </div>
       </div>
     `;
     root.appendChild(mpPanel);
@@ -77619,11 +77792,52 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     };
 
     const syncFavStarUI = () => {
-      const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
-      const faved = Boolean(mpCurrent && pl && pl.tracks.some(x => x.id === mpCurrent.id));
+      const faved = Boolean(mpCurrent && (config.musicPlaylists || []).some(p => (p.tracks || []).some(x => x.id === mpCurrent.id)));
       [mpPanel.querySelector('#st-mp-fav-btn'), mpPanel.querySelector('#st-mp-mob-fav-btn')].forEach(b => {
         if (!b) return; b.innerHTML = faved ? ICO.starOn : ICO.starOff; b.style.color = faved ? 'var(--mp-accent)' : 'var(--mp-fg)';
       });
+    };
+    let mpPickTrack = null;
+    const renderPlPickSheet = () => {
+      const listEl = mpPanel.querySelector('#st-mp-pl-pick-list');
+      const subEl = mpPanel.querySelector('#st-mp-pl-pick-sub');
+      if (!listEl || !mpPickTrack) return;
+      if (subEl) subEl.textContent = `${mpPickTrack.name || '未知歌曲'} - ${mpPickTrack.artist || '未知歌手'}`;
+      listEl.innerHTML = '';
+      (config.musicPlaylists || []).forEach(pl => {
+        const has = (pl.tracks || []).some(x => x.id === mpPickTrack.id);
+        const cov = pl.customCover || (pl.tracks || []).find(t => t.cover)?.cover || '';
+        const row = doc.createElement('div');
+        row.className = 'st-mp-pl-card' + (has ? ' active' : '');
+        row.innerHTML = `
+          <div class="st-mp-pl-card-cov-wrap" style="width:38px;height:38px;">
+            ${cov ? `<img class="st-mp-pl-card-cov" src="${escapeHtmlSimple(cov)}" alt="" />` : ''}
+          </div>
+          <div class="st-mp-pl-card-info">
+            <div class="st-mp-pl-card-name" style="font-size:12.5px;">${escapeHtmlSimple(pl.name || '未命名歌单')}</div>
+            <div class="st-mp-pl-card-sub">${(pl.tracks || []).length} 首歌曲</div>
+          </div>
+          <button class="st-mp-btn sm${has ? ' accent' : ''}" type="button" style="height:24px;padding:0 9px;font-size:11px;flex-shrink:0;">${has ? '已加入' : '加入'}</button>
+        `;
+        row.addEventListener('click', () => {
+          const idx = (pl.tracks || []).findIndex(x => x.id === mpPickTrack.id);
+          if (idx >= 0) {
+            pl.tracks.splice(idx, 1);
+            showImmNotice(`已从「${pl.name}」移除`);
+          } else {
+            pl.tracks.push({ ...mpPickTrack });
+            showImmNotice(`已收藏到「${pl.name}」`);
+          }
+          saveConfig(); renderPlaylistTracks(); syncFavStarUI(); renderPlPickSheet();
+        });
+        listEl.appendChild(row);
+      });
+    };
+    const openAddToPlaylistPicker = (track) => {
+      if (!track) { showImmNotice('请先播放或选择一首歌曲'); return; }
+      mpPickTrack = track;
+      renderPlPickSheet();
+      mpPanel.querySelector('#st-mp-pl-pick-sheet')?.classList.add('open');
     };
 
     const syncPlayModeUI = () => {
@@ -77772,10 +77986,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       updateCoverArt(tr.cover || '');
       syncFavStarUI(); renderLyricDOM(); updateActiveLyric(true); renderPlaylistTracks(); renderSearchResults();
 
-      const res = await resolveFullTrackUrlAndLrc(tr);
+      // 1. 仅先拿音频地址，拿到立刻开播
+      const res = await resolveTrackUrlFast(tr);
       if (mpCurrent !== tr) return;
-      if (res.cover) { tr.cover = res.cover; updateCoverArt(res.cover); }
-      if (res.lrc) { mpLyrics = parseLrc(res.lrc, res.trans || ''); renderLyricDOM(); }
       if (!res.url) { showImmNotice(`「${tName}」暂未解析到完整版，可登录账号或换音源重试`); setPlayVisualState(false); return; }
       if (isIosUa && (res.url.startsWith('blob:') || /^https?:\/\//i.test(res.url))) {
         mpCurFallbackUrl = res.url;
@@ -77786,8 +77999,15 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         mpCurFallbackUrl = '';
       }
       mpAudio.src = res.url; updateMediaSession();
+      // 2. 并行异步补歌词与封面，并在后台永久缓存音频到本地
+      hydrateTrackLrcAndCoverAsync(tr, res.fbSrc, res.fbCand);
       try { await mpAudio.play(); setPlayVisualState(true); } catch (_) { setPlayVisualState(false); }
       updateActiveLyric(true);
+      if (!res.fromIdb && res.url && !res.url.startsWith('blob:')) {
+        setTimeout(() => {
+          if (mpCurrent === tr && mpAudio.duration >= 48) mpIdb.cacheRemoteBlob(tr.id, res.url);
+        }, 1500);
+      }
     };
 
     const playNextTrack = (step = 1) => {
@@ -77797,6 +78017,31 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         playTrackAt(r);
       } else playTrackAt(mpIndex + step);
     };
+
+    mpAudio.addEventListener('loadedmetadata', async () => {
+      const tr = mpCurrent;
+      if (!tr || tr.source === 'local' || tr._unblockTried) return;
+      const dur = mpAudio.duration || 0;
+      if (dur > 5 && dur < 46 && mCfg.autoUnblock !== false) {
+        tr._unblockTried = true;
+        const qStr = `${tr.name} ${String(tr.artist || '').split('/')[0] || ''}`.trim();
+        for (const s of ['kuwo', 'tencent', 'netease'].filter(x => x !== tr.source)) {
+          try {
+            const arr = await mpFetchJson(`${GDSTUDIO_API}?types=search&source=${s}&name=${encodeURIComponent(qStr)}&count=5&pages=1`);
+            if (Array.isArray(arr) && arr.length) {
+              const uFb = await tryGdUrlFast(s, arr[0].id);
+              if (uFb && mpCurrent === tr) {
+                mpPlayUrlCache.set(tr.id, { val: { url: uFb, fbSrc: s, fbCand: arr[0] }, exp: Date.now() + 12 * 60 * 1000 });
+                mpAudio.src = uFb;
+                mpAudio.play().catch(() => {});
+                setTimeout(() => { if (mpCurrent === tr && mpAudio.duration >= 48) mpIdb.cacheRemoteBlob(tr.id, uFb); }, 2500);
+                break;
+              }
+            }
+          } catch (_) {}
+        }
+      }
+    });
 
     mpAudio.addEventListener('timeupdate', () => {
       const cur = mpAudio.currentTime || 0, dur = mpAudio.duration || 0;
@@ -77872,9 +78117,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             `;
             row.addEventListener('click', (e) => {
               if (e.target.closest('[data-act="add"]')) {
-                const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
-                if (pl && !pl.tracks.some(x => x.id === tr.id)) { pl.tracks.push({ ...tr }); saveConfig(); renderPlaylistTracks(); syncFavStarUI(); showImmNotice(`已加入「${pl.name}」`); }
-                else showImmNotice('已在当前歌单中');
+                openAddToPlaylistPicker(tr);
                 return;
               }
               mpQueue = mpActiveAlbum.tracks.slice(); playTrackAt(idx);
@@ -77927,9 +78170,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         row.addEventListener('click', (e) => {
           if (mpSearchMulti) { if (mpSearchSelected.has(tr.id)) mpSearchSelected.delete(tr.id); else mpSearchSelected.add(tr.id); renderSearchResults(); return; }
           if (e.target.closest('[data-act="add"]')) {
-            const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
-            if (pl && !pl.tracks.some(x => x.id === tr.id)) { pl.tracks.push({ ...tr }); saveConfig(); renderPlaylistTracks(); syncFavStarUI(); showImmNotice(`已加入「${pl.name}」`); }
-            else showImmNotice('已在当前歌单中');
+            openAddToPlaylistPicker(tr);
             return;
           }
           mpQueue = mpSearchResults.slice(); playTrackAt(i);
@@ -78044,14 +78285,20 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
     // ========== 交互事件绑定 ==========
     const openDrawerTo = (tab) => { mpDrawerTab = tab || mpDrawerTab; mpDrawerOpen = true; syncLayoutUI(); };
-    const toggleFavCurrent = () => {
-      if (!mpCurrent) { showImmNotice('当前没有正在播放的歌曲'); return; }
-      const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
-      const idx = pl.tracks.findIndex(x => x.id === mpCurrent.id);
-      if (idx >= 0) { pl.tracks.splice(idx, 1); showImmNotice(`已从「${pl.name}」取消收藏`); }
-      else { pl.tracks.push({ ...mpCurrent }); showImmNotice(`已收藏到「${pl.name}」`); }
-      saveConfig(); renderPlaylistTracks(); syncFavStarUI();
-    };
+    const toggleFavCurrent = () => openAddToPlaylistPicker(mpCurrent);
+    mpPanel.querySelector('#st-mp-pl-pick-close')?.addEventListener('click', () => {
+      mpPanel.querySelector('#st-mp-pl-pick-sheet')?.classList.remove('open');
+    });
+    mpPanel.querySelector('#st-mp-pl-pick-new-btn')?.addEventListener('click', () => {
+      const inp = mpPanel.querySelector('#st-mp-pl-pick-new-inp');
+      const name = (inp?.value || '').trim();
+      if (!name) { showImmNotice('请先输入新歌单名称'); return; }
+      const newPl = { id: 'pl_' + Date.now(), name, source: 'custom', customCover: '', tracks: mpPickTrack ? [{ ...mpPickTrack }] : [] };
+      config.musicPlaylists.push(newPl);
+      if (inp) inp.value = '';
+      saveConfig(); renderPlaylistTracks(); syncFavStarUI(); renderPlPickSheet();
+      showImmNotice(`已新建歌单「${name}」并收藏`);
+    });
     const switchLayoutMode = (nextMode) => {
       saveCurrentModeRect(getResolvedLayout());
       config.musicLayout = nextMode; saveConfig();
