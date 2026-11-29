@@ -75802,10 +75802,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-pl-card-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
         .st-mp-pl-card-sub { font-size: 11px; color: var(--mp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .st-mp-queue-sheet {
-          position: absolute; inset: 0; z-index: 60;
-          display: none; flex-direction: column;
+          position: absolute; left: 0; right: 0; bottom: 0; top: auto; max-height: 74%; z-index: 60;
+          display: none; flex-direction: column; border-radius: 16px 16px 0 0;
           background: var(--mp-bg); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
-          padding: 12px 14px; gap: 10px; overflow: hidden;
+          box-shadow: 0 -6px 26px rgba(0, 0, 0, 0.22);
+          padding: 12px 14px; gap: 8px; overflow: hidden;
         }
         .st-mp-queue-sheet.open { display: flex; }
         .st-mp-pl-chip {
@@ -75871,6 +75872,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.22); transition: transform 0.2s ease;
         }
         .st-mp-switch.on::after { transform: translateX(16px); }
+        .st-mp-switch.sm { width: 32px; height: 18px; }
+        .st-mp-switch.sm::after { top: 2px; left: 2px; width: 14px; height: 14px; }
+        .st-mp-switch.sm.on::after { transform: translateX(14px); }
 
         .st-mp-guide-box {
           font-size: 11px; line-height: 1.55; color: var(--mp-sub); padding: 8px 11px;
@@ -76081,7 +76085,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
     const GDSTUDIO_API = 'https://music-api.gdstudio.xyz/api.php';
     const METING_MIRRORS = ['https://api.injahow.cn/meting/', 'https://api.i-meto.com/meting/api'];
-    const DEFAULT_NETEASE_APIS = ['https://netease-cloud-music-api-five-roan-88.vercel.app', 'https://zm.armoe.cn', 'https://ncm.zhenxin.me'];
+    const DEFAULT_NETEASE_APIS = ['https://netease-cloud-music-api-five-roan-88.vercel.app', 'https://zm.armoe.cn', 'https://ncm.zhenxin.me', 'https://music-api.heheda.top', 'https://cloud-music.pl-fe.cn'];
 
     const getNeteaseBases = () => {
       const list = [], custom = String(mCfg.neteaseApi || '').trim().replace(/\/+$/, '');
@@ -76574,7 +76578,6 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                     <div class="st-mp-row" style="gap:5px;">
                       <button class="st-mp-btn sm" id="st-mp-pl-all-btn" type="button">全部歌单</button>
                       <button class="st-mp-icon-btn soft" id="st-mp-pl-imp-toggle" type="button" title="导入外部歌单">${ICO.imp}</button>
-                      <button class="st-mp-icon-btn soft" id="st-mp-pl-local-btn" type="button" title="导入本地音频">${ICO.plus}</button>
                       <button class="st-mp-btn sm" id="st-mp-pl-multi-btn" type="button">多选</button>
                     </div>
                   </div>
@@ -76671,10 +76674,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                       <div id="st-mp-ne-qr-tip" style="font-size:11.5px;color:var(--mp-sub);">请用网易云音乐 App 扫码确认</div>
                     </div>
                     <div class="st-mp-cell-col">
+                      <div class="st-mp-row"><div class="st-mp-inp-wrap"><input id="st-mp-ne-acct" type="text" placeholder="网易云手机号或邮箱" /></div></div>
+                      <div class="st-mp-row">
+                        <div class="st-mp-inp-wrap"><input id="st-mp-ne-pwd" type="password" placeholder="密码或短信验证码" /></div>
+                        <button class="st-mp-btn sm" id="st-mp-ne-sms-btn" type="button" style="flex-shrink:0;">发验证码</button>
+                        <button class="st-mp-btn sm accent" id="st-mp-ne-pwd-login" type="button" style="flex-shrink:0;">登录</button>
+                      </div>
                       <div class="st-mp-row"><div class="st-mp-inp-wrap"><input id="st-mp-ne-api" type="text" placeholder="自定义网易云 API 地址" /></div></div>
                       <div class="st-mp-row">
                         <div class="st-mp-inp-wrap"><input id="st-mp-ne-cookie" type="password" placeholder="粘贴网易云 MUSIC_U 或 Cookie" /></div>
-                        <button class="st-mp-btn accent" id="st-mp-ne-ck-save" type="button">登录</button>
+                        <button class="st-mp-btn sm" id="st-mp-ne-ck-save" type="button">保存</button>
                       </div>
                     </div>
                   </div>
@@ -76827,9 +76836,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <div class="st-mp-bar-track" id="st-mp-mc-ba-bar"><div class="st-mp-bar-fill" id="st-mp-mc-ba-fill" style="width:24%;"></div></div>
                         <span id="st-mp-mc-ba-v" style="font-size:10.5px;width:32px;text-align:right;">24%</span>
                       </div>
+                      <div class="st-mp-row" id="st-mp-mc-gap-row">
+                        <span style="font-size:11px;color:var(--mp-sub);width:44px;">键距</span>
+                        <div class="st-mp-bar-track" id="st-mp-mc-gap-bar"><div class="st-mp-bar-fill" id="st-mp-mc-gap-fill" style="width:25%;"></div></div>
+                        <span id="st-mp-mc-gap-v" style="font-size:10.5px;width:32px;text-align:right;">6px</span>
+                      </div>
                       <div class="st-mp-row" style="justify-content:space-between;">
                         <span style="font-size:11px;color:var(--mp-sub);">显示阴影</span>
-                        <button class="st-mp-switch on" id="st-mp-mc-sh-sw" type="button"></button>
+                        <button class="st-mp-switch sm on" id="st-mp-mc-sh-sw" type="button"></button>
                       </div>
                       <div id="st-mp-mc-sh-bars" style="display:flex;flex-direction:column;gap:7px;">
                         <div class="st-mp-row">
@@ -76875,7 +76889,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                     <div class="st-mp-cell">
                       <span class="st-mp-cell-lbl">固定位置</span>
                       <div class="st-mp-row" style="gap:6px;">
-                        <button class="st-mp-btn sm" id="st-mp-fl-reset-btn" type="button">归位</button>
+                        <button class="st-mp-btn sm" id="st-mp-fl-reset-btn" type="button" style="height:22px;padding:0 7px;font-size:10.5px;border-radius:6px;">归位</button>
                         <button class="st-mp-switch" id="st-mp-fl-lock-sw" type="button"></button>
                       </div>
                     </div>
@@ -77289,6 +77303,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const mcShB = Number.isFinite(Number(mTheme.miniShB)) ? clamp(Number(mTheme.miniShB), 0, 40) : 26;
       const mcShS = Number.isFinite(Number(mTheme.miniShS)) ? clamp(Number(mTheme.miniShS), -6, 16) : 0;
       const mcShA = Number.isFinite(Number(mTheme.miniShA)) ? clamp(Number(mTheme.miniShA), 0, 100) : 22;
+      const mcGap = Number.isFinite(Number(mTheme.miniCardGap)) ? clamp(Number(mTheme.miniCardGap), 0, 24) : 6;
       if (mcOn) {
         if (ms !== 'disc') {
           mpMini.style.setProperty('background', hexToRgba(mcBg, mcAlpha / 100), 'important');
@@ -77299,10 +77314,19 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           mpMini.style.removeProperty('color');
           mpMini.style.removeProperty('border');
         }
+        if (ms === 'card') {
+          mpMini.style.setProperty('gap', `${mcGap}px`, 'important');
+          mpMini.style.setProperty('justify-content', 'center', 'important');
+        } else {
+          mpMini.style.removeProperty('gap');
+          mpMini.style.removeProperty('justify-content');
+        }
         mpMini.style.setProperty('box-shadow', mcShOn ? `0 ${Math.round(mcShB * 0.25)}px ${mcShB}px ${mcShS}px ${hexToRgba(mcShCol, mcShA / 100)}` : 'none', 'important');
       } else {
-        ['background', 'color', 'border', 'box-shadow'].forEach(p => mpMini.style.removeProperty(p));
+        ['background', 'color', 'border', 'box-shadow', 'gap', 'justify-content'].forEach(p => mpMini.style.removeProperty(p));
       }
+      const mcGapRow = mpPanel.querySelector('#st-mp-mc-gap-row');
+      if (mcGapRow) mcGapRow.style.display = ms === 'card' ? 'flex' : 'none';
       const setMc = (id, v) => { const e = mpPanel.querySelector(`#st-mp-mc-${id}`); if (e) e.value = v; };
       setMc('bg', mcBg); setMc('fg', mcFg); setMc('bcol', mcBcol); setMc('shcol', mcShCol);
       const setMcBar = (id, pct, txt) => {
@@ -77316,6 +77340,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       setMcBar('shb', (mcShB / 40) * 100, `${mcShB}px`);
       setMcBar('shs', ((mcShS + 6) / 22) * 100, `${mcShS}px`);
       setMcBar('sha', mcShA, `${mcShA}%`);
+      setMcBar('gap', (mcGap / 24) * 100, `${mcGap}px`);
       mpPanel.querySelector('#st-mp-mc-sh-sw')?.classList.toggle('on', mcShOn);
       const mcShBars = mpPanel.querySelector('#st-mp-mc-sh-bars');
       if (mcShBars) mcShBars.style.display = mcShOn ? 'flex' : 'none';
@@ -78350,7 +78375,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         saveConfig(); renderPlaylistTracks(); syncFavStarUI(); showImmNotice(`已删除 ${cnt} 首歌曲`);
       });
     });
-    mpPanel.querySelector('#st-mp-pl-local-btn').addEventListener('click', () => mpPanel.querySelector('#st-mp-local-file').click());
+    mpPanel.querySelector('#st-mp-pl-local-btn')?.addEventListener('click', () => mpPanel.querySelector('#st-mp-local-file').click());
     mpPanel.querySelector('#st-mp-local-file').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []); if (!files.length) return;
       const lrcFiles = new Map();
@@ -78377,7 +78402,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       try {
         const kd = await callNeteaseApi('/login/qr/key', {}, false), uk = kd?.data?.unikey; if (!uk) throw new Error('no key');
         const cd = await callNeteaseApi('/login/qr/create', { key: uk, qrimg: 'true' }, false);
-        img.src = cd?.data?.qrimg || ''; tip.textContent = '请用网易云音乐 App 扫码确认';
+        const qrSrc = cd?.data?.qrimg || (cd?.data?.qrurl ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(cd.data.qrurl)}` : '');
+        if (!qrSrc) throw new Error('no qr');
+        img.src = qrSrc; tip.textContent = '请用网易云音乐 App 扫码确认';
         mpQrTimer = setInterval(async () => {
           try {
             const st = await callNeteaseApi('/login/qr/check', { key: uk }, false);
@@ -78392,6 +78419,42 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           } catch (_) {}
         }, 2500);
       } catch (_) { tip.textContent = '公共节点繁忙，点「教程」复制 MUSIC_U 登录或填自建 API'; }
+    });
+    mpPanel.querySelector('#st-mp-ne-sms-btn')?.addEventListener('click', async () => {
+      const phone = (mpPanel.querySelector('#st-mp-ne-acct')?.value || '').trim();
+      if (!/^\d{6,15}$/.test(phone)) { showImmNotice('请先输入正确的手机号'); return; }
+      try {
+        showImmNotice('正在发送验证码...');
+        const d = await callNeteaseApi('/captcha/sent', { phone }, false);
+        if (d?.code === 200) showImmNotice('验证码已发送，请查收短信');
+        else showImmNotice(d?.message || '发送失败，请稍后重试或用密码/Cookie登录');
+      } catch (_) { showImmNotice('公共节点繁忙，建议填写自建 API 或直接粘贴 Cookie'); }
+    });
+    mpPanel.querySelector('#st-mp-ne-pwd-login')?.addEventListener('click', async () => {
+      const acct = (mpPanel.querySelector('#st-mp-ne-acct')?.value || '').trim();
+      const pwd = (mpPanel.querySelector('#st-mp-ne-pwd')?.value || '').trim();
+      if (!acct || !pwd) { showImmNotice('请输入手机号/邮箱以及密码或验证码'); return; }
+      try {
+        showImmNotice('正在登录网易云...');
+        let d = null;
+        if (acct.includes('@')) {
+          d = await callNeteaseApi('/login', { email: acct, password: pwd }, false);
+        } else if (/^\d{4,6}$/.test(pwd)) {
+          d = await callNeteaseApi('/login/cellphone', { phone: acct, captcha: pwd }, false);
+        } else {
+          d = await callNeteaseApi('/login/cellphone', { phone: acct, password: pwd }, false);
+        }
+        if (d?.cookie) {
+          mCfg.neteaseCookie = d.cookie;
+          if (d.profile) mCfg.neteaseUser = { uid: d.profile.userId, nickname: d.profile.nickname };
+          else { try { const acc = await callNeteaseApi('/user/account', {}, true); if (acc?.profile) mCfg.neteaseUser = { uid: acc.profile.userId, nickname: acc.profile.nickname }; } catch (_) {} }
+          saveConfig(); syncAccountUI();
+          const pInp = mpPanel.querySelector('#st-mp-ne-pwd'); if (pInp) pInp.value = '';
+          showImmNotice(`网易云登录成功${mCfg.neteaseUser?.nickname ? '：' + mCfg.neteaseUser.nickname : ''}`);
+        } else {
+          showImmNotice(d?.message || d?.msg || '登录未返回凭据，可能触发风控，可尝试发验证码或粘贴 Cookie');
+        }
+      } catch (_) { showImmNotice('公共节点繁忙，建议填写自建 API 或粘贴 Cookie 登录'); }
     });
     mpPanel.querySelector('#st-mp-ne-ck-save').addEventListener('click', async () => {
       const ck = mpPanel.querySelector('#st-mp-ne-cookie').value.trim(); if (!ck) { showImmNotice('请先粘贴网易云 Cookie'); return; }
@@ -78531,6 +78594,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     bindPillBar(mpPanel.querySelector('#st-mp-mc-shb-bar'), mpPanel.querySelector('#st-mp-mc-shb-fill'), (r) => { mTheme.miniShB = Math.round(r * 40); saveConfig(); syncPlayerThemeUI(); });
     bindPillBar(mpPanel.querySelector('#st-mp-mc-shs-bar'), mpPanel.querySelector('#st-mp-mc-shs-fill'), (r) => { mTheme.miniShS = Math.round(-6 + r * 22); saveConfig(); syncPlayerThemeUI(); });
     bindPillBar(mpPanel.querySelector('#st-mp-mc-sha-bar'), mpPanel.querySelector('#st-mp-mc-sha-fill'), (r) => { mTheme.miniShA = Math.round(r * 100); saveConfig(); syncPlayerThemeUI(); });
+    bindPillBar(mpPanel.querySelector('#st-mp-mc-gap-bar'), mpPanel.querySelector('#st-mp-mc-gap-fill'), (r) => { mTheme.miniCardGap = Math.round(r * 24); saveConfig(); syncPlayerThemeUI(); });
     mpPanel.querySelector('#st-mp-th-bg').addEventListener('input', (e) => { mTheme.bgColor = e.target.value; saveConfig(); syncPlayerThemeUI(); });
     mpPanel.querySelector('#st-mp-th-bg2').addEventListener('input', (e) => { mTheme.bgColor2 = e.target.value; saveConfig(); syncPlayerThemeUI(); });
     mpPanel.querySelector('#st-mp-th-fg').addEventListener('input', (e) => { mTheme.textColor = e.target.value; saveConfig(); syncPlayerThemeUI(); });
@@ -78638,7 +78702,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   win.__stToolboxCleanup = _wrappedCleanupGlc;
   // 一次性更新说明弹窗（固定键值，仅更新后首次刷新显示一次；除非要求修改更新弹窗内容，以后不再弹出）
   (() => {
-    const UPDATE_NOTE_KEY = 'goulaicai_update_note_seen_20261129_v2';
+    const UPDATE_NOTE_KEY = 'goulaicai_update_note_seen_20261129_v3';
     try { if (localStorage.getItem(UPDATE_NOTE_KEY)) return; } catch (_) { return; }
     setTimeout(() => {
       try { if (localStorage.getItem(UPDATE_NOTE_KEY)) return; } catch (_) { return; }
