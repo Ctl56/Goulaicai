@@ -12284,7 +12284,7 @@
   panelHeader.addEventListener('pointermove', (e) => {
     if (!panelDrag || panelDrag.id !== e.pointerId) return;
     const left = clamp(panelDrag.origLeft + (e.clientX - panelDrag.startX), 8, Math.max(8, win.innerWidth - panelDrag.width - 8));
-    const top = clamp(panelDrag.origTop + (e.clientY - panelDrag.startY), 48, Math.max(48, win.innerHeight - Math.min(panelDrag.height, 80) - 8));
+    const _pMinT = (/android/i.test(String(navigator?.userAgent || '')) ? 76 : 52) + Math.max(0, Math.round((win.visualViewport && win.visualViewport.offsetTop) || 0)); const top = clamp(panelDrag.origTop + (e.clientY - panelDrag.startY), _pMinT, Math.max(_pMinT, win.innerHeight - Math.min(panelDrag.height, 80) - 8));
     panel.style.left = `${Math.round(left)}px`;
     panel.style.top = `${Math.round(top)}px`;
   });
@@ -24677,7 +24677,7 @@
   };
 
   // 背包安全顶距，避免顶栏被手机状态栏遮挡拽不下来
-  const BAG_SAFE_TOP = 64;
+  const BAG_SAFE_TOP = /android/i.test(String(navigator?.userAgent || '')) ? 78 : 64;
 
   const applyPupBagSize = () => {
     const maxW = Math.max(268, win.innerWidth - 16);
@@ -43134,7 +43134,7 @@
       const onMove = (ev) => {
         if (ev.pointerId !== pid) return;
         panel.style.left = `${Math.round(clamp(ox + (ev.clientX - sx), 4, Math.max(4, win.innerWidth - rect.width - 4)))}px`;
-        const _dmMinT = win.innerWidth <= 600 ? 60 : 52; panel.style.top = `${Math.round(clamp(oy + (ev.clientY - sy), _dmMinT, Math.max(_dmMinT, win.innerHeight - Math.min(rect.height, 80) - 4)))}px`;
+        const _dmMinT = (/android/i.test(String(navigator?.userAgent || '')) ? 76 : (win.innerWidth <= 600 ? 60 : 52)) + Math.max(0, Math.round((win.visualViewport && win.visualViewport.offsetTop) || 0)); panel.style.top = `${Math.round(clamp(oy + (ev.clientY - sy), _dmMinT, Math.max(_dmMinT, win.innerHeight - Math.min(rect.height, 80) - 4)))}px`;
       };
       const onUp = (ev) => {
         if (ev.pointerId !== pid) return;
@@ -63242,15 +63242,16 @@
     const minH = Number(opts.minH) || 140;
     const isAndroidUa = /Android/i.test(navigator.userAgent || '');
     const getSafeTop = () => {
-      let base = isAndroidUa ? 68 : (win.innerWidth <= 600 ? 60 : 52);
+      const vvTop = Math.max(0, Math.round((win.visualViewport && win.visualViewport.offsetTop) || 0));
+      let base = isAndroidUa ? 76 : (win.innerWidth <= 600 ? 60 : 52);
       try {
         const tb = doc.querySelector('#top-settings-holder, #top-bar');
         if (tb) {
           const br = tb.getBoundingClientRect();
-          if (br.height > 10 && br.bottom > 0 && br.bottom < 120) base = Math.max(base, Math.round(br.bottom) + 8);
+          if (br.height > 10 && br.bottom > 0 && br.bottom < 140) base = Math.max(base, Math.round(br.bottom) + 12);
         }
       } catch (_) {}
-      return clamp(base, 52, 112);
+      return vvTop + clamp(base, 52, 130);
     };
     const getVw = () => Math.min(win.innerWidth || 0, doc.documentElement.clientWidth || win.innerWidth || 360);
     let stableVh = Math.max(win.innerHeight || 640, (win.visualViewport && win.visualViewport.height) || 0);
@@ -63277,6 +63278,8 @@
     const maxH = () => Math.max(minH, getVh() - getSafeTop() - 10);
     boxEl.style.position = 'fixed';
     boxEl.style.margin = '0';
+    boxEl.style.right = 'auto';
+    boxEl.style.bottom = 'auto';
     boxEl.style.maxWidth = 'calc(100vw - 8px)';
     boxEl.style.maxHeight = opts.lockOnKeyboard
       ? `${Math.round(Math.max(minH, stableVh - getSafeTop() - 10))}px`
@@ -63352,7 +63355,10 @@
         visObs.observe(boxEl.parentElement, { attributes: true, attributeFilter: ['class', 'style'] });
       }
       win.addEventListener('resize', clampIntoSafeView, { passive: true });
-      if (win.visualViewport) win.visualViewport.addEventListener('resize', clampIntoSafeView, { passive: true });
+      if (win.visualViewport) {
+        win.visualViewport.addEventListener('resize', clampIntoSafeView, { passive: true });
+        win.visualViewport.addEventListener('scroll', clampIntoSafeView, { passive: true });
+      }
     } catch (_) {}
 
     if (!win.__stTbClickShieldBound) {
@@ -76542,7 +76548,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const limit = 50, offset = (page - 1) * limit, results = [];
       if (srcType === 'spotify') {
         try {
-          const spLim = 30, spOff = (page - 1) * spLim;
+          const spLim = 10, spOff = (page - 1) * spLim;
           const d = await mpCallSpotifyApi('/spotify/search', { q, limit: spLim, offset: spOff });
           if (d?.code === 200 && Array.isArray(d.tracks)) {
             d.tracks.forEach(t => results.push({
@@ -77731,7 +77737,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     root.appendChild(mpMini);
 
     (() => {
-      const minTop = typeof getBadgeMinTop === 'function' ? getBadgeMinTop() : 52;
+      const _vvT = Math.max(0, Math.round((win.visualViewport && win.visualViewport.offsetTop) || 0)); const minTop = Math.max(/android/i.test(String(navigator?.userAgent || '')) ? 76 : 52, typeof getBadgeMinTop === 'function' ? getBadgeMinTop() : 52) + _vvT;
       mpMini.style.left = (Number.isFinite(config.musicMiniLeft) ? clamp(config.musicMiniLeft, 8, Math.max(8, win.innerWidth - 180)) : 14) + 'px';
       mpMini.style.top = (Number.isFinite(config.musicMiniTop) ? clamp(config.musicMiniTop, minTop, Math.max(minTop, win.innerHeight - 54)) : Math.max(minTop, 110)) + 'px';
       let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
