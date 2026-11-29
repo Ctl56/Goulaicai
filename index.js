@@ -39814,6 +39814,7 @@
     ctx2.save();
     ctx2.imageSmoothingEnabled = false;
     ctx2.setTransform(sx, 0, 0, sy, 0, 0);
+    ctx2.clearRect(0, 0, 54, 36);
 
     if (locked || !ph) {
       ctx2.fillStyle = '#e6dac4'; ctx2.fillRect(0, 0, 54, 36);
@@ -40497,9 +40498,36 @@
       }
     }
 
-    // 绘制两只小狗（使用各自最新/快照外观 + 随机位置/姿势/朝向）
+    // 绘制两只小狗（保证小图/缩略图/大图坐标与站位 100% 一致，渲染时绝不重新随机！）
     const shot = overrideShot || (Array.isArray(rec?.history) && rec.history[rec.coverShotIdx || 0]) || rec || {};
-    const v = shot.variant || rollDualPhotoVariant();
+    const makeStableDualVariant = () => {
+      const key = `${ph?.id || ''}|${shot.date || rec?.date || ''}|${shot.friendName || ''}`;
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+      const layouts = [
+        { name: 'side', x1: 9, y1: 18, d1: 1, x2: 29, y2: 18, d2: -1 },
+        { name: 'cuddle', x1: 13, y1: 18, d1: 1, x2: 24, y2: 18, d2: -1 },
+        { name: 'hop', x1: 10, y1: 15, d1: 1, x2: 29, y2: 19, d2: -1 },
+        { name: 'chase', x1: 8, y1: 19, d1: 1, x2: 27, y2: 17, d2: 1 },
+        { name: 'back', x1: 13, y1: 18, d1: -1, x2: 25, y2: 18, d2: 1 },
+        { name: 'nap', x1: 11, y1: 19, d1: 1, x2: 27, y2: 19, d2: -1 },
+      ];
+      const poses = ['idle1', 'happy', 'sit1', 'walk1', 'lie', 'idle_tilt'];
+      const fxs = ['heart', 'sparkle', 'note', 'flower_fx'];
+      return {
+        layout: layouts[h % layouts.length],
+        p1: poses[(h >>> 4) % poses.length],
+        p2: poses[(h >>> 9) % poses.length],
+        fx: fxs[(h >>> 14) % fxs.length],
+        seed: (h % 999999) + 1,
+      };
+    };
+    const v = (shot.variant && shot.variant.layout) ? shot.variant : (() => {
+      const fb = makeStableDualVariant();
+      const merged = shot.variant ? { ...fb, ...shot.variant, layout: shot.variant.layout || fb.layout } : fb;
+      try { if (shot && typeof shot === 'object') shot.variant = merged; } catch (_) {}
+      return merged;
+    })();
     const lay = v.layout || { x1: 9, y1: 18, d1: 1, x2: 29, y2: 18, d2: -1 };
     const drawMiniDog = (lk, pose, dx, dy, dir) => {
       const pal = getPupPalette(lk || {});
@@ -44116,7 +44144,7 @@
                   }, 100);
                 }
               }
-              const shots = Array.isArray(rec.history) && rec.history.length ? rec.history : [{ date: rec.date || '', friendName: '好友', variant: rec.variant || null }];
+              const shots = Array.isArray(rec.history) && rec.history.length ? rec.history : [{ date: rec.date || '', friendName: rec.friendName || '好友', myLook: rec.myLook, frLook: rec.frLook, variant: rec.variant || null }];
               const getDualCoverIdx = () => clamp(typeof rec.coverShotIdx === 'number' ? rec.coverShotIdx : 0, 0, Math.max(0, shots.length - 1));
               let shotIdx = getDualCoverIdx();
               let metaBox = photoViewerEl.querySelector('#st-px-photo-meta-extra');
