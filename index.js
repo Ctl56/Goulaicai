@@ -74738,20 +74738,17 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         #st-tb-float-lrc *,
         #st-tb-fl-unlock-pill * { box-sizing: border-box; }
 
-        /* 彻底覆盖酒馆全局 input/button 样式：零边框、零白边、零选中变色、文字强制适配背景 */
-        #st-tb-music-panel input[type="text"],
-        #st-tb-music-panel input[type="password"],
-        #st-tb-music-panel input[type="text"]:focus,
-        #st-tb-music-panel input[type="password"]:focus,
-        #st-tb-music-panel input[type="text"]:hover,
-        #st-tb-music-panel input[type="password"]:hover,
-        #st-tb-music-panel input[type="text"]:active,
-        #st-tb-music-panel input[type="password"]:active {
+        /* 双重 ID 高优先级，彻底压制 #st-tb-root 全局 input 规则：零白框、零点击变黑、文字100%适配背景 */
+        #st-tb-root #st-tb-music-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+        #st-tb-root #st-tb-music-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):focus,
+        #st-tb-root #st-tb-music-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):hover,
+        #st-tb-root #st-tb-music-panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):active {
           border: 0 !important;
           border-color: transparent !important;
           border-radius: 0 !important;
           background: transparent !important;
           background-color: transparent !important;
+          background-image: none !important;
           outline: 0 !important;
           box-shadow: none !important;
           -webkit-appearance: none !important;
@@ -74762,8 +74759,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           -webkit-text-fill-color: var(--mp-fg) !important;
           caret-color: var(--mp-accent) !important;
         }
-        #st-tb-music-panel input[type="text"]::placeholder,
-        #st-tb-music-panel input[type="password"]::placeholder {
+        #st-tb-root #st-tb-music-panel input:not([type="color"])::placeholder {
           color: var(--mp-sub) !important;
           -webkit-text-fill-color: var(--mp-sub) !important;
           opacity: 0.78 !important;
@@ -74871,7 +74867,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         #st-tb-music-panel.layout-mobile.mob-view-lyrics .st-mp-mob-lrc-head { display: flex; }
         #st-tb-music-panel.layout-mobile.mob-view-lyrics .st-mp-art-box,
         #st-tb-music-panel.layout-mobile.mob-view-lyrics .st-mp-cover-2lrc,
-        #st-tb-music-panel.layout-mobile.mob-view-lyrics .st-mp-meta-row { display: none; }
+        #st-tb-music-panel.layout-mobile.mob-view-lyrics .st-mp-meta-row { display: none !important; }
 
         .st-mp-mini-cov {
           width: 46px; height: 46px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
@@ -74973,7 +74969,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         #st-tb-music-panel.layout-mobile .st-mp-mob-foot { display: flex; }
 
         .st-mp-mob-lrc-wrap {
-          display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 18px 4px 36px; -webkit-overflow-scrolling: touch;
+          display: none; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden !important; touch-action: pan-y; padding: 18px 8px 36px; -webkit-overflow-scrolling: touch;
           -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 86%, transparent 100%);
           mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 86%, transparent 100%);
         }
@@ -74985,7 +74981,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         #st-tb-music-panel.layout-mobile.mob-drawer-open .st-mp-right-col { display: flex; }
 
         .st-mp-lrc-stage {
-          flex: 1; min-height: 0; overflow-y: auto; padding: 36px 8px 66px; scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
+          flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden !important; touch-action: pan-y; padding: 36px 12px 66px; scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
           -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 85%, transparent 100%);
           mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 85%, transparent 100%);
         }
@@ -75009,7 +75005,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-mob-lrc-wrap.user-browsing .st-mp-lrc-row,
         .st-mp-lrc-row:hover { filter: blur(0px); opacity: 0.78; }
         .st-mp-lrc-row:hover { background: var(--mp-glass); }
-        .st-mp-lrc-row.active { opacity: 1 !important; filter: blur(0px) !important; transform: scale(1.02); }
+        .st-mp-lrc-row.active { opacity: 1 !important; filter: blur(0px) !important; }
         .st-mp-lrc-tr { font-size: 0.64em; font-weight: 500; opacity: 0.8; margin-top: 3px; line-height: 1.35; }
 
         .st-mp-desk-corner { position: absolute; right: 10px; bottom: 8px; z-index: 5; display: flex; align-items: center; gap: 4px; }
@@ -75158,6 +75154,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           border-bottom: 1px solid var(--mp-border); cursor: pointer; transition: background 0.14s ease;
         }
         .st-mp-song:last-child { border-bottom: none; }
+        #st-mp-alb-tracks .st-mp-song { border-radius: 0 !important; padding: 9px 4px; }
         .st-mp-song:hover { background: var(--mp-glass); }
         .st-mp-song.playing { background: var(--mp-accent-soft); }
         .st-mp-song.playing .st-mp-song-t { color: var(--mp-accent); }
@@ -75215,15 +75212,19 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           cursor: grab; user-select: none; touch-action: none; pointer-events: auto; border: none;
         }
         #st-tb-music-mini.open { display: inline-flex; }
-        #st-tb-music-mini.mstyle-pill { height: 44px; max-width: 230px; padding: 4px 8px 4px 5px; border-radius: 999px; }
-        #st-tb-music-mini.mstyle-disc { width: 48px; height: 48px; padding: 3px; border-radius: 50%; justify-content: center; background: #14151a; }
+        #st-tb-music-mini.mstyle-pill { height: 40px; max-width: 190px; padding: 4px 8px 4px 5px; border-radius: 999px; }
+        #st-tb-music-mini.mstyle-pill #st-mmini-prev,
+        #st-tb-music-mini.mstyle-pill #st-mmini-next { display: none; }
+        #st-tb-music-mini.mstyle-disc { width: 46px; height: 46px; padding: 0; border-radius: 50%; justify-content: center; background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: 0 6px 20px rgba(0,0,0,0.28); }
         #st-tb-music-mini.mstyle-disc .st-mmini-info,
         #st-tb-music-mini.mstyle-disc .st-mmini-acts { display: none; }
-        #st-tb-music-mini.mstyle-disc .st-mmini-cov { width: 42px; height: 42px; }
-        #st-tb-music-mini.mstyle-card { width: 210px; padding: 8px 10px; border-radius: 16px; flex-direction: column; align-items: stretch; gap: 6px; }
+        #st-tb-music-mini.mstyle-disc .st-mmini-cov { width: 46px; height: 46px; }
+        #st-tb-music-mini.mstyle-card { width: 210px; min-width: 156px; min-height: 76px; padding: 8px 10px; border-radius: 16px; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 6px; }
         #st-tb-music-mini.mstyle-card .st-mmini-top { display: flex; align-items: center; gap: 8px; }
         #st-tb-music-mini.mstyle-card .st-mmini-cov { width: 38px; height: 38px; border-radius: 9px; animation: none !important; }
         #st-tb-music-mini.mstyle-card .st-mmini-acts { justify-content: space-around; padding-top: 2px; }
+        #st-tb-music-mini .st-mmini-rz { display: none; position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; touch-action: none; }
+        #st-tb-music-mini.mstyle-card .st-mmini-rz { display: block; }
         #st-tb-music-mini.mstyle-lyric { height: 38px; max-width: 270px; padding: 4px 10px 4px 6px; border-radius: 999px; }
         #st-tb-music-mini.mstyle-lyric .st-mmini-cov { width: 28px; height: 28px; }
         #st-tb-music-mini.mstyle-lyric #st-mmini-prev,
@@ -76105,6 +76106,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                       <button class="st-mp-switch on" id="st-mp-fl-lines-sw" type="button"></button>
                     </div>
                     <div class="st-mp-cell-col">
+                      <span class="st-mp-cell-lbl">文字对齐</span>
+                      <div class="st-mp-seg-pill" id="st-mp-fl-align-seg">
+                        <button class="st-mp-seg-opt" data-fla="left" type="button">左对齐</button>
+                        <button class="st-mp-seg-opt" data-fla="center" type="button">居中</button>
+                        <button class="st-mp-seg-opt" data-fla="right" type="button">右对齐</button>
+                      </div>
+                    </div>
+                    <div class="st-mp-cell-col">
                       <span class="st-mp-cell-lbl">悬浮样式</span>
                       <div class="st-mp-seg-pill" id="st-mp-fl-style-seg">
                         <button class="st-mp-seg-opt" data-fls="clean" type="button">纯净</button>
@@ -76192,6 +76201,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         <button class="st-mmini-btn" id="st-mmini-play" type="button" title="播放/暂停">${ICO.play}</button>
         <button class="st-mmini-btn" id="st-mmini-next" type="button" title="下一首">${ICO.next}</button>
       </div>
+      <div class="st-mmini-rz" id="st-mmini-rz" title="拖动调整大小"></div>
     `;
     root.appendChild(mpMini);
 
@@ -76220,6 +76230,28 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       };
       mpMini.addEventListener('pointerup', endM);
       mpMini.addEventListener('pointercancel', endM);
+      // 迷你卡片右下角自由调整大小
+      const rzEl = mpMini.querySelector('#st-mmini-rz');
+      if (rzEl) {
+        let rzg = false, rsx = 0, rsy = 0, rw = 210, rh = 86;
+        rzEl.addEventListener('pointerdown', (e) => {
+          e.stopPropagation(); rzg = true; rsx = e.clientX; rsy = e.clientY;
+          rw = mpMini.offsetWidth || 210; rh = mpMini.offsetHeight || 86;
+          try { rzEl.setPointerCapture(e.pointerId); } catch (_) {}
+        });
+        rzEl.addEventListener('pointermove', (e) => {
+          if (!rzg) return;
+          const nw = clamp(Math.round(rw + (e.clientX - rsx)), 156, Math.min(340, win.innerWidth - 20));
+          const nh = clamp(Math.round(rh + (e.clientY - rsy)), 76, 160);
+          mpMini.style.width = nw + 'px'; mpMini.style.height = nh + 'px';
+        });
+        const endRz = () => {
+          if (!rzg) return; rzg = false;
+          config.musicMiniCardW = mpMini.offsetWidth; config.musicMiniCardH = mpMini.offsetHeight; saveConfig();
+        };
+        rzEl.addEventListener('pointerup', endRz);
+        rzEl.addEventListener('pointercancel', endRz);
+      }
     })();
 
     // 独立悬浮歌词 + 双击解锁药丸
@@ -76326,6 +76358,17 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         defW: isDesk ? Math.min(760, Math.round(win.innerWidth * 0.88)) : Math.min(372, Math.round(win.innerWidth * 0.94)),
         defH: isDesk ? Math.min(510, Math.round(win.innerHeight * 0.8)) : Math.min(610, Math.round(win.innerHeight * 0.82)),
       });
+      // 缩放防误触护盾：拖拉四边/右下角缩放结束后 300ms 内拦截所有残留点击
+      let mpRzShieldUntil = 0;
+      mpPanel.addEventListener('pointerdown', (e) => {
+        if (e.target && (e.target.dataset?.rz || e.target.classList?.contains('st-tb-pop-rz') || e.target.classList?.contains('st-tb-resize'))) {
+          mpRzShieldUntil = Date.now() + 2000;
+        }
+      }, true);
+      win.addEventListener('pointerup', () => { if (mpRzShieldUntil > Date.now()) mpRzShieldUntil = Date.now() + 300; }, true);
+      mpPanel.addEventListener('click', (e) => {
+        if (Date.now() < mpRzShieldUntil) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
     }
 
     (() => {
@@ -76400,9 +76443,21 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mpPanel.classList.remove('cover-card', 'cover-full', 'cover-vinyl');
       mpPanel.classList.add('cover-' + (mTheme.coverStyle || 'card'));
 
-      // 同步最小化样式
+      // 同步最小化样式与文本（切回非歌词条时立即恢复歌名！）
       ['pill', 'disc', 'card', 'lyric'].forEach(s => mpMini.classList.remove('mstyle-' + s));
-      mpMini.classList.add('mstyle-' + (mTheme.miniStyle || 'pill'));
+      const ms = mTheme.miniStyle || 'pill';
+      mpMini.classList.add('mstyle-' + ms);
+      if (ms === 'card') {
+        mpMini.style.width = (config.musicMiniCardW ? clamp(config.musicMiniCardW, 156, 340) : 210) + 'px';
+        mpMini.style.height = (config.musicMiniCardH ? clamp(config.musicMiniCardH, 76, 160) : 88) + 'px';
+      } else {
+        mpMini.style.width = ''; mpMini.style.height = '';
+      }
+      const mnEl = mpMini.querySelector('#st-mmini-name');
+      if (mnEl) {
+        if (ms === 'lyric' && mpActiveLrcIdx >= 0 && mpLyrics[mpActiveLrcIdx]) mnEl.textContent = mpLyrics[mpActiveLrcIdx].text;
+        else mnEl.textContent = mpCurrent ? (mpCurrent.name || '未知歌曲') : '音乐播放器';
+      }
 
       if (mode === 'cover') {
         mpPanel.style.setProperty('--mp-bg', '#252136'); mpPanel.style.setProperty('--mp-fg', '#ffffff');
@@ -76515,6 +76570,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       ['clean', 'outline', 'cinema', 'minimal'].forEach(st => flEl.classList.remove('style-' + st));
       flEl.classList.add('style-' + (flCfg.style || 'clean'));
       flEl.style.borderRadius = (flCfg.showBg ? clamp(Number(flCfg.radius ?? 16), 0, 32) : 0) + 'px';
+      const al = flCfg.align || 'center';
+      flEl.style.alignItems = al === 'left' ? 'flex-start' : (al === 'right' ? 'flex-end' : 'center');
+      flEl.style.textAlign = al;
+      mpPanel.querySelectorAll('#st-mp-fl-align-seg [data-fla]').forEach(b => b.classList.toggle('active', b.dataset.fla === al));
 
       const minTop = typeof getBadgeMinTop === 'function' ? getBadgeMinTop() : 52;
       const minW = clamp(Number(flCfg.width ?? 120), 60, Math.min(480, win.innerWidth - 16));
@@ -76731,13 +76790,20 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (config.musicPlayMode === 'single') { mpAudio.currentTime = 0; mpAudio.play().catch(() => {}); }
       else playNextTrack(1);
     });
-    mpAudio.addEventListener('play', () => { mpUserPaused = false; setPlayVisualState(true); try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (_) {} });
+    mpAudio.addEventListener('play', () => {
+      mpUserPaused = false; setPlayVisualState(true);
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+      try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (_) {}
+    });
     mpAudio.addEventListener('pause', () => {
       if (doc.hidden && !mpUserPaused && mpCurrent && mpAudio.src) {
         setTimeout(() => { if (!mpUserPaused && mpAudio.paused) mpAudio.play().catch(() => {}); }, 180);
         return;
       }
       setPlayVisualState(false);
+      if (mpUserPaused && config.keepAlive && config.keepAliveMode === 'light') {
+        try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (_) {}
+      }
     });
 
     const renderPlaylistChipRow = (containerSel, activeId, onPick, showNewBtn = false) => {
@@ -77311,6 +77377,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpPanel.querySelector('#st-mp-fl-shadow-sw').addEventListener('click', () => { flCfg.bgShadow = !(flCfg.bgShadow !== false); saveConfig(); syncFloatLrcUI(); });
     mpPanel.querySelector('#st-mp-fl-lines-sw').addEventListener('click', () => { flCfg.twoLines = flCfg.twoLines === false; saveConfig(); syncFloatLrcUI(); });
     mpPanel.querySelector('#st-mp-fl-reset-btn').addEventListener('click', () => { flCfg.left = null; flCfg.top = 76; flCfg.locked = false; saveConfig(); syncFloatLrcUI(); showImmNotice('悬浮歌词已归位'); });
+    mpPanel.querySelectorAll('#st-mp-fl-align-seg [data-fla]').forEach(b => b.addEventListener('click', () => { flCfg.align = b.dataset.fla; saveConfig(); syncFloatLrcUI(); }));
     mpPanel.querySelectorAll('#st-mp-fl-style-seg [data-fls]').forEach(b => b.addEventListener('click', () => { flCfg.style = b.dataset.fls; saveConfig(); syncFloatLrcUI(); }));
     mpPanel.querySelectorAll('#st-mp-fl-theme-seg [data-flth]').forEach(b => b.addEventListener('click', () => { flCfg.themeMode = b.dataset.flth; saveConfig(); syncFloatLrcUI(); }));
     mpPanel.querySelector('#st-mp-fl-col').addEventListener('input', (e) => { flCfg.color = e.target.value; saveConfig(); syncFloatLrcUI(); });
