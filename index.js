@@ -77245,6 +77245,20 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             <button class="st-mp-btn sm accent" id="st-mp-pl-pick-new-btn" type="button" style="flex-shrink:0;">新建</button>
           </div>
         </div>
+        <div class="st-mp-queue-sheet" id="st-mp-ne-sync-sheet">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0;">
+            <div style="font-size:15px;font-weight:800;">选择要同步的歌单</div>
+            <div class="st-mp-row" style="gap:6px;">
+              <button class="st-mp-btn sm" id="st-mp-ne-sync-all-btn" type="button">全选</button>
+              <button class="st-mp-icon-btn soft" id="st-mp-ne-sync-close" type="button" title="关闭">${ICO.close}</button>
+            </div>
+          </div>
+          <div class="st-mp-list" id="st-mp-ne-sync-list" style="flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;gap:5px;"></div>
+          <div class="st-mp-row" style="flex-shrink:0;justify-content:space-between;padding-top:6px;border-top:1px solid var(--mp-border);">
+            <span id="st-mp-ne-sync-cnt" style="font-size:12px;color:var(--mp-sub);">已选 0 个歌单</span>
+            <button class="st-mp-btn sm accent" id="st-mp-ne-sync-confirm" type="button">开始同步</button>
+          </div>
+        </div>
       </div>
     `;
     root.appendChild(mpPanel);
@@ -78806,50 +78820,117 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       try { const acc = await callNeteaseApi('/user/account', {}, true); if (acc?.profile) mCfg.neteaseUser = { uid: acc.profile.userId, nickname: acc.profile.nickname }; } catch (_) {}
       saveConfig(); syncAccountUI(); showImmNotice('网易云 Cookie 已保存');
     });
+    let mpNeSyncCandidates = [];
+    let mpNeSyncSelected = new Set();
+    const renderNeSyncSheet = () => {
+      const listEl = mpPanel.querySelector('#st-mp-ne-sync-list');
+      const cntEl = mpPanel.querySelector('#st-mp-ne-sync-cnt');
+      const allBtn = mpPanel.querySelector('#st-mp-ne-sync-all-btn');
+      if (!listEl) return;
+      if (cntEl) cntEl.textContent = `已选 ${mpNeSyncSelected.size} / ${mpNeSyncCandidates.length} 个歌单`;
+      if (allBtn) allBtn.textContent = (mpNeSyncCandidates.length && mpNeSyncSelected.size === mpNeSyncCandidates.length) ? '取消全选' : '全选';
+      listEl.innerHTML = '';
+      if (!mpNeSyncCandidates.length) {
+        listEl.innerHTML = '<div style="padding:26px 8px;text-align:center;color:var(--mp-sub);font-size:12px;">未读取到可同步的网易云歌单</div>';
+        return;
+      }
+      mpNeSyncCandidates.forEach(p => {
+        const pid = String(p.id);
+        const checked = mpNeSyncSelected.has(pid);
+        const cov = p.coverImgUrl ? `${p.coverImgUrl}?param=120y120` : '';
+        const row = doc.createElement('div');
+        row.className = 'st-mp-pl-card' + (checked ? ' active' : '');
+        row.innerHTML = `
+          <span class="st-mp-song-chk${checked ? ' checked' : ''}">${checked ? '✓' : ''}</span>
+          <div class="st-mp-pl-card-cov-wrap" style="width:38px;height:38px;">
+            ${cov ? `<img class="st-mp-pl-card-cov" src="${escapeHtmlSimple(cov)}" alt="" />` : ''}
+          </div>
+          <div class="st-mp-pl-card-info">
+            <div class="st-mp-pl-card-name" style="font-size:12.5px;">${escapeHtmlSimple(p.name || '未命名歌单')}</div>
+            <div class="st-mp-pl-card-sub">${Number(p.trackCount || 0)} 首歌曲</div>
+          </div>
+        `;
+        row.addEventListener('click', () => {
+          if (mpNeSyncSelected.has(pid)) mpNeSyncSelected.delete(pid);
+          else mpNeSyncSelected.add(pid);
+          renderNeSyncSheet();
+        });
+        listEl.appendChild(row);
+      });
+    };
+    mpPanel.querySelector('#st-mp-ne-sync-close')?.addEventListener('click', () => {
+      mpPanel.querySelector('#st-mp-ne-sync-sheet')?.classList.remove('open');
+    });
+    mpPanel.querySelector('#st-mp-ne-sync-all-btn')?.addEventListener('click', () => {
+      if (mpNeSyncSelected.size === mpNeSyncCandidates.length) mpNeSyncSelected.clear();
+      else mpNeSyncCandidates.forEach(p => mpNeSyncSelected.add(String(p.id)));
+      renderNeSyncSheet();
+    });
+    mpPanel.querySelector('#st-mp-ne-sync-confirm')?.addEventListener('click', async () => {
+      const picked = mpNeSyncCandidates.filter(p => mpNeSyncSelected.has(String(p.id)));
+      if (!picked.length) { showImmNotice('请先勾选至少一个歌单'); return; }
+      const okBtn = mpPanel.querySelector('#st-mp-ne-sync-confirm');
+      if (okBtn) { okBtn.disabled = true; okBtn.textContent = '同步中...'; }
+      mpNeApiCache.clear();
+      let synced = 0, totalSongs = 0;
+      for (let idx = 0; idx < picked.length; idx++) {
+        const p = picked[idx];
+        if (okBtn) okBtn.textContent = `同步中 ${idx + 1}/${picked.length}`;
+        try {
+          const targetTotal = Math.min(Number(p.trackCount) || 200, 1500);
+          const seenIds = new Set();
+          const tracks = [];
+          for (let off = 0; off < targetTotal; off += 100) {
+            const trD = await callNeteaseApi('/playlist/track/all', { id: p.id, limit: 100, offset: off }, true);
+            const batch = trD?.songs || [];
+            if (!batch.length) break;
+            let addedInBatch = 0;
+            batch.forEach(s => {
+              const sid = String(s.id);
+              if (seenIds.has(sid)) return;
+              seenIds.add(sid);
+              addedInBatch++;
+              tracks.push({
+                id: 'ne_' + sid, rawId: sid, source: 'netease',
+                name: s.name || '未知歌曲',
+                artist: (s.ar || []).map(a => a.name).join(' / ') || '未知歌手',
+                album: s.al?.name || '',
+                cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
+              });
+            });
+            if (addedInBatch === 0) break;
+          }
+          const pid = 'pl_netease_' + p.id, ex = config.musicPlaylists.find(x => x.id === pid);
+          const plCov = p.coverImgUrl ? `${p.coverImgUrl}?param=400y400` : '';
+          if (ex) { ex.name = p.name; ex.tracks = tracks; if (!ex.customCover && plCov) ex.customCover = plCov; }
+          else config.musicPlaylists.push({ id: pid, name: p.name, source: 'netease', customCover: plCov, tracks });
+          synced++; totalSongs += tracks.length;
+        } catch (_) {}
+      }
+      if (okBtn) { okBtn.disabled = false; okBtn.textContent = '开始同步'; }
+      mpPanel.querySelector('#st-mp-ne-sync-sheet')?.classList.remove('open');
+      saveConfig(); renderPlaylistTracks(); syncAccountUI();
+      showImmNotice(`已同步 ${synced} 个网易云歌单（共 ${totalSongs} 首）`);
+    });
     mpPanel.querySelector('#st-mp-ne-sync-btn').addEventListener('click', async () => {
       if (!mCfg.neteaseCookie) { showImmNotice('请先扫码或粘贴 Cookie 登录网易云'); return; }
-      showImmNotice('正在同步网易云个人歌单...');
+      showImmNotice('正在获取你的网易云歌单列表...');
       try {
         let uid = mCfg.neteaseUser?.uid;
         if (!uid) { const acc = await callNeteaseApi('/user/account', {}, true); uid = acc?.profile?.userId; if (acc?.profile) mCfg.neteaseUser = { uid, nickname: acc.profile.nickname }; }
         if (!uid) throw new Error('no uid');
         mpNeApiCache.clear();
-        const plData = await callNeteaseApi('/user/playlist', { uid, limit: 50 }, true);
-        let synced = 0, totalSongs = 0;
-        for (const p of (plData?.playlist || []).slice(0, 30)) {
-          try {
-            const targetTotal = Math.min(Number(p.trackCount) || 200, 1500);
-            const seenIds = new Set();
-            const tracks = [];
-            for (let off = 0; off < targetTotal; off += 100) {
-              const trD = await callNeteaseApi('/playlist/track/all', { id: p.id, limit: 100, offset: off }, true);
-              const batch = trD?.songs || [];
-              if (!batch.length) break;
-              let addedInBatch = 0;
-              batch.forEach(s => {
-                const sid = String(s.id);
-                if (seenIds.has(sid)) return;
-                seenIds.add(sid);
-                addedInBatch++;
-                tracks.push({
-                  id: 'ne_' + sid, rawId: sid, source: 'netease',
-                  name: s.name || '未知歌曲',
-                  artist: (s.ar || []).map(a => a.name).join(' / ') || '未知歌手',
-                  album: s.al?.name || '',
-                  cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
-                });
-              });
-              if (addedInBatch === 0) break;
-            }
-            const pid = 'pl_netease_' + p.id, ex = config.musicPlaylists.find(x => x.id === pid);
-            const plCov = p.coverImgUrl ? `${p.coverImgUrl}?param=400y400` : '';
-            if (ex) { ex.name = p.name; ex.tracks = tracks; if (!ex.customCover && plCov) ex.customCover = plCov; }
-            else config.musicPlaylists.push({ id: pid, name: p.name, source: 'netease', customCover: plCov, tracks });
-            synced++; totalSongs += tracks.length;
-          } catch (_) {}
-        }
-        saveConfig(); renderPlaylistTracks(); syncAccountUI(); showImmNotice(`已同步 ${synced} 个网易云歌单（共 ${totalSongs} 首）`);
-      } catch (_) { showImmNotice('同步失败：请检查 Cookie 或更换 API 节点'); }
+        const plData = await callNeteaseApi('/user/playlist', { uid, limit: 60 }, true);
+        mpNeSyncCandidates = (plData?.playlist || []).slice(0, 60);
+        mpNeSyncSelected = new Set();
+        // 默认预勾选已同步过的歌单（如果没有则默认勾选第 1 个）
+        mpNeSyncCandidates.forEach(p => {
+          if (config.musicPlaylists.some(x => x.id === 'pl_netease_' + p.id)) mpNeSyncSelected.add(String(p.id));
+        });
+        if (!mpNeSyncSelected.size && mpNeSyncCandidates.length) mpNeSyncSelected.add(String(mpNeSyncCandidates[0].id));
+        renderNeSyncSheet();
+        mpPanel.querySelector('#st-mp-ne-sync-sheet')?.classList.add('open');
+      } catch (_) { showImmNotice('获取歌单列表失败：请检查登录状态或 API 节点'); }
     });
     mpPanel.querySelector('#st-mp-ne-logout-btn').addEventListener('click', () => {
       mpConfirm('退出网易云账号', '确定清除已保存的网易云登录信息吗？', '确认退出', () => {
