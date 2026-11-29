@@ -9228,10 +9228,11 @@
               <button class="st-px-btn" data-game-id="snake" type="button">贪吃蛇</button>
               <button class="st-px-btn" data-game-id="memory" type="button">翻牌</button>
             </div>
-            <div class="st-px-game-hud">
+            <div class="st-px-game-hud" style="align-items:center;">
               <span id="st-px-game-score">得分: 0</span>
               <span id="st-px-game-time">免费 3/3</span>
               <span id="st-px-game-msg">准备开始</span>
+              <button class="st-px-btn" id="st-px-game-theme-btn" type="button" style="height:20px;padding:0 6px;font-size:10px;flex-shrink:0;">配色:默认</button>
             </div>
             <div class="st-px-grid-3" id="st-px-2048-mode-bar" style="display:none;margin-bottom:4px;">
               <button class="st-px-btn" data-2048-size="4" type="button">经典 4x4</button>
@@ -14242,17 +14243,24 @@
 
     const mesid = Number(mesEl.getAttribute('mesid'));
     if (mesid === 0) return false; // 第 0 层是开场白，右滑只是切换备用开场白，绝不会调用 API
-    const ctx = getContext();
-    const msg = Number.isFinite(mesid) ? ctx?.chat?.[mesid] : null;
-    if (msg && Array.isArray(msg.swipes)) {
-      const sid = Number.isFinite(msg.swipe_id) ? msg.swipe_id : 0;
-      return sid >= msg.swipes.length - 1;
-    }
 
+    // 优先以页面实时可见的 .swipes-counter (如 2/3、3/3) 为准：非最后一条已有分支绝不弹窗，最后一条必弹窗！
     const counter = mesEl.querySelector('.swipes-counter');
     if (counter) {
       const m = String(counter.textContent || '').trim().match(/(\d+)\s*\/\s*(\d+)/);
-      if (m) return Number(m[1]) >= Number(m[2]);
+      if (m) {
+        const curN = Number(m[1]), totN = Number(m[2]);
+        if (Number.isFinite(curN) && Number.isFinite(totN) && totN > 0) {
+          return curN >= totN;
+        }
+      }
+    }
+
+    const ctx = getContext();
+    const msg = Number.isFinite(mesid) ? ctx?.chat?.[mesid] : null;
+    if (msg && Array.isArray(msg.swipes) && msg.swipes.length > 0) {
+      const sid = Number.isFinite(msg.swipe_id) ? msg.swipe_id : 0;
+      return sid >= msg.swipes.length - 1;
     }
     return true;
   };
@@ -19860,9 +19868,9 @@
   const nextWeatherDelay = () => 28000 + Math.floor(Math.random() * 14000); // 28~42 秒冷却
 
   const pup = {
-    x: 80,
+    x: Number.isFinite(Number(config.puppyX)) ? Number(config.puppyX) : 80,
     y: 0,
-    homeY: null,
+    homeY: Number.isFinite(Number(config.puppyY)) ? Number(config.puppyY) : null,
     dir: 1,
     state: 'idle',
     timer: 120,
@@ -30022,8 +30030,9 @@
   const startPuppy = () => {
     stopPuppy();
     badgeDot.classList.toggle('active', config.effect !== 'none' || config.puppyEnabled);
-    pup.x = clamp(pup.x, 16, Math.max(16, win.innerWidth - 82));
-    pup.homeY = clamp(config.puppyY ?? defaultPupY(), 12, Math.max(12, win.innerHeight - 74));
+    const savedPupX = Number.isFinite(Number(config.puppyX)) ? Number(config.puppyX) : pup.x;
+    pup.x = clamp(savedPupX, 8, Math.max(8, win.innerWidth - 78));
+    pup.homeY = clamp(Number.isFinite(Number(config.puppyY)) ? Number(config.puppyY) : defaultPupY(), 12, Math.max(12, win.innerHeight - 74));
     pup.y = pup.homeY;
     pup.tick = 0;
     pup.nextWeatherAt = Date.now() + nextWeatherDelay();
@@ -31958,6 +31967,7 @@
     if (wasLongPressed) return;
     if (wasMoved) {
       pup.homeY = clamp(Math.round(pup.y), 12, Math.max(12, win.innerHeight - 74));
+      config.puppyX = clamp(Math.round(pup.x), 8, Math.max(8, win.innerWidth - 78));
       config.puppyY = pup.homeY;
       saveConfig();
       const heldMs = pup.dragStartedAt ? (Date.now() - pup.dragStartedAt) : 0;
@@ -47463,6 +47473,35 @@
     setDot(root.querySelector('[data-act-tab="garden"]'), gardenReady);
     const potModeBtn = root.querySelector('#st-px-gmode-pot');
     if (potModeBtn) { potModeBtn.style.position = 'relative'; potModeBtn.style.overflow = 'visible'; setDot(potModeBtn, gardenReady); }
+
+    // 打工完成 / 冒险回来 / 花盆倒计时结束时，让桌面小狗主动冒气泡提醒说话
+    if (config.puppyEnabled && typeof showPuppyBubble === 'function' && !doc.hidden) {
+      if (!win.__stPupDoneBubbleMemo) win.__stPupDoneBubbleMemo = {};
+      const memo = win.__stPupDoneBubbleMemo;
+      if (jobDone && config.puppyJob?.endAt) {
+        const jKey = 'job_' + config.puppyJob.endAt;
+        if (!memo[jKey]) {
+          memo[jKey] = true;
+          showPuppyBubble('打工下班啦！快打开背包帮我领工资吧~', 5200);
+        }
+      }
+      if (advDone && config.puppyAdventure?.endAt) {
+        const aKey = 'adv_' + config.puppyAdventure.endAt;
+        if (!memo[aKey]) {
+          memo[aKey] = true;
+          setTimeout(() => showPuppyBubble('冒险回来啦！带了小礼物，快开背包看看~', 5200), jobDone ? 2600 : 0);
+        }
+      }
+      if (gardenReady) {
+        const gst = config.puppyGarden || {};
+        const gKey = `garden_${gst.stage || 0}_${gst.lastWaterAt || 0}`;
+        if (!memo[gKey]) {
+          memo[gKey] = true;
+          const gMsg = gst.stage >= 4 ? '花花完全盛开啦！快打开背包收获吧~' : '花盆倒计时结束啦，可以去浇水照顾花花咯~';
+          setTimeout(() => showPuppyBubble(gMsg, 5200), (jobDone || advDone) ? 5200 : 0);
+        }
+      }
+    }
     const snapBtnEl = root.querySelector('#st-px-snap-album-btn');
     if (snapBtnEl) { snapBtnEl.style.position = 'relative'; snapBtnEl.style.overflow = 'visible'; setDot(snapBtnEl, false); }
     const hasNewAcc = Array.isArray(config.puppyOwnedAccs) && config.puppyOwnedAccs.some(id => freshNewWardItems.has(id));
@@ -61436,11 +61475,76 @@
 
   // --- 游戏1: 接骨头 ---
   const catchSt = { px: 61, score: 0, endAt: 0, items: [], moveDir: 0, tick: 0 };
+  const getGameThemePalette = () => {
+    if (!config.puppyGameFollowTheme) return null;
+    const bagCs = pupBagEl ? win.getComputedStyle(pupBagEl) : null;
+    const rootCs = win.getComputedStyle(root);
+    const parseRgb = (c, fb) => {
+      if (!c) return fb;
+      const s = String(c).trim();
+      const hm = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+      if (hm) {
+        const h = hm[1].length === 3 ? hm[1].split('').map(x => x + x).join('') : hm[1];
+        return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+      }
+      const rm = s.match(/rgba?\((\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+      if (rm) return [Number(rm[1]), Number(rm[2]), Number(rm[3])];
+      return fb;
+    };
+    const mix = (a, b, t) => `rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`;
+    const isDarkRgb = (a) => (0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2]) < 135;
+    const bgC = parseRgb(bagCs?.getPropertyValue('--px-bg') || rootCs.getPropertyValue('--tb-bg'), [248, 245, 242]);
+    const cardC = parseRgb(bagCs?.getPropertyValue('--px-card') || rootCs.getPropertyValue('--tb-surface'), [255, 255, 255]);
+    const bdC = parseRgb(bagCs?.getPropertyValue('--px-border') || rootCs.getPropertyValue('--tb-border'), [180, 165, 160]);
+    const fgC = parseRgb(bagCs?.getPropertyValue('--px-custom-fg') || bagCs?.getPropertyValue('--px-fg') || rootCs.getPropertyValue('--tb-text'), [60, 52, 50]);
+    const accC = parseRgb(rootCs.getPropertyValue('--tb-accent'), [160, 130, 120]);
+    const white = [255, 255, 255], dark = [28, 26, 28];
+    const pieces = [
+      mix(accC, white, 0.36),
+      mix(accC, white, 0.14),
+      mix(accC, bdC, 0.25),
+      mix(accC, fgC, 0.24),
+      mix(bdC, white, 0.2),
+      mix(accC, dark, 0.22),
+      mix(fgC, white, 0.32),
+      mix(accC, bgC, 0.35),
+    ];
+    return {
+      bg: mix(bgC, bgC, 0),
+      boardBg: mix(cardC, bgC, 0.22),
+      cellEmpty: mix(bgC, bdC, 0.28),
+      gridLine: mix(bgC, bdC, 0.45),
+      outline: mix(bdC, fgC, 0.38),
+      ground: mix(bgC, bdC, 0.36),
+      accent: mix(accC, accC, 0),
+      fg: mix(fgC, fgC, 0),
+      cardBack: mix(accC, bdC, 0.35),
+      cardBackDot: mix(accC, white, 0.48),
+      pieces,
+      tileCol: (val) => {
+        if (!val) return [mix(bgC, bdC, 0.24), mix(fgC, fgC, 0)];
+        const lv = Math.min(11, Math.max(1, Math.round(Math.log2(val))));
+        const t = (lv - 1) / 10;
+        const cRgb = [
+          Math.round(cardC[0] + (accC[0] - cardC[0]) * (0.18 + t * 0.82)),
+          Math.round(cardC[1] + (accC[1] - cardC[1]) * (0.18 + t * 0.82)),
+          Math.round(cardC[2] + (accC[2] - cardC[2]) * (0.18 + t * 0.82)),
+        ];
+        return [`rgb(${cRgb[0]},${cRgb[1]},${cRgb[2]})`, isDarkRgb(cRgb) ? '#ffffff' : '#1d1d1f'];
+      },
+      mapTetCol: (origCol) => {
+        const idx = TET_COLS.indexOf(origCol);
+        return pieces[(idx >= 0 ? idx : 0) % pieces.length];
+      },
+    };
+  };
+
   const drawCatch = () => {
     const g = pxGameCtx;
-    g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, 144, 144);
-    g.fillStyle = '#d9ccb2'; g.fillRect(0, 132, 144, 12);
-    g.fillStyle = '#3b2a22'; g.fillRect(0, 131, 144, 1);
+    const gp = getGameThemePalette();
+    g.fillStyle = gp ? gp.bg : '#fbf6ea'; g.fillRect(0, 0, 144, 144);
+    g.fillStyle = gp ? gp.ground : '#d9ccb2'; g.fillRect(0, 132, 144, 12);
+    g.fillStyle = gp ? gp.outline : '#3b2a22'; g.fillRect(0, 131, 144, 1);
     for (const it of catchSt.items) {
       const ix = Math.round(it.x), iy = Math.round(it.y);
       if (it.kind === 'mud') {
@@ -61448,7 +61552,7 @@
         g.fillStyle = '#4a3326'; g.fillRect(ix + 2, iy + 2, 4, 2);
       } else {
         g.fillStyle = '#3b2a22'; g.fillRect(ix - 1, iy, 12, 6);
-        g.fillStyle = it.kind === 'gold' ? '#f4c842' : '#ffffff';
+        g.fillStyle = it.kind === 'gold' ? (gp ? gp.accent : '#f4c842') : (gp ? gp.boardBg : '#ffffff');
         g.fillRect(ix, iy, 3, 6); g.fillRect(ix + 7, iy, 3, 6); g.fillRect(ix + 2, iy + 2, 6, 2);
       }
     }
@@ -61500,13 +61604,14 @@
     const cell = Math.floor((W - gap * (N + 1)) / N);
     const padX = Math.floor((W - (cell * N + gap * (N - 1))) / 2);
     const bd = 2.5;
-    g.fillStyle = '#d6c7b2'; g.fillRect(0, 0, W, W);
+    const gp = getGameThemePalette();
+    g.fillStyle = gp ? gp.bg : '#d6c7b2'; g.fillRect(0, 0, W, W);
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
         const val = g2048.grid[r * N + c] || 0;
-        const [bg, fg] = T2048_COL[val] || ['#3b2a22', '#fffdf7'];
+        const [bg, fg] = gp ? gp.tileCol(val) : (T2048_COL[val] || ['#3b2a22', '#fffdf7']);
         const x = padX + c * (cell + gap), y = padX + r * (cell + gap);
-        g.fillStyle = val > 0 ? '#8c7260' : '#c2b29b';
+        g.fillStyle = gp ? (val > 0 ? gp.outline : gp.cellEmpty) : (val > 0 ? '#8c7260' : '#c2b29b');
         g.fillRect(x, y, cell, cell);
         g.fillStyle = bg;
         g.fillRect(x + bd, y + bd, cell - bd * 2, cell - bd * 2);
@@ -61637,18 +61742,19 @@
   const drawTetris = () => {
     syncGameCanvasSize();
     const g = pxGameCtx;
-    g.fillStyle = '#efe4d0'; g.fillRect(0, 0, 144, 195);
+    const gp = getGameThemePalette();
+    g.fillStyle = gp ? gp.bg : '#efe4d0'; g.fillRect(0, 0, 144, 195);
     const ox = 7, cs = 13;
-    g.fillStyle = '#3b2a22'; g.fillRect(ox - 2, 0, 10 * cs + 4, TET_ROWS * cs);
-    g.fillStyle = '#fffdf7'; g.fillRect(ox, 0, 10 * cs, TET_ROWS * cs);
+    g.fillStyle = gp ? gp.outline : '#3b2a22'; g.fillRect(ox - 2, 0, 10 * cs + 4, TET_ROWS * cs);
+    g.fillStyle = gp ? gp.boardBg : '#fffdf7'; g.fillRect(ox, 0, 10 * cs, TET_ROWS * cs);
     // 淡淡的像素参考网格，方便对齐列
-    g.fillStyle = '#f2eadc';
+    g.fillStyle = gp ? gp.gridLine : '#f2eadc';
     for (let c = 1; c < 10; c++) g.fillRect(ox + c * cs, 0, 1, TET_ROWS * cs);
     for (let r = 1; r < TET_ROWS; r++) g.fillRect(ox, r * cs, 10 * cs, 1);
     for (let r = 0; r < TET_ROWS; r++) for (let c = 0; c < 10; c++) {
       if (tet.board[r]?.[c]) {
-        g.fillStyle = '#3b2a22'; g.fillRect(ox + c * cs, r * cs, cs, cs);
-        g.fillStyle = tet.board[r][c]; g.fillRect(ox + c * cs + 1, r * cs + 1, cs - 2, cs - 2);
+        g.fillStyle = gp ? gp.outline : '#3b2a22'; g.fillRect(ox + c * cs, r * cs, cs, cs);
+        g.fillStyle = gp ? gp.mapTetCol(tet.board[r][c]) : tet.board[r][c]; g.fillRect(ox + c * cs + 1, r * cs + 1, cs - 2, cs - 2);
         g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(ox + c * cs + 2, r * cs + 2, cs - 5, 2);
       }
     }
@@ -61656,8 +61762,8 @@
       for (let r = 0; r < tet.cur.sh.length; r++) for (let c = 0; c < tet.cur.sh[r].length; c++) {
         if (!tet.cur.sh[r][c]) continue;
         const x = ox + (tet.cur.x + c) * cs, y = (tet.cur.y + r) * cs;
-        g.fillStyle = '#3b2a22'; g.fillRect(x, y, cs, cs);
-        g.fillStyle = tet.cur.col; g.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+        g.fillStyle = gp ? gp.outline : '#3b2a22'; g.fillRect(x, y, cs, cs);
+        g.fillStyle = gp ? gp.mapTetCol(tet.cur.col) : tet.cur.col; g.fillRect(x + 1, y + 1, cs - 2, cs - 2);
         g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(x + 2, y + 2, cs - 5, 2);
       }
     }
@@ -61756,16 +61862,17 @@
   };
   const drawMatch3 = () => {
     const g = pxGameCtx;
-    g.fillStyle = '#efe4d0'; g.fillRect(0, 0, 144, 144);
+    const gp = getGameThemePalette();
+    g.fillStyle = gp ? gp.bg : '#efe4d0'; g.fillRect(0, 0, 144, 144);
     for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
       const x = 6 + c * 22, y = 6 + r * 22;
       const isSel = m3.sel && m3.sel.r === r && m3.sel.c === c;
-      g.fillStyle = isSel ? '#e83848' : '#3b2a22';
+      g.fillStyle = isSel ? (gp ? gp.accent : '#e83848') : (gp ? gp.outline : '#3b2a22');
       g.fillRect(x, y, 20, 20);
-      g.fillStyle = isSel ? '#fff0d4' : '#fffdf7';
+      g.fillStyle = isSel ? (gp ? gp.cellEmpty : '#fff0d4') : (gp ? gp.boardBg : '#fffdf7');
       g.fillRect(x + 2, y + 2, 16, 16);
       const v = m3.grid[r]?.[c] ?? 0;
-      g.fillStyle = M3_COLS[v] || '#f26b8a';
+      g.fillStyle = gp ? gp.pieces[v % gp.pieces.length] : (M3_COLS[v] || '#f26b8a');
       if (v === 0) { g.fillRect(x + 5, y + 5, 4, 4); g.fillRect(x + 11, y + 5, 4, 4); g.fillRect(x + 5, y + 8, 10, 4); g.fillRect(x + 7, y + 12, 6, 3); }
       else if (v === 1) { g.fillRect(x + 8, y + 4, 4, 3); g.fillRect(x + 6, y + 7, 8, 6); g.fillRect(x + 8, y + 13, 4, 2); }
       else if (v === 2) { g.fillRect(x + 8, y + 4, 4, 12); g.fillRect(x + 4, y + 8, 12, 4); }
@@ -61827,17 +61934,18 @@
   };
   const drawSnake = () => {
     const g = pxGameCtx;
-    g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, 144, 144);
-    for (let i = 0; i < 12; i++) { g.fillStyle = '#efe4d0'; g.fillRect(i * 12, 0, 1, 144); g.fillRect(0, i * 12, 144, 1); }
+    const gp = getGameThemePalette();
+    g.fillStyle = gp ? gp.bg : '#fbf6ea'; g.fillRect(0, 0, 144, 144);
+    for (let i = 0; i < 12; i++) { g.fillStyle = gp ? gp.gridLine : '#efe4d0'; g.fillRect(i * 12, 0, 1, 144); g.fillRect(0, i * 12, 144, 1); }
     // 金骨头食物
     const fx = snk.food.x * 12, fy = snk.food.y * 12;
-    g.fillStyle = '#3b2a22'; g.fillRect(fx + 1, fy + 3, 10, 6);
-    g.fillStyle = '#f4c842'; g.fillRect(fx + 2, fy + 3, 2, 6); g.fillRect(fx + 8, fy + 3, 2, 6); g.fillRect(fx + 3, fy + 5, 6, 2);
+    g.fillStyle = gp ? gp.outline : '#3b2a22'; g.fillRect(fx + 1, fy + 3, 10, 6);
+    g.fillStyle = gp ? gp.pieces[0] : '#f4c842'; g.fillRect(fx + 2, fy + 3, 2, 6); g.fillRect(fx + 8, fy + 3, 2, 6); g.fillRect(fx + 3, fy + 5, 6, 2);
     // 像素小蛇
     snk.body.forEach((seg, idx) => {
       const sx = seg.x * 12, sy = seg.y * 12;
-      g.fillStyle = '#3b2a22'; g.fillRect(sx + 1, sy + 1, 10, 10);
-      g.fillStyle = idx === 0 ? '#5fa852' : '#7ac46a';
+      g.fillStyle = gp ? gp.outline : '#3b2a22'; g.fillRect(sx + 1, sy + 1, 10, 10);
+      g.fillStyle = gp ? (idx === 0 ? gp.accent : gp.pieces[1]) : (idx === 0 ? '#5fa852' : '#7ac46a');
       g.fillRect(sx + 2, sy + 2, 8, 8);
       if (idx === 0) { g.fillStyle = '#231814'; g.fillRect(sx + 4, sy + 4, 2, 2); g.fillRect(sx + 7, sy + 4, 2, 2); }
     });
@@ -61888,7 +61996,8 @@
     g.save();
     g.scale(2, 2);
     g.imageSmoothingEnabled = true;
-    g.fillStyle = '#cbbba0'; g.fillRect(0, 0, boardW, boardW);
+    const gp = getGameThemePalette();
+    g.fillStyle = gp ? gp.bg : '#cbbba0'; g.fillRect(0, 0, boardW, boardW);
     const total = n * n;
     const pad = n === 8 ? 2 : 6;
     const step = n === 8 ? 40 : 70;
@@ -61898,12 +62007,12 @@
       const x = pad + col * step, y = pad + r * step;
       const card = mem.cards[i];
       const isUp = card && (mem.previewing || card.matched || mem.open.includes(i));
-      g.fillStyle = '#3b2a22'; g.fillRect(x, y, sz, sz);
-      g.fillStyle = isUp ? '#fffdf7' : '#8f6f52';
+      g.fillStyle = gp ? gp.outline : '#3b2a22'; g.fillRect(x, y, sz, sz);
+      g.fillStyle = isUp ? (gp ? gp.boardBg : '#fffdf7') : (gp ? gp.cardBack : '#8f6f52');
       const bd = n === 8 ? 2 : 3;
       g.fillRect(x + bd, y + bd, sz - bd * 2, sz - bd * 2);
       if (isUp) {
-        g.fillStyle = MEM_COLS[card.id % MEM_COLS.length];
+        g.fillStyle = gp ? gp.pieces[card.id % gp.pieces.length] : MEM_COLS[card.id % MEM_COLS.length];
         const innerOff = n === 8 ? 4 : 10;
         g.fillRect(x + innerOff, y + innerOff, sz - innerOff * 2, sz - innerOff * 2);
         g.fillStyle = '#ffffff';
@@ -61912,7 +62021,7 @@
         g.fillText(String(card.id + 1), x + sz / 2, y + sz / 2 + 1);
       } else {
         const dotOff = n === 8 ? 13 : 22;
-        g.fillStyle = '#b89674'; g.fillRect(x + dotOff, y + dotOff, sz - dotOff * 2, sz - dotOff * 2);
+        g.fillStyle = gp ? gp.cardBackDot : '#b89674'; g.fillRect(x + dotOff, y + dotOff, sz - dotOff * 2, sz - dotOff * 2);
       }
     }
     g.restore();
@@ -62271,6 +62380,29 @@
   });
 
   pxGameStartBtn.addEventListener('click', startPixelGame);
+  const pxGameThemeBtn = root.querySelector('#st-px-game-theme-btn');
+  const syncGameThemeBtnUI = () => {
+    if (!pxGameThemeBtn) return;
+    const on = Boolean(config.puppyGameFollowTheme);
+    pxGameThemeBtn.textContent = on ? '配色:随外观' : '配色:默认';
+    pxGameThemeBtn.classList.toggle('active', on);
+  };
+  const redrawActiveGame = () => {
+    if (activeGameId === 'catch') drawCatch();
+    else if (activeGameId === 'g2048') draw2048();
+    else if (activeGameId === 'tetris') drawTetris();
+    else if (activeGameId === 'match3') drawMatch3();
+    else if (activeGameId === 'snake') drawSnake();
+    else if (activeGameId === 'memory') drawMemory();
+  };
+  if (pxGameThemeBtn) {
+    pxGameThemeBtn.addEventListener('click', () => {
+      config.puppyGameFollowTheme = !Boolean(config.puppyGameFollowTheme);
+      saveConfig(); syncGameThemeBtnUI(); redrawActiveGame();
+      showImmNotice(config.puppyGameFollowTheme ? '小游戏已切换为：跟随外观配色' : '小游戏已切换为：默认配色');
+    });
+    syncGameThemeBtnUI();
+  }
   pxGameFinishBtn.addEventListener('click', settleCurrentGame);
 
   const bindGameDir = (btn, dir) => {
@@ -63093,14 +63225,26 @@
     boxEl.dataset.stMovableBound = '1';
     const minW = Number(opts.minW) || 230;
     const minH = Number(opts.minH) || 140;
-    const safeTop = win.innerWidth <= 600 ? 60 : 52;
+    const isAndroidUa = /Android/i.test(navigator.userAgent || '');
+    const getSafeTop = () => {
+      let base = isAndroidUa ? 68 : (win.innerWidth <= 600 ? 60 : 52);
+      try {
+        const tb = doc.querySelector('#top-settings-holder, #top-bar');
+        if (tb) {
+          const br = tb.getBoundingClientRect();
+          if (br.height > 10 && br.bottom > 0 && br.bottom < 120) base = Math.max(base, Math.round(br.bottom) + 8);
+        }
+      } catch (_) {}
+      return clamp(base, 52, 112);
+    };
     const getVw = () => Math.min(win.innerWidth || 0, doc.documentElement.clientWidth || win.innerWidth || 360);
+    const getVh = () => Math.min(win.innerHeight || 640, (win.visualViewport && win.visualViewport.height) || win.innerHeight || 640);
     const maxW = () => Math.max(minW, getVw() - 8);
-    const maxH = () => Math.max(minH, win.innerHeight - safeTop - 8);
+    const maxH = () => Math.max(minH, getVh() - getSafeTop() - 10);
     boxEl.style.position = 'fixed';
     boxEl.style.margin = '0';
     boxEl.style.maxWidth = 'calc(100vw - 8px)';
-    boxEl.style.maxHeight = 'calc(100vh - 60px)';
+    boxEl.style.maxHeight = `calc(100vh - ${getSafeTop() + 10}px)`;
     boxEl.style.overflow = 'auto';
     boxEl.style.pointerEvents = 'auto';
 
@@ -63111,9 +63255,10 @@
         const r = boxEl.getBoundingClientRect();
         if (r.width < 80 || r.height < 60) return;
         if (!config.toolboxBoxRects || typeof config.toolboxBoxRects !== 'object') config.toolboxBoxRects = {};
+        const stp = getSafeTop();
         config.toolboxBoxRects[persistKey] = {
-          left: Math.round(r.left),
-          top: Math.round(r.top),
+          left: Math.round(clamp(r.left, 4, Math.max(4, getVw() - r.width - 4))),
+          top: Math.round(clamp(r.top, stp, Math.max(stp, getVh() - 88))),
           width: Math.round(r.width),
           height: Math.round(r.height),
         };
@@ -63133,14 +63278,42 @@
       const l = (saved && Number.isFinite(saved.left))
         ? clamp(saved.left, 4, Math.max(4, vw - w - 4))
         : Math.max(4, Math.round((vw - w) / 2));
+      const stp = getSafeTop(), vh = getVh();
       const t = (saved && Number.isFinite(saved.top))
-        ? clamp(saved.top, safeTop, Math.max(safeTop, win.innerHeight - Math.min(h, 80) - 8))
-        : Math.max(safeTop, Math.round((win.innerHeight - h) / 2));
+        ? clamp(saved.top, stp, Math.max(stp, vh - Math.min(h, 88) - 8))
+        : Math.max(stp, Math.round((vh - h) / 2));
       boxEl.style.left = `${Math.round(l)}px`;
       boxEl.style.top = `${Math.round(t)}px`;
       boxEl.style.transform = 'none';
     };
+    const clampIntoSafeView = () => {
+      const r = boxEl.getBoundingClientRect();
+      if (r.width < 60 || r.height < 40) return;
+      const stp = getSafeTop(), vw = getVw(), vh = getVh();
+      const maxAllowH = Math.max(minH, vh - stp - 10);
+      if (r.height > maxAllowH) boxEl.style.height = `${Math.round(maxAllowH)}px`;
+      const curTop = Number.isFinite(r.top) ? r.top : stp;
+      const safeT = clamp(curTop, stp, Math.max(stp, vh - 88));
+      const safeL = clamp(r.left, 4, Math.max(4, vw - Math.min(r.width, vw - 8) - 4));
+      if (Math.abs(safeT - curTop) > 1) boxEl.style.top = `${Math.round(safeT)}px`;
+      if (Math.abs(safeL - r.left) > 1) boxEl.style.left = `${Math.round(safeL)}px`;
+    };
     requestAnimationFrame(initCenter);
+    // 安卓防顶出视口保护：每次弹窗打开或屏幕尺寸变化时，强制把标题栏拉回顶栏下方安全区
+    try {
+      const visObs = new MutationObserver(() => {
+        requestAnimationFrame(() => {
+          const r = boxEl.getBoundingClientRect();
+          if (r.width >= 60 && r.height >= 40) clampIntoSafeView();
+        });
+      });
+      visObs.observe(boxEl, { attributes: true, attributeFilter: ['class', 'style'] });
+      if (boxEl.parentElement && boxEl.parentElement !== root) {
+        visObs.observe(boxEl.parentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+      }
+      win.addEventListener('resize', clampIntoSafeView, { passive: true });
+      if (win.visualViewport) win.visualViewport.addEventListener('resize', clampIntoSafeView, { passive: true });
+    } catch (_) {}
 
     if (!win.__stTbClickShieldBound) {
       win.__stTbClickShieldBound = true;
@@ -63184,7 +63357,7 @@
         ev.preventDefault();
         const r = boxEl.getBoundingClientRect();
         const nl = clamp(dg.ol + dx, 4, Math.max(4, getVw() - r.width - 4));
-        const nt = clamp(dg.ot + dy, safeTop, Math.max(safeTop, win.innerHeight - Math.min(r.height, 80) - 4));
+        const stp = getSafeTop(); const nt = clamp(dg.ot + dy, stp, Math.max(stp, getVh() - Math.min(r.height, 88) - 4));
         boxEl.style.left = `${Math.round(nl)}px`;
         boxEl.style.top = `${Math.round(nt)}px`;
       });
@@ -63268,7 +63441,7 @@
       }
       if (ed.includes('n')) {
         const nh = clamp(rs.oh - dy, minH, maxH());
-        boxEl.style.top = `${Math.round(clamp(rs.ot + (rs.oh - nh), 4, win.innerHeight - minH - 4))}px`;
+        const stp = getSafeTop(); boxEl.style.top = `${Math.round(clamp(rs.ot + (rs.oh - nh), stp, Math.max(stp, getVh() - minH - 4)))}px`;
         boxEl.style.height = `${Math.round(nh)}px`;
       }
     }, true);
@@ -79328,6 +79501,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     }, 650);
   })();
 
+  setInterval(() => { if (!doc.hidden && typeof updateAdvJobTabBadges === 'function') updateAdvJobTabBadges(); }, 6000);
   window.addEventListener('pagehide', cleanup);
   window.addEventListener('unload', cleanup);
 })();
