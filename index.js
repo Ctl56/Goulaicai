@@ -6874,8 +6874,9 @@
       align-items: center;
       justify-content: space-between;
       padding: 4px 6px;
-      background: #f5ecdc;
-      border: 2px solid #3b2a22;
+      background: var(--px-card, #f5ecdc);
+      color: var(--px-custom-fg, var(--px-fg, #3b2a22));
+      border: 2px solid var(--px-border, #3b2a22);
       font-size: 10px;
       font-weight: 700;
     }
@@ -7006,8 +7007,8 @@
       padding: 0;
     }
     .st-px-dpad-center {
-      background: #e6dac4;
-      border: 2px solid #3b2a22;
+      background: var(--px-bg-soft, var(--px-card, #e6dac4));
+      border: 2px solid var(--px-border, #3b2a22);
       position: relative;
     }
     .st-px-dpad-center::after {
@@ -7029,15 +7030,15 @@
     .st-px-rot-btn {
       width: 58px;
       height: 36px;
-      border: 2px solid #3b2a22;
-      background: #fff4df;
-      color: #5c3214;
+      border: 2px solid var(--px-border, #3b2a22);
+      background: var(--px-card, #fff4df);
+      color: var(--px-custom-fg, var(--px-fg, #5c3214));
       font-family: inherit;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
     }
-    .st-px-rot-btn:hover { background: #fae4be; }
+    .st-px-rot-btn:hover { background: var(--px-bg-soft, var(--px-card, #fae4be)); }
     @keyframes stPxShimmer {
       0% { background-position: 0% 50%; }
       50% { background-position: 100% 50%; }
