@@ -7571,16 +7571,16 @@
       content: none !important;
     }
     .st-dm-msg-bub.dm-def-them {
-      background: #ffffff !important;
+      background: var(--px-card, var(--px-bg, #ffffff)) !important;
       border-color: var(--px-border, #bfa4ae) !important;
-      color: #4f3a43 !important;
-      box-shadow: 2px 2px 0 rgba(70, 50, 60, 0.12) !important;
+      color: var(--px-custom-fg, var(--px-fg, #4f3a43)) !important;
+      box-shadow: 2px 2px 0 color-mix(in srgb, var(--px-border, #46323c) 22%, transparent) !important;
     }
     .st-dm-msg-bub.dm-def-me {
-      background: #fff2f6 !important;
-      border-color: #d69eb0 !important;
-      color: #4f3a43 !important;
-      box-shadow: 2px 2px 0 rgba(140, 80, 100, 0.14) !important;
+      background: color-mix(in srgb, var(--px-border, #d69eb0) 20%, var(--px-card, var(--px-bg, #fff2f6))) !important;
+      border-color: var(--px-border, #d69eb0) !important;
+      color: var(--px-custom-fg, var(--px-fg, #4f3a43)) !important;
+      box-shadow: 2px 2px 0 color-mix(in srgb, var(--px-border, #8c5064) 26%, transparent) !important;
     }
     #st-tb-dm-panel {
       position: fixed;
@@ -9114,12 +9114,12 @@
           <div id="st-px-gacha-vendor" class="st-px-preview-wrap" style="display:none;margin-bottom:6px;">
             <div class="st-px-preview-box" style="align-items:center;gap:8px;padding:6px 8px;">
               <div style="position:relative;flex-shrink:0;">
-                <canvas id="st-px-gacha-vendor-cv" width="44" height="44" title="点点看招财喵老板~" style="width:44px;height:44px;display:block;border:2px solid #3b2a22;background:#fff4e6;image-rendering:pixelated;cursor:pointer;"></canvas>
+                <canvas id="st-px-gacha-vendor-cv" width="44" height="44" title="点点看招财喵老板~" style="width:44px;height:44px;display:block;border:2px solid var(--px-border,#3b2a22);background:var(--px-bg-soft,#fff4e6);image-rendering:pixelated;cursor:pointer;"></canvas>
                 <canvas id="st-px-gacha-vendor-emo" width="18" height="16" style="position:absolute;top:-11px;right:-9px;width:22px;height:20px;image-rendering:pixelated;pointer-events:none;opacity:0;transition:all 0.35s ease;"></canvas>
               </div>
               <div style="flex:1;min-width:0;">
-                <div style="font-size:10.5px;font-weight:700;color:var(--px-custom-fg,#3b2a22);margin-bottom:2px;">幸运扭蛋屋 · 招财喵老板</div>
-                <div id="st-px-gacha-vendor-msg" style="font-size:9.5px;line-height:1.4;color:#5a463c;background:#fffdf8;border:1px solid #d4bcc4;padding:4px 6px;">「欢迎光临喵~ 今天手气一定超旺，十连保底 SR 哦！」</div>
+                <div style="font-size:10.5px;font-weight:700;color:var(--px-custom-fg,var(--px-fg,#3b2a22));margin-bottom:2px;">幸运扭蛋屋 · 招财喵老板</div>
+                <div id="st-px-gacha-vendor-msg" style="font-size:9.5px;line-height:1.4;color:var(--px-custom-fg,var(--px-fg,#5a463c));background:var(--px-card,var(--px-bg-soft,#fffdf8));border:1px solid var(--px-border,#d4bcc4);padding:4px 6px;">「欢迎光临喵~ 今天手气一定超旺，十连保底 SR 哦！」</div>
               </div>
             </div>
           </div>
@@ -26634,12 +26634,12 @@
         vendorBox.style.cssText = 'margin-bottom:6px;';
         vendorBox.innerHTML = `<div class="st-px-preview-box" style="align-items:center;gap:8px;padding:6px 8px;">
           <div style="position:relative;flex-shrink:0;">
-            <canvas id="st-px-sell-vendor-cv" width="44" height="44" style="width:44px;height:44px;display:block;border:2px solid #3b2a22;background:#fff8eb;image-rendering:pixelated;"></canvas>
+            <canvas id="st-px-sell-vendor-cv" width="44" height="44" style="width:44px;height:44px;display:block;border:2px solid var(--px-border,#3b2a22);background:var(--px-bg-soft,#fff8eb);image-rendering:pixelated;"></canvas>
             <canvas id="st-px-sell-vendor-emo" width="18" height="16" style="position:absolute;top:-11px;right:-9px;width:22px;height:20px;image-rendering:pixelated;pointer-events:none;opacity:0;transition:all 0.35s ease;"></canvas>
           </div>
           <div style="flex:1;min-width:0;">
-            <div style="font-size:10.5px;font-weight:700;color:#3b2a22;margin-bottom:2px;">小狸回收铺 · 掌柜阿狸</div>
-            <div id="st-px-sell-vendor-msg" style="font-size:9.5px;line-height:1.4;color:#5a463c;background:#fffdf8;border:1px solid #d4bcc4;padding:4px 6px;">「囤着不用的道具、零食、鲜花和料理，都可以拿来我这儿换小狗币哦~」</div>
+            <div style="font-size:10.5px;font-weight:700;color:var(--px-custom-fg,var(--px-fg,#3b2a22));margin-bottom:2px;">小狸回收铺 · 掌柜阿狸</div>
+            <div id="st-px-sell-vendor-msg" style="font-size:9.5px;line-height:1.4;color:var(--px-custom-fg,var(--px-fg,#5a463c));background:var(--px-card,var(--px-bg-soft,#fffdf8));border:1px solid var(--px-border,#d4bcc4);padding:4px 6px;">「囤着不用的道具、零食、鲜花和料理，都可以拿来我这儿换小狗币哦~」</div>
           </div>
         </div>`;
         previewWrap.parentElement.insertBefore(vendorBox, previewWrap.nextSibling);
@@ -52824,7 +52824,7 @@
         pupBagEl.style.setProperty('--px-bar-hunger', `color-mix(in srgb, ${stBd} 88%, #ffffff)`);
         pupBagEl.style.setProperty('--px-bar-thirst', `color-mix(in srgb, ${stBd} 76%, #ffffff)`);
         pupBagEl.style.setProperty('--px-bar-mood', `color-mix(in srgb, ${stBd} 94%, #ffffff)`);
-        pupBagEl.style.setProperty('--px-bar-aff', stBd);
+        pupBagEl.style.setProperty('--px-bar-aff', `color-mix(in srgb, ${stBd} 72%, ${stFg || '#3b2a22'})`);
       }
       if (headEl) {
         headEl.style.background = stBg || '';
@@ -52888,18 +52888,32 @@
       const accentBase = config.puppyBagHead1 || bdCol || '#bfa4ae';
       const accentSec = config.puppyBagHead2 || bdCol || accentBase;
       const hasCustom = Boolean(config.puppyBagHead1 || config.puppyBagHead2 || bdCol || bgCol);
-      pupBagEl.style.setProperty('--px-bar-track', bgCol ? shadeHex(bgCol, 0.93) : '#f0e6e9');
+      const trackCol = bgCol ? shadeHex(bgCol, 0.93) : '#f0e6e9';
+      pupBagEl.style.setProperty('--px-bar-track', trackCol);
       if (hasCustom) {
-        // 全部 4 条进度条（饱食/水分/心情/好感）均以用户自定义主题色为主色调，只保留轻柔明暗层次区分
+        // 全部 4 条进度条（饱食/水分/心情/好感）均以用户自定义主题色为主色调；好感条与水分条同色系呼应并保证相对底槽清晰可见
+        const getLum = (h) => {
+          const rgb = parseRgb(h);
+          return rgb ? (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) : 200;
+        };
+        const thirstCol = mixHex(accentSec, accentBase, 0.25);
+        const trackLum = getLum(trackCol);
+        const affBase = mixHex(thirstCol, accentBase, 0.32);
+        let affCol = trackLum < 128
+          ? mixHex(affBase, '#ffffff', 0.30)
+          : mixHex(affBase, fgCol || '#4a353c', 0.26);
+        if (Math.abs(getLum(affCol) - trackLum) < 42) {
+          affCol = trackLum < 128 ? mixHex(affCol, '#ffffff', 0.32) : mixHex(affCol, '#2b1e22', 0.30);
+        }
         pupBagEl.style.setProperty('--px-bar-hunger', mixHex(accentBase, '#ffffff', 0.10));
-        pupBagEl.style.setProperty('--px-bar-thirst', mixHex(accentSec, accentBase, 0.25));
+        pupBagEl.style.setProperty('--px-bar-thirst', thirstCol);
         pupBagEl.style.setProperty('--px-bar-mood', mixHex(accentBase, accentSec, 0.42));
-        pupBagEl.style.setProperty('--px-bar-aff', shadeHex(accentSec, 0.90));
+        pupBagEl.style.setProperty('--px-bar-aff', affCol);
       } else {
         pupBagEl.style.setProperty('--px-bar-hunger', '#d4a69e');
         pupBagEl.style.setProperty('--px-bar-thirst', '#9fb5c9');
         pupBagEl.style.setProperty('--px-bar-mood', '#cf99ad');
-        pupBagEl.style.setProperty('--px-bar-aff', '#b39ec4');
+        pupBagEl.style.setProperty('--px-bar-aff', '#7a96b3');
       }
       if (config.puppyBagHead1 || config.puppyBagHead2) {
         const c1 = config.puppyBagHead1 || '#e8d5db';
