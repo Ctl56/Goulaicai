@@ -76416,7 +76416,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         const hit = mpNeApiCache.get(cacheKey);
         if (hit && Date.now() < hit.exp) return hit.val;
       }
-      let lastErr = null;
+      const isAuthPath = path === '/captcha/sent' || path === '/login/cellphone' || path === '/login';
+      let lastErr = null, lastBiz = null;
       for (const base of getNeteaseBases()) {
         try {
           const qs = new URLSearchParams();
@@ -76431,9 +76432,13 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             }
             return data;
           }
+          if (isAuthPath && data && typeof data.code === 'number') {
+            lastBiz = data;
+          }
           lastErr = new Error('code ' + data?.code);
         } catch (e) { lastErr = e; }
       }
+      if (lastBiz) return lastBiz;
       throw lastErr || new Error('网易云接口连接失败');
     };
 
@@ -76836,7 +76841,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       } else if (track.source === 'kuwo') {
         playUrl = await tryGdUrlFast('kuwo', track.rawId);
       }
-      if (!playUrl && mCfg.autoUnblock !== false) {
+      if (!playUrl && (track.source === 'spotify' || mCfg.autoUnblock !== false)) {
         const qStr = `${track.name} ${String(track.artist || '').split('/')[0] || ''}`.trim();
         for (const s of ['kuwo', 'netease', 'tencent'].filter(x => x !== track.source)) {
           try {
@@ -77173,8 +77178,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                 <div class="st-mp-pane" data-mp-pane="account">
                   <div class="st-mp-big-h">账号</div>
                   <div class="st-mp-seg-pill" id="st-mp-acc-plat-seg">
-                    <button class="st-mp-seg-opt active" data-aplat="netease" type="button">网易云音乐</button>
+                    <button class="st-mp-seg-opt active" data-aplat="netease" type="button">网易云</button>
                     <button class="st-mp-seg-opt" data-aplat="qq" type="button">QQ 音乐</button>
+                    <button class="st-mp-seg-opt" data-aplat="spotify" type="button">Spotify</button>
                   </div>
 
                   <div class="st-mp-acc-pane active" data-aplat-pane="netease">
@@ -77265,6 +77271,49 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                     </button>
                   </div>
 
+                  <div class="st-mp-acc-pane" data-aplat-pane="spotify">
+                    <div class="st-mp-acc-head">
+                      <div class="st-mp-acc-monogram">${ICO.user}</div>
+                      <div class="st-mp-acc-meta">
+                        <div class="st-mp-acc-name">Spotify</div>
+                        <div class="st-mp-acc-sub" id="st-mp-sp-status">未登录</div>
+                      </div>
+                      <button class="st-mp-btn sm accent" id="st-mp-sp-sync-btn" type="button">同步歌单</button>
+                    </div>
+                    <button class="st-mp-flat-link" id="st-mp-sp-fold-ck" type="button">
+                      <span>sp_dc Cookie / Token 登录</span>
+                      <span class="st-mp-flat-hint">展开</span>
+                    </button>
+                    <div class="st-mp-acc-drawer" id="st-mp-sp-ck-drawer">
+                      <div class="st-mp-row">
+                        <div class="st-mp-inp-wrap"><input id="st-mp-sp-cookie" type="password" placeholder="粘贴 sp_dc Cookie 或 Bearer Token" /></div>
+                        <button class="st-mp-btn sm accent" id="st-mp-sp-save" type="button" style="flex-shrink:0;">保存</button>
+                      </div>
+                    </div>
+                    <button class="st-mp-flat-link" id="st-mp-sp-fold-imp" type="button">
+                      <span>导入公开歌单链接</span>
+                      <span class="st-mp-flat-hint">展开</span>
+                    </button>
+                    <div class="st-mp-acc-drawer" id="st-mp-sp-imp-drawer">
+                      <div class="st-mp-row">
+                        <div class="st-mp-inp-wrap"><input id="st-mp-sp-pl-url" type="text" placeholder="粘贴 Spotify 歌单链接或 ID" /></div>
+                        <button class="st-mp-btn sm accent" id="st-mp-sp-pl-imp-btn" type="button" style="flex-shrink:0;">导入</button>
+                      </div>
+                    </div>
+                    <button class="st-mp-flat-link" id="st-mp-sp-guide-btn" type="button">
+                      <span>获取教程</span>
+                      <span class="st-mp-flat-hint">查看</span>
+                    </button>
+                    <div class="st-mp-guide-box" id="st-mp-sp-guide">
+                      <div><b>sp_dc Cookie：</b>电脑登录 <code>open.spotify.com</code> -> 按 <code>F12</code> -> 点顶部 <b>Application</b> -> 左侧 <b>Cookies</b> -> 选 <code>https://open.spotify.com</code> -> 复制 <code>sp_dc</code> 的 Value 粘贴保存即可同步个人歌单。</div>
+                      <div><b>免登录导入：</b>任意公开的 Spotify 歌单链接都可以直接粘贴到上方导入，播放时会自动匹配完整音源与同步歌词。</div>
+                    </div>
+                    <button class="st-mp-flat-link" id="st-mp-sp-logout-btn" type="button" style="color:var(--mp-sub);">
+                      <span>退出当前账号</span>
+                      <span class="st-mp-flat-hint"></span>
+                    </button>
+                  </div>
+
                   <div class="st-mp-flat-row" style="margin-top:4px;border-bottom:none;">
                     <div style="display:flex;flex-direction:column;gap:2px;">
                       <span class="st-mp-cell-lbl">试听自动解灰完整版</span>
@@ -77286,18 +77335,18 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                       <button class="st-mp-seg-opt" data-th="st" type="button">随酒馆</button>
                       <button class="st-mp-seg-opt" data-th="custom" type="button">自定义</button>
                     </div>
-                    <div class="st-mp-flat-row" id="st-mp-global-acc-row">
+                    <div class="st-mp-flat-row" id="st-mp-global-acc-row" style="border-bottom:none;">
                       <span class="st-mp-cell-lbl">强调色</span>
                       <div class="st-mp-row" style="gap:6px;">
                         <input type="color" class="st-vph-round-col" id="st-mp-global-acc" value="#fa2d48" />
                         <button class="st-mp-btn sm" id="st-mp-global-acc-reset" type="button" style="height:22px;padding:0 8px;font-size:10.5px;">默认</button>
                       </div>
                     </div>
-                    <div class="st-mp-flat-row" id="st-mp-custom-fold-bar" style="display:none;cursor:pointer;">
+                    <div class="st-mp-flat-row" id="st-mp-custom-fold-bar" style="display:none;cursor:pointer;border-bottom:none;">
                       <span class="st-mp-cell-lbl">自定义配色</span>
                       <button class="st-mp-btn sm" id="st-mp-custom-fold-btn" type="button">收起</button>
                     </div>
-                    <div class="st-mp-flat-col" id="st-mp-custom-cols" style="display:none;">
+                    <div class="st-mp-flat-col" id="st-mp-custom-cols" style="display:none;border-top:1px solid var(--mp-border);border-bottom:none;">
                       <div class="st-mp-seg-pill" id="st-mp-bgtype-seg">
                         <button class="st-mp-seg-opt" data-bgt="solid" type="button">纯色</button>
                         <button class="st-mp-seg-opt" data-bgt="grad" type="button">渐变</button>
@@ -78186,6 +78235,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const qqApi = mpPanel.querySelector('#st-mp-qq-api'); if (qqApi) qqApi.value = mCfg.qqApi || '';
       const qqSt = mpPanel.querySelector('#st-mp-qq-status');
       if (qqSt) qqSt.textContent = mCfg.qqUser?.nickname ? `已登录：${mCfg.qqUser.nickname}` : (mCfg.qqCookie ? '已存 Cookie' : (mCfg.qqApi ? '已填节点' : '未配置'));
+      const spSt = mpPanel.querySelector('#st-mp-sp-status');
+      if (spSt) spSt.textContent = mCfg.spotifyUser?.display_name ? `已登录：${mCfg.spotifyUser.display_name}` : (mCfg.spotifyCookie ? '已存凭据' : '未登录');
       mpPanel.querySelector('#st-mp-unblock-btn')?.classList.toggle('on', mCfg.autoUnblock !== false);
     };
 
@@ -79235,8 +79286,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         showImmNotice('正在发送验证码...');
         const d = await callNeteaseApi('/captcha/sent', { phone }, false);
         if (d?.code === 200) showImmNotice('验证码已发送，请查收短信');
-        else showImmNotice(d?.message || '发送失败，请稍后重试或用密码/Cookie登录');
-      } catch (_) { showImmNotice('公共节点繁忙，建议填写自建 API 或直接粘贴 Cookie'); }
+        else showImmNotice(d?.message || d?.msg || `发送失败（code ${d?.code ?? ''}），网易云短信风控较严，建议优先用扫码或 Cookie 登录`);
+      } catch (_) { showImmNotice('节点连接超时，请稍后重试或直接扫码/粘贴 Cookie'); }
     });
     mpPanel.querySelector('#st-mp-ne-pwd-login')?.addEventListener('click', async () => {
       const acct = (mpPanel.querySelector('#st-mp-ne-acct')?.value || '').trim();
@@ -79601,6 +79652,126 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     bindAccDrawer('#st-mp-ne-fold-pwd', '#st-mp-ne-pwd-drawer', [['#st-mp-ne-fold-adv', '#st-mp-ne-adv-drawer']]);
     bindAccDrawer('#st-mp-ne-fold-adv', '#st-mp-ne-adv-drawer', [['#st-mp-ne-fold-pwd', '#st-mp-ne-pwd-drawer']]);
     bindAccDrawer('#st-mp-qq-fold-adv', '#st-mp-qq-adv-drawer', []);
+    bindAccDrawer('#st-mp-sp-fold-ck', '#st-mp-sp-ck-drawer', [['#st-mp-sp-fold-imp', '#st-mp-sp-imp-drawer']]);
+    bindAccDrawer('#st-mp-sp-fold-imp', '#st-mp-sp-imp-drawer', [['#st-mp-sp-fold-ck', '#st-mp-sp-ck-drawer']]);
+
+    // Spotify 登录、同步歌单与公开歌单导入
+    const callSpotifyApi = async (spPath, params = {}) => {
+      const base = (mCfg.neteaseApi || '').trim().replace(/\/+$/, '') || 'https://goulaicai-music.chanbaek99461.workers.dev';
+      const qs = new URLSearchParams();
+      Object.entries(params || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, String(v)); });
+      const raw = String(mCfg.spotifyCookie || '').trim();
+      if (raw) {
+        if (/^Bearer\s+/i.test(raw) || raw.startsWith('BQ')) qs.set('token', raw.replace(/^Bearer\s+/i, '').trim());
+        else qs.set('sp_dc', raw.replace(/^sp_dc=/i, '').split(';')[0].trim());
+      }
+      return await mpFetchJson(`${base}${spPath}?${qs.toString()}`, {}, 14000);
+    };
+    const importSpotifyPlaylistById = async (rawInput) => {
+      const s = String(rawInput || '').trim();
+      const m = s.match(/playlist[/:]([a-zA-Z0-9]{10,40})/i) || s.match(/^([a-zA-Z0-9]{22})$/);
+      const pid = m ? m[1] : s;
+      if (!pid) { showImmNotice('请先输入 Spotify 歌单链接或 ID'); return false; }
+      const d = await callSpotifyApi('/spotify/playlist/tracks', { id: pid });
+      if (!d || d.code !== 200 || !Array.isArray(d.tracks) || !d.tracks.length) {
+        showImmNotice(d?.message || '未拉取到 Spotify 歌单曲目，请检查链接或 sp_dc');
+        return false;
+      }
+      const tracks = d.tracks.map(t => ({
+        id: 'sp_' + t.id,
+        rawId: String(t.id),
+        source: 'spotify',
+        name: t.name || '未知歌曲',
+        artist: t.artist || '未知歌手',
+        album: t.album || '',
+        cover: t.cover || d.cover || '',
+        duration: Number(t.duration) || 0,
+      }));
+      const plId = 'pl_spotify_' + pid;
+      const ex = config.musicPlaylists.find(x => x.id === plId);
+      if (ex) {
+        ex.name = d.name || ex.name;
+        ex.tracks = tracks;
+        if (d.cover && (!ex.customCover || !ex.customCover.startsWith('data:'))) ex.customCover = d.cover;
+      } else {
+        config.musicPlaylists.push({ id: plId, name: d.name || 'Spotify 歌单', source: 'spotify', customCover: d.cover || '', tracks });
+      }
+      config.musicActivePlaylistId = plId;
+      saveConfig(); renderPlaylistTracks();
+      showImmNotice(`已导入 Spotify 歌单「${d.name || 'Spotify 歌单'}」（${tracks.length} 首）`);
+      return true;
+    };
+    mpPanel.querySelector('#st-mp-sp-guide-btn')?.addEventListener('click', () => {
+      mpPanel.querySelector('#st-mp-sp-guide')?.classList.toggle('open');
+    });
+    mpPanel.querySelector('#st-mp-sp-save')?.addEventListener('click', async () => {
+      const ck = (mpPanel.querySelector('#st-mp-sp-cookie')?.value || '').trim();
+      if (!ck) { showImmNotice('请先粘贴 sp_dc Cookie 或 Bearer Token'); return; }
+      mCfg.spotifyCookie = ck;
+      showImmNotice('正在验证 Spotify 账号...');
+      try {
+        const me = await callSpotifyApi('/spotify/me');
+        if (me?.code === 200 && me.profile) {
+          mCfg.spotifyUser = me.profile;
+          saveConfig(); syncAccountUI();
+          showImmNotice(`Spotify 登录成功：${me.profile.display_name}`);
+        } else {
+          saveConfig(); syncAccountUI();
+          showImmNotice(me?.message || '凭据已保存，但未能验证账号（请检查 Worker 是否已更新最新版）');
+        }
+      } catch (_) {
+        saveConfig(); syncAccountUI();
+        showImmNotice('凭据已保存；如需同步个人歌单请先更新音乐 Worker 代码');
+      }
+    });
+    mpPanel.querySelector('#st-mp-sp-sync-btn')?.addEventListener('click', async () => {
+      if (!mCfg.spotifyCookie) { showImmNotice('请先在下方填写 sp_dc Cookie 或 Token，或直接导入公开歌单链接'); return; }
+      showImmNotice('正在获取你的 Spotify 歌单...');
+      try {
+        const d = await callSpotifyApi('/spotify/playlists');
+        if (!d || d.code !== 200 || !Array.isArray(d.playlists) || !d.playlists.length) {
+          showImmNotice(d?.message || '未获取到 Spotify 歌单，请检查 sp_dc 是否有效');
+          return;
+        }
+        let synced = 0, total = 0;
+        for (const p of d.playlists.slice(0, 12)) {
+          try {
+            const tr = await callSpotifyApi('/spotify/playlist/tracks', { id: p.id });
+            if (tr?.code === 200 && Array.isArray(tr.tracks) && tr.tracks.length) {
+              const tracks = tr.tracks.map(t => ({
+                id: 'sp_' + t.id, rawId: String(t.id), source: 'spotify',
+                name: t.name || '未知歌曲', artist: t.artist || '未知歌手',
+                album: t.album || '', cover: t.cover || p.cover || '', duration: Number(t.duration) || 0,
+              }));
+              const plId = 'pl_spotify_' + p.id;
+              const ex = config.musicPlaylists.find(x => x.id === plId);
+              if (ex) { ex.name = p.name; ex.tracks = tracks; }
+              else config.musicPlaylists.push({ id: plId, name: p.name, source: 'spotify', customCover: p.cover || '', tracks });
+              synced++; total += tracks.length;
+            }
+          } catch (_) {}
+        }
+        saveConfig(); renderPlaylistTracks(); syncAccountUI();
+        showImmNotice(synced ? `已同步 ${synced} 个 Spotify 歌单（共 ${total} 首）` : '未能拉取歌单曲目');
+      } catch (_) { showImmNotice('Spotify 接口连接失败，请确认音乐 Worker 已更新到最新版'); }
+    });
+    mpPanel.querySelector('#st-mp-sp-pl-imp-btn')?.addEventListener('click', async () => {
+      const inp = mpPanel.querySelector('#st-mp-sp-pl-url');
+      const val = (inp?.value || '').trim();
+      if (!val) { showImmNotice('请先粘贴 Spotify 歌单链接或 ID'); return; }
+      showImmNotice('正在导入 Spotify 歌单...');
+      try {
+        const ok = await importSpotifyPlaylistById(val);
+        if (ok && inp) inp.value = '';
+      } catch (_) { showImmNotice('导入失败，请确认音乐 Worker 已更新到最新版'); }
+    });
+    mpPanel.querySelector('#st-mp-sp-logout-btn')?.addEventListener('click', () => {
+      mpConfirm('退出 Spotify 账号', '确定清除已保存的 Spotify 登录信息吗？', '确认退出', () => {
+        mCfg.spotifyCookie = ''; mCfg.spotifyUser = null;
+        const inp = mpPanel.querySelector('#st-mp-sp-cookie'); if (inp) inp.value = '';
+        saveConfig(); syncAccountUI(); showImmNotice('已退出 Spotify 账号');
+      });
+    });
 
     // 更新后首次打开音乐播放器：弹出一次提醒说明点击顶部小横条召唤4个按钮
     const MP_TOPBAR_TIP_KEY = 'goulaicai_mp_topbar_tip_v1';
