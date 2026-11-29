@@ -63094,12 +63094,13 @@
     const minW = Number(opts.minW) || 230;
     const minH = Number(opts.minH) || 140;
     const safeTop = win.innerWidth <= 600 ? 60 : 52;
-    const maxW = () => Math.max(minW, win.innerWidth - 16);
-    const maxH = () => Math.max(minH, win.innerHeight - safeTop - 16);
+    const getVw = () => Math.min(win.innerWidth || 0, doc.documentElement.clientWidth || win.innerWidth || 360);
+    const maxW = () => Math.max(minW, getVw() - 8);
+    const maxH = () => Math.max(minH, win.innerHeight - safeTop - 8);
     boxEl.style.position = 'fixed';
     boxEl.style.margin = '0';
-    boxEl.style.maxWidth = 'calc(100vw - 16px)';
-    boxEl.style.maxHeight = 'calc(100vh - 68px)';
+    boxEl.style.maxWidth = 'calc(100vw - 8px)';
+    boxEl.style.maxHeight = 'calc(100vh - 60px)';
     boxEl.style.overflow = 'auto';
     boxEl.style.pointerEvents = 'auto';
 
@@ -63128,9 +63129,10 @@
       const h = (saved && Number.isFinite(saved.height)) ? clamp(saved.height, minH, maxH()) : clamp(r.height || Number(opts.defH) || 260, minH, maxH());
       if ((saved && Number.isFinite(saved.width)) || Number(opts.defW)) boxEl.style.width = `${Math.round(w)}px`;
       if ((saved && Number.isFinite(saved.height)) || Number(opts.defH)) boxEl.style.height = `${Math.round(h)}px`;
+      const vw = getVw();
       const l = (saved && Number.isFinite(saved.left))
-        ? clamp(saved.left, 8, Math.max(8, win.innerWidth - w - 8))
-        : Math.max(8, Math.round((win.innerWidth - w) / 2));
+        ? clamp(saved.left, 4, Math.max(4, vw - w - 4))
+        : Math.max(4, Math.round((vw - w) / 2));
       const t = (saved && Number.isFinite(saved.top))
         ? clamp(saved.top, safeTop, Math.max(safeTop, win.innerHeight - Math.min(h, 80) - 8))
         : Math.max(safeTop, Math.round((win.innerHeight - h) / 2));
@@ -63181,7 +63183,7 @@
         if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dg.moved = true;
         ev.preventDefault();
         const r = boxEl.getBoundingClientRect();
-        const nl = clamp(dg.ol + dx, 4, Math.max(4, win.innerWidth - r.width - 4));
+        const nl = clamp(dg.ol + dx, 4, Math.max(4, getVw() - r.width - 4));
         const nt = clamp(dg.ot + dy, safeTop, Math.max(safeTop, win.innerHeight - Math.min(r.height, 80) - 4));
         boxEl.style.left = `${Math.round(nl)}px`;
         boxEl.style.top = `${Math.round(nt)}px`;
@@ -73549,7 +73551,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         bdStyleMask.classList.add('open');
         requestAnimationFrame(() => {
           const sBox = bdStyleMask.querySelector('.st-tb-qd-modal');
-          if (sBox) {
+          const hasSaved = Boolean(config.toolboxBoxRects && config.toolboxBoxRects['st-tb-bd-style-modal']);
+          if (sBox && !sBox.dataset.stBdPosInit && !hasSaved) {
+            sBox.dataset.stBdPosInit = '1';
             const bh = sBox.offsetHeight || 340;
             sBox.style.top = `${Math.max(96, win.innerHeight - bh - 14)}px`;
           }
@@ -75584,10 +75588,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-artist { font-size: 12.5px; color: var(--mp-sub); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .st-mp-meta-acts { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
 
-        .st-mp-prog-block { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; width: 100%; }
+        .st-mp-prog-block { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; width: 100%; }
         .st-mp-time-row { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--mp-sub); font-variant-numeric: tabular-nums; }
 
-        .st-mp-transport { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-shrink: 0; }
+        .st-mp-transport { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-shrink: 0; margin-top: -6px; }
         .st-mp-tr-btn {
           background: transparent; color: var(--mp-fg); cursor: pointer;
           display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
@@ -75798,11 +75802,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-pl-card-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
         .st-mp-pl-card-sub { font-size: 11px; color: var(--mp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .st-mp-queue-sheet {
-          position: absolute; left: 10px; right: 10px; bottom: 10px; max-height: 74%; z-index: 60;
-          display: none; flex-direction: column; border-radius: 16px;
-          background: var(--mp-bg); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px);
-          box-shadow: 0 -4px 28px rgba(0, 0, 0, 0.24);
-          padding: 12px 13px; gap: 8px; overflow: hidden;
+          position: absolute; inset: 0; z-index: 60;
+          display: none; flex-direction: column;
+          background: var(--mp-bg); backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+          padding: 12px 14px; gap: 10px; overflow: hidden;
         }
         .st-mp-queue-sheet.open { display: flex; }
         .st-mp-pl-chip {
@@ -76854,7 +76857,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                       <span class="st-mp-cell-lbl">显示音量条</span>
                       <button class="st-mp-switch on" id="st-mp-show-vol-sw" type="button"></button>
                     </div>
-                    <div class="st-mp-cell-col">
+                    <div class="st-mp-cell-col" id="st-mp-barh-row">
                       <div class="st-mp-row">
                         <span style="font-size:11.5px;color:var(--mp-sub);width:68px;">进度/音量高</span>
                         <div class="st-mp-bar-track" id="st-mp-barh-bar"><div class="st-mp-bar-fill" id="st-mp-barh-fill"></div></div>
@@ -77316,6 +77319,15 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mpPanel.querySelector('#st-mp-mc-sh-sw')?.classList.toggle('on', mcShOn);
       const mcShBars = mpPanel.querySelector('#st-mp-mc-sh-bars');
       if (mcShBars) mcShBars.style.display = mcShOn ? 'flex' : 'none';
+      // 展开最小化自定义面板时，自动在旁边显示最小化悬浮控件以实时预览
+      const wantPreview = Boolean(mpPanelOpen && mcOn && !mcFold);
+      if (wantPreview) {
+        mpMini.classList.add('open');
+        mpMini.dataset.stPreviewing = '1';
+      } else if (mpMini.dataset.stPreviewing === '1' && !mpMinimized) {
+        mpMini.classList.remove('open');
+        delete mpMini.dataset.stPreviewing;
+      }
 
       if (mode === 'cover') {
         mpPanel.style.setProperty('--mp-bg', '#242529'); mpPanel.style.setProperty('--mp-fg', '#ffffff');
@@ -77402,8 +77414,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const av = mpPanel.querySelector('#st-mp-th-alpha-v'); if (av) av.textContent = apPct + '%';
       const bh = clamp(Number(mTheme.barHeight ?? 7), 3, 16);
       mpPanel.style.setProperty('--mp-bar-h', bh + 'px');
-      mpPanel.classList.toggle('hide-seek', mTheme.showSeekBar === false);
-      mpPanel.classList.toggle('hide-vol', mTheme.showVolBar === false);
+      const showSeek = mTheme.showSeekBar !== false;
+      const showVol = mTheme.showVolBar !== false;
+      mpPanel.classList.toggle('hide-seek', !showSeek);
+      mpPanel.classList.toggle('hide-vol', !showVol);
+      const barhRow = mpPanel.querySelector('#st-mp-barh-row');
+      if (barhRow) barhRow.style.display = (showSeek || showVol) ? 'flex' : 'none';
       mpPanel.querySelector('#st-mp-show-seek-sw')?.classList.toggle('on', mTheme.showSeekBar !== false);
       mpPanel.querySelector('#st-mp-show-vol-sw')?.classList.toggle('on', mTheme.showVolBar !== false);
       const bhf = mpPanel.querySelector('#st-mp-barh-fill'); if (bhf) bhf.style.width = ((bh - 3) / 13 * 100).toFixed(1) + '%';
@@ -77990,7 +78006,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpPanel.querySelector('#st-mp-close-btn').addEventListener('click', () => toggleMusicPlayer(false));
     mpPanel.querySelector('#st-mp-min-btn').addEventListener('click', () => {
       saveCurrentModeRect(getResolvedLayout());
-      mpPanel.classList.remove('open'); mpPanelOpen = false; mpMinimized = true; mpMini.classList.add('open'); syncMusicGlobalButtons();
+      mpPanel.classList.remove('open'); mpPanelOpen = false; if (mpMini.dataset.stPreviewing === '1' && !mpMinimized) { mpMini.classList.remove('open'); delete mpMini.dataset.stPreviewing; } mpMinimized = true; mpMini.classList.add('open'); syncMusicGlobalButtons();
     });
     mpPanel.querySelector('#st-mp-layout-btn').addEventListener('click', () => {
       const ord = ['auto', 'desktop', 'mobile'], names = { auto: '自动适配', desktop: '电脑左右分屏', mobile: '手机竖版' };
@@ -78088,7 +78104,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             ${cov ? `<img class="st-mp-pl-card-cov" src="${escapeHtmlSimple(cov)}" alt="" />` : ''}
           </div>
           <div class="st-mp-pl-card-info">
-            <div class="st-mp-pl-card-name">${isAct ? '<span class="st-mp-pl-card-dot"></span>' : ''}<span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtmlSimple(pl.name || '未命名歌单')}</span></div>
+            <div class="st-mp-pl-card-name"><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtmlSimple(pl.name || '未命名歌单')}</span></div>
             <div class="st-mp-pl-card-sub">${hitTrack ? `含：${escapeHtmlSimple(hitTrack.name)}` : `${(pl.tracks || []).length} 首歌曲`}</div>
           </div>
           <button class="st-mp-pl-card-play" data-act="play" type="button" title="播放歌单">${ICO.play}</button>
@@ -78622,7 +78638,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   win.__stToolboxCleanup = _wrappedCleanupGlc;
   // 一次性更新说明弹窗（固定键值，仅更新后首次刷新显示一次；除非要求修改更新弹窗内容，以后不再弹出）
   (() => {
-    const UPDATE_NOTE_KEY = 'goulaicai_update_note_seen_20261129_v1';
+    const UPDATE_NOTE_KEY = 'goulaicai_update_note_seen_20261129_v2';
     try { if (localStorage.getItem(UPDATE_NOTE_KEY)) return; } catch (_) { return; }
     setTimeout(() => {
       try { if (localStorage.getItem(UPDATE_NOTE_KEY)) return; } catch (_) { return; }
@@ -78630,18 +78646,18 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mask.id = 'st-tb-update-note-mask';
       mask.style.cssText = 'position:fixed;inset:0;z-index:9996;background:rgba(15,18,24,0.42);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:auto;';
       mask.innerHTML = `
-        <div style="width:min(350px,calc(100vw - 32px));max-height:min(78vh,520px);display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;background:var(--tb-bg,#faf8f6);color:var(--tb-text,#222);border:1px solid var(--tb-border,rgba(0,0,0,0.1));box-shadow:0 12px 34px rgba(0,0,0,0.22);font-size:12.5px;line-height:1.6;">
+        <div style="width:min(330px,calc(100vw - 32px));max-height:min(76vh,480px);display:flex;flex-direction:column;gap:10px;padding:15px 16px;border-radius:16px;background:var(--tb-bg,#faf8f6);color:var(--tb-text,#222);border:1px solid var(--tb-border,rgba(0,0,0,0.1));box-shadow:0 12px 34px rgba(0,0,0,0.22);font-size:12.5px;line-height:1.65;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-size:15px;font-weight:800;">狗来财更新说明</span>
-            <span style="font-size:11px;opacity:0.65;">2026-11-29</span>
+            <span style="font-size:14.5px;font-weight:800;">本次更新</span>
+            <span style="font-size:11px;opacity:0.6;">2026-11-29</span>
           </div>
-          <div style="overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px;-webkit-overflow-scrolling:touch;">
-            <div><b>音乐播放器全新升级</b>：参考 Apple Music 重构界面与电脑/手机双端自适应排版，新增网易云/QQ音乐同步、专辑内页、黑胶/卡片/全幅封面、自定义配色与下拉配方、全局独立强调色、全部歌单网格/列表切换与当前播放队列。</div>
-            <div><b>悬浮歌词与最小化</b>：支持无背景/圆角/对齐/阴影全自定义、锁定后双击解锁、最小化四种样式及可折叠自定义外观。</div>
-            <div><b>工具箱与悬浮球</b>：个人工具箱「深咖」升级为全色自定义与下拉配方；快捷编辑内新增「悬浮球样式」实时对照预览，悬浮球与快捷面板均支持独立边框和阴影调节。</div>
-            <div><b>体验与小狗更新</b>：新增 6 个双人奇遇相册场景与 6 项每日心愿；修复弹窗缩放与解锁误触、按钮点按延迟及切屏播放协同。</div>
+          <div style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;">
+            <div><b>1. 新增音乐播放器</b><br/>位置：工具箱总览 / 快捷面板<br/>支持搜歌、歌单与专辑、悬浮歌词、最小化与自定义外观</div>
+            <div><b>2. 工具箱自定义主题</b><br/>位置：工具箱 → 外观设置 → 主题选「自定义」<br/>支持全色调节与配色配方下拉切换</div>
+            <div><b>3. 悬浮球与快捷栏边框阴影</b><br/>位置：快捷编辑顶部「悬浮球样式」或外观设置内<br/>支持独立调粗细、颜色、阴影并实时预览</div>
+            <div><b>4. 操作优化</b><br/>修复弹窗边缘对齐、缩放与解锁误触及点按响应</div>
           </div>
-          <button type="button" id="st-tb-update-note-ok" class="st-tb-btn primary" style="width:100%;height:34px;border-radius:10px;font-weight:700;cursor:pointer;">知道了</button>
+          <button type="button" id="st-tb-update-note-ok" class="st-tb-btn primary" style="width:100%;height:32px;border-radius:10px;font-weight:700;cursor:pointer;">知道了</button>
         </div>
       `;
       const closeNote = () => {
