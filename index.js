@@ -77038,6 +77038,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <button class="st-mp-seg-opt" data-mst="card" type="button">迷你卡片</button>
                         <button class="st-mp-seg-opt" data-mst="lyric" type="button">歌词条</button>
                       </div>
+                      <div class="st-mp-row" style="margin-top:4px;">
+                        <span style="font-size:11px;color:var(--mp-sub);width:48px;">整体大小</span>
+                        <div class="st-mp-bar-track" id="st-mp-mini-scale-bar"><div class="st-mp-bar-fill" id="st-mp-mini-scale-fill" style="width:44%;"></div></div>
+                        <span id="st-mp-mini-scale-v" style="font-size:10.5px;width:36px;text-align:right;">100%</span>
+                      </div>
                     </div>
                     <div class="st-mp-cell" id="st-mp-mini-fold-bar">
                       <span class="st-mp-cell-lbl">最小化外观</span>
@@ -77306,8 +77311,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         if (!dragging) return;
         const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
         const mt = typeof getBadgeMinTop === 'function' ? getBadgeMinTop() : 52;
-        mpMini.style.left = Math.round(clamp(ox + dx, 6, Math.max(6, win.innerWidth - mpMini.offsetWidth - 6))) + 'px';
-        mpMini.style.top = Math.round(clamp(oy + dy, mt, Math.max(mt, win.innerHeight - mpMini.offsetHeight - 6))) + 'px';
+        const mr = mpMini.getBoundingClientRect();
+        mpMini.style.left = Math.round(clamp(ox + dx, 6, Math.max(6, win.innerWidth - (mr.width || mpMini.offsetWidth) - 6))) + 'px';
+        mpMini.style.top = Math.round(clamp(oy + dy, mt, Math.max(mt, win.innerHeight - (mr.height || mpMini.offsetHeight) - 6))) + 'px';
       });
       const endM = (e) => {
         if (!dragging) return; dragging = false;
@@ -77538,6 +77544,13 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       } else {
         mpMini.style.width = ''; mpMini.style.height = '';
       }
+      const miniScalePct = Number.isFinite(Number(mTheme.miniScale)) ? clamp(Number(mTheme.miniScale), 60, 150) : 100;
+      mpMini.style.transformOrigin = 'top left';
+      mpMini.style.transform = miniScalePct === 100 ? '' : `scale(${(miniScalePct / 100).toFixed(2)})`;
+      const msf = mpPanel.querySelector('#st-mp-mini-scale-fill');
+      const msv = mpPanel.querySelector('#st-mp-mini-scale-v');
+      if (msf) msf.style.width = (((miniScalePct - 60) / 90) * 100).toFixed(1) + '%';
+      if (msv) msv.textContent = `${miniScalePct}%`;
       const mnEl = mpMini.querySelector('#st-mmini-name');
       if (mnEl) {
         if (ms === 'lyric' && mpActiveLrcIdx >= 0 && mpLyrics[mpActiveLrcIdx]) mnEl.textContent = mpLyrics[mpActiveLrcIdx].text;
@@ -79145,6 +79158,23 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     bindPillBar(mpPanel.querySelector('#st-mp-mc-shs-bar'), mpPanel.querySelector('#st-mp-mc-shs-fill'), (r) => { mTheme.miniShS = Math.round(-6 + r * 22); saveConfig(); syncPlayerThemeUI(); });
     bindPillBar(mpPanel.querySelector('#st-mp-mc-sha-bar'), mpPanel.querySelector('#st-mp-mc-sha-fill'), (r) => { mTheme.miniShA = Math.round(r * 100); saveConfig(); syncPlayerThemeUI(); });
     bindPillBar(mpPanel.querySelector('#st-mp-mc-gap-bar'), mpPanel.querySelector('#st-mp-mc-gap-fill'), (r) => { mTheme.miniCardGap = Math.round(r * 24); saveConfig(); syncPlayerThemeUI(); });
+    let miniScalePreviewTimer = null;
+    bindPillBar(mpPanel.querySelector('#st-mp-mini-scale-bar'), mpPanel.querySelector('#st-mp-mini-scale-fill'), (r) => {
+      mTheme.miniScale = Math.round(60 + r * 90);
+      saveConfig(); syncPlayerThemeUI();
+      if (mpPanelOpen && !mpMinimized) {
+        mpMini.classList.add('open');
+        mpMini.dataset.stPreviewing = '1';
+        clearTimeout(miniScalePreviewTimer);
+        miniScalePreviewTimer = setTimeout(() => {
+          const keepPrev = Boolean(mpPanelOpen && mTheme.miniCustom === true && mTheme.miniFolded === false);
+          if (!keepPrev && !mpMinimized && mpMini.dataset.stPreviewing === '1') {
+            mpMini.classList.remove('open');
+            delete mpMini.dataset.stPreviewing;
+          }
+        }, 2400);
+      }
+    });
     mpPanel.querySelector('#st-mp-th-bg').addEventListener('input', (e) => { mTheme.bgColor = e.target.value; saveConfig(); syncPlayerThemeUI(); });
     mpPanel.querySelector('#st-mp-th-bg2').addEventListener('input', (e) => { mTheme.bgColor2 = e.target.value; saveConfig(); syncPlayerThemeUI(); });
     mpPanel.querySelector('#st-mp-th-fg').addEventListener('input', (e) => { mTheme.textColor = e.target.value; saveConfig(); syncPlayerThemeUI(); });
