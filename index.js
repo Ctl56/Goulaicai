@@ -76085,7 +76085,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
     const GDSTUDIO_API = 'https://music-api.gdstudio.xyz/api.php';
     const METING_MIRRORS = ['https://api.injahow.cn/meting/', 'https://api.i-meto.com/meting/api'];
-    const DEFAULT_NETEASE_APIS = ['https://netease-cloud-music-api-five-roan-88.vercel.app', 'https://zm.armoe.cn', 'https://ncm.zhenxin.me', 'https://music-api.heheda.top', 'https://cloud-music.pl-fe.cn'];
+    const DEFAULT_NETEASE_APIS = ['https://goulaicai-music.chanbaek99461.workers.dev', 'https://netease-cloud-music-api-five-roan-88.vercel.app', 'https://zm.armoe.cn'];
 
     const getNeteaseBases = () => {
       const list = [], custom = String(mCfg.neteaseApi || '').trim().replace(/\/+$/, '');
@@ -76106,16 +76106,38 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       finally { clearTimeout(t); }
     };
 
+    const mpNeApiCache = new Map();
+    const NE_CACHE_TTL = {
+      '/cloudsearch': 20 * 60 * 1000,
+      '/album': 30 * 60 * 1000,
+      '/lyric': 60 * 60 * 1000,
+      '/playlist/detail': 10 * 60 * 1000,
+      '/playlist/track/all': 10 * 60 * 1000,
+      '/user/playlist': 5 * 60 * 1000,
+      '/song/url/v1': 12 * 60 * 1000,
+    };
     const callNeteaseApi = async (path, params = {}, useCookie = true) => {
+      const ttl = NE_CACHE_TTL[path] || 0;
+      const cacheKey = ttl ? `${path}|${JSON.stringify(params || {})}|${useCookie && mCfg.neteaseCookie ? '1' : '0'}` : '';
+      if (cacheKey) {
+        const hit = mpNeApiCache.get(cacheKey);
+        if (hit && Date.now() < hit.exp) return hit.val;
+      }
       let lastErr = null;
       for (const base of getNeteaseBases()) {
         try {
           const qs = new URLSearchParams();
           Object.entries(params || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, String(v)); });
           if (useCookie && mCfg.neteaseCookie) qs.set('cookie', mCfg.neteaseCookie);
-          qs.set('timestamp', String(Date.now()));
+          if (!ttl) qs.set('timestamp', String(Date.now()));
           const data = await mpFetchJson(`${base}${path}?${qs.toString()}`);
-          if (data && ([200, 800, 801, 802, 803].includes(data.code) || data.data || data.result || data.playlist || data.songs || data.album || data.lrc)) return data;
+          if (data && ([200, 800, 801, 802, 803].includes(data.code) || data.data || data.result || data.playlist || data.songs || data.album || data.lrc)) {
+            if (cacheKey) {
+              if (mpNeApiCache.size > 240) mpNeApiCache.clear();
+              mpNeApiCache.set(cacheKey, { val: data, exp: Date.now() + ttl });
+            }
+            return data;
+          }
           lastErr = new Error('code ' + data?.code);
         } catch (e) { lastErr = e; }
       }
@@ -76219,21 +76241,6 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const searchTracksPage = async (kw, srcType, page = 1) => {
       const q = String(kw || '').trim(); if (!q) return { tracks: [], hasMore: false };
       const limit = 50, offset = (page - 1) * limit, results = [];
-      if (srcType === 'netease') {
-        try {
-          const d = await callNeteaseApi('/cloudsearch', { keywords: q, limit, offset, type: 1 }, Boolean(mCfg.neteaseCookie));
-          const list = d?.result?.songs || [], total = Number(d?.result?.songCount || 0);
-          if (list.length) {
-            list.forEach(s => results.push({
-              id: 'ne_' + s.id, rawId: String(s.id), source: 'netease',
-              name: s.name || '未知歌曲', artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
-              album: s.al?.name || s.album?.name || '', albumId: s.al?.id ? String(s.al.id) : '',
-              cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
-            }));
-            return { tracks: results, hasMore: total ? (offset + list.length < total) : (list.length >= limit) };
-          }
-        } catch (_) {}
-      }
       if (srcType === 'tencent' && getQqBase()) {
         try {
           const d = await mpFetchJson(`${getQqBase()}/search?${new URLSearchParams({ key: q, pageSize: String(limit), pageNo: String(page) }).toString()}`);
@@ -76252,6 +76259,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           }
         } catch (_) {}
       }
+      // 搜歌优先走免额度直连源（0 Worker 消耗），失败再兜底走网易云 Worker
       const gdSrc = srcType === 'tencent' ? 'tencent' : (srcType === 'kuwo' ? 'kuwo' : 'netease');
       try {
         const arr = await mpFetchJson(`${GDSTUDIO_API}?types=search&source=${gdSrc}&name=${encodeURIComponent(q)}&count=50&pages=${page}`);
@@ -76265,6 +76273,21 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           return { tracks: results, hasMore: arr.length >= 40 };
         }
       } catch (_) {}
+      if (srcType === 'netease') {
+        try {
+          const d = await callNeteaseApi('/cloudsearch', { keywords: q, limit, offset, type: 1 }, Boolean(mCfg.neteaseCookie));
+          const list = d?.result?.songs || [], total = Number(d?.result?.songCount || 0);
+          if (list.length) {
+            list.forEach(s => results.push({
+              id: 'ne_' + s.id, rawId: String(s.id), source: 'netease',
+              name: s.name || '未知歌曲', artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
+              album: s.al?.name || s.album?.name || '', albumId: s.al?.id ? String(s.al.id) : '',
+              cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
+            }));
+            return { tracks: results, hasMore: total ? (offset + list.length < total) : (list.length >= limit) };
+          }
+        } catch (_) {}
+      }
       return { tracks: results, hasMore: false };
     };
 
@@ -76331,16 +76354,20 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const tryGdLrc = async (s, id) => { try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=lyric&source=${s}&id=${encodeURIComponent(id)}`); return (d && (d.lyric || d.tlyric)) ? { lrc: d.lyric || '', trans: d.tlyric || '' } : null; } catch (_) { return null; } };
 
       if (track.source === 'netease') {
-        if (mCfg.neteaseCookie || mCfg.neteaseApi) {
+        // 优先走免额度直连解析（0 Worker 消耗），仅在无结果且已登录时兜底走 Worker
+        playUrl = await tryGdUrl('netease', track.rawId);
+        if (!playUrl && (mCfg.neteaseCookie || mCfg.neteaseApi)) {
           try {
             const uData = await callNeteaseApi('/song/url/v1', { id: track.rawId, level: 'exhigh' }, true);
             const item = uData?.data?.[0];
             if (item && item.url && !item.freeTrialInfo) playUrl = String(item.url).replace(/^http:\/\//i, 'https://');
           } catch (_) {}
         }
-        if (!playUrl) playUrl = await tryGdUrl('netease', track.rawId);
-        try { const ld = await callNeteaseApi('/lyric', { id: track.rawId }, false); if (ld?.lrc?.lyric) { lrc = ld.lrc.lyric; trans = ld?.tlyric?.lyric || ''; } } catch (_) {}
-        if (!lrc) { const gl = await tryGdLrc('netease', track.lyricId || track.rawId); if (gl) { lrc = gl.lrc; trans = gl.trans; } }
+        const gl = await tryGdLrc('netease', track.lyricId || track.rawId);
+        if (gl) { lrc = gl.lrc; trans = gl.trans; }
+        if (!lrc) {
+          try { const ld = await callNeteaseApi('/lyric', { id: track.rawId }, false); if (ld?.lrc?.lyric) { lrc = ld.lrc.lyric; trans = ld?.tlyric?.lyric || ''; } } catch (_) {}
+        }
         if (!cover && track.picId) cover = await fetchGdPic('netease', track.picId);
       } else if (track.source === 'tencent') {
         if (getQqBase()) {
@@ -77967,12 +77994,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (!mId) { showImmNotice('未识别到有效的歌单数字 ID'); return; }
       const plId = mId[1]; showImmNotice('正在导入歌单...');
       let plName = `${srcType === 'tencent' ? 'QQ歌单' : '网易云歌单'} ${plId}`, tracks = [];
-      if (srcType === 'netease') {
+      if (srcType === 'netease' && mCfg.neteaseCookie) {
         try {
-          const d = await callNeteaseApi('/playlist/detail', { id: plId }, Boolean(mCfg.neteaseCookie));
+          const d = await callNeteaseApi('/playlist/detail', { id: plId }, true);
           if (d?.playlist?.name) plName = d.playlist.name;
-          const allD = await callNeteaseApi('/playlist/track/all', { id: plId, limit: 200 }, Boolean(mCfg.neteaseCookie));
-          (allD?.songs || d?.playlist?.tracks || []).forEach(s => tracks.push({
+          let songList = d?.playlist?.tracks || [];
+          if (songList.length < Math.min(Number(d?.playlist?.trackCount || 0), 200)) {
+            const allD = await callNeteaseApi('/playlist/track/all', { id: plId, limit: 200 }, true);
+            if (allD?.songs?.length) songList = allD.songs;
+          }
+          songList.forEach(s => tracks.push({
             id: 'ne_' + s.id, rawId: String(s.id), source: 'netease', name: s.name || '未知歌曲',
             artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
             album: s.al?.name || '', cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
@@ -78401,11 +78432,15 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       box.style.display = 'flex'; tip.textContent = '正在生成网易云二维码...';
       try {
         const kd = await callNeteaseApi('/login/qr/key', {}, false), uk = kd?.data?.unikey; if (!uk) throw new Error('no key');
-        const cd = await callNeteaseApi('/login/qr/create', { key: uk, qrimg: 'true' }, false);
-        const qrSrc = cd?.data?.qrimg || (cd?.data?.qrurl ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(cd.data.qrurl)}` : '');
-        if (!qrSrc) throw new Error('no qr');
-        img.src = qrSrc; tip.textContent = '请用网易云音乐 App 扫码确认';
+        const qrUrl = `https://music.163.com/login?codekey=${encodeURIComponent(uk)}`;
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(qrUrl)}`;
+        tip.textContent = '请用网易云音乐 App 扫码确认';
+        let qrPolls = 0;
         mpQrTimer = setInterval(async () => {
+          if (!mpPanelOpen || box.style.display === 'none' || ++qrPolls > 30) {
+            if (qrPolls > 30) tip.textContent = '二维码已超时，请重新点击扫码';
+            stopQrPoll(); return;
+          }
           try {
             const st = await callNeteaseApi('/login/qr/check', { key: uk }, false);
             if (st?.code === 800) { tip.textContent = '二维码已过期，请重新点击扫码'; stopQrPoll(); }
@@ -78417,7 +78452,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               showImmNotice(`网易云登录成功${mCfg.neteaseUser?.nickname ? '：' + mCfg.neteaseUser.nickname : ''}`);
             }
           } catch (_) {}
-        }, 2500);
+        }, 4000);
       } catch (_) { tip.textContent = '公共节点繁忙，点「教程」复制 MUSIC_U 登录或填自建 API'; }
     });
     mpPanel.querySelector('#st-mp-ne-sms-btn')?.addEventListener('click', async () => {
