@@ -76005,8 +76005,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       edit: '<svg viewBox="0 0 24 24"><path d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8L4 17.2zm14.7-9.1a.9.9 0 0 0 0-1.3l-1.5-1.5a.9.9 0 0 0-1.3 0l-1.3 1.3 2.8 2.8 1.3-1.3z"/></svg>',
       play: '<svg viewBox="0 0 24 24"><g transform="translate(-1.8 0)"><path d="M7.5 4.8c0-1.1 1.2-1.8 2.2-1.2l11.2 7.2c.9.6.9 1.9 0 2.5L9.7 20.5c-1 .6-2.2-.1-2.2-1.2V4.8z"/></g></svg>',
       pause: '<svg viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.8" height="16" rx="1.6"/><rect x="13.7" y="4" width="4.8" height="16" rx="1.6"/></svg>',
-      prev: '<svg viewBox="0 0 24 24"><g transform="translate(-0.8 0)"><path d="M11.6 6.2c.9-.6 2.1.1 2.1 1.1v9.4c0 1-1.2 1.7-2.1 1.1L3.7 13c-.8-.5-.8-1.7 0-2.2l7.9-4.6zm8.8 0c.9-.6 2.1.1 2.1 1.1v9.4c0 1-1.2 1.7-2.1 1.1l-7.9-4.8c-.8-.5-.8-1.7 0-2.2l7.9-4.6z"/></g></svg>',
-      next: '<svg viewBox="0 0 24 24"><g transform="translate(0.8 0)"><path d="M12.4 6.2c-.9-.6-2.1.1-2.1 1.1v9.4c0 1 1.2 1.7 2.1 1.1l7.9-4.8c.8-.5.8-1.7 0-2.2l-7.9-4.6zm-8.8 0c-.9-.6-2.1.1-2.1 1.1v9.4c0 1 1.2 1.7 2.1 1.1l7.9-4.8c.8-.5.8-1.7 0-2.2l-7.9-4.6z"/></g></svg>',
+      prev: '<svg viewBox="0 0 24 24"><g transform="translate(-1.8 0)"><path d="M11.6 6.2c.9-.6 2.1.1 2.1 1.1v9.4c0 1-1.2 1.7-2.1 1.1L3.7 13c-.8-.5-.8-1.7 0-2.2l7.9-4.6zm8.8 0c.9-.6 2.1.1 2.1 1.1v9.4c0 1-1.2 1.7-2.1 1.1l-7.9-4.8c-.8-.5-.8-1.7 0-2.2l7.9-4.6z"/></g></svg>',
+      next: '<svg viewBox="0 0 24 24"><g transform="translate(1.8 0)"><path d="M12.4 6.2c-.9-.6-2.1.1-2.1 1.1v9.4c0 1 1.2 1.7 2.1 1.1l7.9-4.8c.8-.5.8-1.7 0-2.2l-7.9-4.6zm-8.8 0c-.9-.6-2.1.1-2.1 1.1v9.4c0 1 1.2 1.7 2.1 1.1l7.9-4.8c.8-.5.8-1.7 0-2.2l-7.9-4.6z"/></g></svg>',
       shuffle: '<svg viewBox="0 0 24 24"><g transform="translate(0.8 0)"><path d="M16.6 5l3.4 3-3.4 3V9h-1.8c-1.1 0-2 .6-2.7 1.6l-3.7 5.2C7.4 17.3 5.9 18 4.2 18H3v-2h1.2c1.1 0 2-.5 2.7-1.5l3.7-5.3C11.6 7.8 13.1 7 14.8 7h1.8V5zm0 8l3.4 3-3.4 3v-2h-1.8c-1.2 0-2.3-.4-3.2-1.2l1.2-1.6c.5.5 1.2.8 2 .8h1.8v-2zM3 6h1.2c1.2 0 2.3.4 3.2 1.2L6.2 8.8C5.7 8.3 5 8 4.2 8H3V6z"/></g></svg>',
       repeat: '<svg viewBox="0 0 24 24"><path d="M17 4l4 3.5-4 3.5V8.5H7c-1.1 0-2 .9-2 2V13H3v-2.5C3 8.3 4.8 6.5 7 6.5h10V4zM7 20l-4-3.5L7 13v2.5h10c1.1 0 2-.9 2-2V11h2v2.5c0 2.2-1.8 4-4 4H7V20z"/></svg>',
       repeat1: '<svg viewBox="0 0 24 24"><path d="M17 4l4 3.5-4 3.5V8.5H7c-1.1 0-2 .9-2 2V13H3v-2.5C3 8.3 4.8 6.5 7 6.5h10V4zM7 20l-4-3.5L7 13v2.5h10c1.1 0 2-.9 2-2V11h2v2.5c0 2.2-1.8 4-4 4H7V20zm5.8-10.5V15h-1.6v-3.9l-1.1.4V10l2.1-.5h.6z"/></svg>',
@@ -78813,21 +78813,24 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         let uid = mCfg.neteaseUser?.uid;
         if (!uid) { const acc = await callNeteaseApi('/user/account', {}, true); uid = acc?.profile?.userId; if (acc?.profile) mCfg.neteaseUser = { uid, nickname: acc.profile.nickname }; }
         if (!uid) throw new Error('no uid');
+        mpNeApiCache.clear();
         const plData = await callNeteaseApi('/user/playlist', { uid, limit: 50 }, true);
-        let synced = 0;
+        let synced = 0, totalSongs = 0;
         for (const p of (plData?.playlist || []).slice(0, 30)) {
           try {
-            const targetTotal = Math.min(Number(p.trackCount) || 250, 1200);
+            const targetTotal = Math.min(Number(p.trackCount) || 200, 1500);
             const seenIds = new Set();
             const tracks = [];
-            for (let off = 0; off < targetTotal; off += 250) {
-              const trD = await callNeteaseApi('/playlist/track/all', { id: p.id, limit: 250, offset: off }, true);
+            for (let off = 0; off < targetTotal; off += 100) {
+              const trD = await callNeteaseApi('/playlist/track/all', { id: p.id, limit: 100, offset: off }, true);
               const batch = trD?.songs || [];
               if (!batch.length) break;
+              let addedInBatch = 0;
               batch.forEach(s => {
                 const sid = String(s.id);
                 if (seenIds.has(sid)) return;
                 seenIds.add(sid);
+                addedInBatch++;
                 tracks.push({
                   id: 'ne_' + sid, rawId: sid, source: 'netease',
                   name: s.name || '未知歌曲',
@@ -78836,16 +78839,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                   cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
                 });
               });
-              if (batch.length < 250) break;
+              if (addedInBatch === 0) break;
             }
             const pid = 'pl_netease_' + p.id, ex = config.musicPlaylists.find(x => x.id === pid);
             const plCov = p.coverImgUrl ? `${p.coverImgUrl}?param=400y400` : '';
             if (ex) { ex.name = p.name; ex.tracks = tracks; if (!ex.customCover && plCov) ex.customCover = plCov; }
             else config.musicPlaylists.push({ id: pid, name: p.name, source: 'netease', customCover: plCov, tracks });
-            synced++;
+            synced++; totalSongs += tracks.length;
           } catch (_) {}
         }
-        saveConfig(); renderPlaylistTracks(); syncAccountUI(); showImmNotice(`已同步 ${synced} 个网易云歌单`);
+        saveConfig(); renderPlaylistTracks(); syncAccountUI(); showImmNotice(`已同步 ${synced} 个网易云歌单（共 ${totalSongs} 首）`);
       } catch (_) { showImmNotice('同步失败：请检查 Cookie 或更换 API 节点'); }
     });
     mpPanel.querySelector('#st-mp-ne-logout-btn').addEventListener('click', () => {
