@@ -76536,9 +76536,34 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       trackEl.addEventListener('pointercancel', finish);
     };
 
+    let mpCallSpotifyApi = async () => ({ code: 500, message: 'Spotify 初始化中' });
     const searchTracksPage = async (kw, srcType, page = 1) => {
       const q = String(kw || '').trim(); if (!q) return { tracks: [], hasMore: false };
       const limit = 50, offset = (page - 1) * limit, results = [];
+      if (srcType === 'spotify') {
+        try {
+          const spLim = 30, spOff = (page - 1) * spLim;
+          const d = await mpCallSpotifyApi('/spotify/search', { q, limit: spLim, offset: spOff });
+          if (d?.code === 200 && Array.isArray(d.tracks)) {
+            d.tracks.forEach(t => results.push({
+              id: 'sp_' + t.id, rawId: String(t.id), source: 'spotify',
+              name: t.name || '未知歌曲', artist: t.artist || '未知歌手',
+              album: t.album || '', albumId: t.albumId || '',
+              cover: t.cover || '', duration: Number(t.duration) || 0,
+            }));
+            mpLastSpAlbums = Array.isArray(d.albums) ? d.albums.map(a => ({
+              id: String(a.id), source: 'spotify', name: a.name || '未知专辑',
+              artist: a.artist || '', cover: a.cover || '', year: a.year || '',
+            })) : [];
+            return { tracks: results, hasMore: Boolean(d.hasMore) };
+          }
+          mpLastSpAlbums = [];
+          return { tracks: [], hasMore: false, errMsg: d?.message || '请先在「账号 -> Spotify」登录后使用 Spotify 搜索' };
+        } catch (_) {
+          mpLastSpAlbums = [];
+          return { tracks: [], hasMore: false, errMsg: 'Spotify 搜索连接失败，请确认音乐 Worker 已更新并登录 Spotify' };
+        }
+      }
       if (srcType === 'tencent' && getQqBase()) {
         try {
           const d = await mpFetchJson(`${getQqBase()}/search?${new URLSearchParams({ key: q, pageSize: String(limit), pageNo: String(page) }).toString()}`);
@@ -76589,8 +76614,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       return { tracks: results, hasMore: false };
     };
 
+    let mpLastSpAlbums = [];
     const searchAlbums = async (kw, srcType, fallbackTracks = []) => {
       const albums = [];
+      if (srcType === 'spotify' && mpLastSpAlbums.length) return mpLastSpAlbums.slice();
       if (srcType === 'netease') {
         try {
           const d = await callNeteaseApi('/cloudsearch', { keywords: kw, limit: 12, type: 10 }, Boolean(mCfg.neteaseCookie));
@@ -76617,6 +76644,21 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mpActiveAlbum = { ...alb, tracks: Array.isArray(alb.tracks) ? alb.tracks.slice() : [], loading: true };
       renderSearchResults();
       if (!mpActiveAlbum.cover && alb.picId) { const u = await fetchGdPic(alb.source || mpSearchSrc, alb.picId); if (u) mpActiveAlbum.cover = u; }
+      if (alb.source === 'spotify' && alb.id && !String(alb.id).startsWith('grp_')) {
+        try {
+          const d = await mpCallSpotifyApi('/spotify/album/tracks', { id: alb.id });
+          if (d?.code === 200 && Array.isArray(d.tracks) && d.tracks.length) {
+            if (d.cover) mpActiveAlbum.cover = d.cover;
+            if (d.year) mpActiveAlbum.year = d.year;
+            mpActiveAlbum.tracks = d.tracks.map(t => ({
+              id: 'sp_' + t.id, rawId: String(t.id), source: 'spotify',
+              name: t.name || '未知歌曲', artist: t.artist || alb.artist,
+              album: d.name || alb.name, albumId: String(alb.id),
+              cover: t.cover || mpActiveAlbum.cover || '', duration: Number(t.duration) || 0,
+            }));
+          }
+        } catch (_) {}
+      }
       if (alb.source === 'netease' && /^\d+$/.test(String(alb.id))) {
         try {
           const d = await callNeteaseApi('/album', { id: alb.id }, Boolean(mCfg.neteaseCookie));
@@ -77040,6 +77082,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                       <button class="st-mp-seg-opt active" data-src="netease" type="button">网易云</button>
                       <button class="st-mp-seg-opt" data-src="tencent" type="button">QQ音乐</button>
                       <button class="st-mp-seg-opt" data-src="kuwo" type="button">酷我完整</button>
+                      <button class="st-mp-seg-opt" data-src="spotify" type="button">Spotify</button>
                     </div>
                     <div class="st-mp-batch-bar" id="st-mp-search-batch">
                       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
@@ -79127,7 +79170,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       res.tracks.forEach(tr => { if (!seenIds.has(tr.id)) { seenIds.add(tr.id); mpSearchResults.push(tr); } });
       mpSearchHasMore = res.hasMore;
       if (!loadMore) mpSearchAlbums = await searchAlbums(kw, mpSearchSrc, mpSearchResults);
-      st.textContent = mpSearchResults.length ? `已加载 ${mpSearchResults.length} 首歌曲${mpSearchAlbums.length ? ' · ' + mpSearchAlbums.length + ' 张专辑' : ''}` : '未搜到结果，可切换音源再试';
+      st.textContent = mpSearchResults.length ? `已加载 ${mpSearchResults.length} 首歌曲${mpSearchAlbums.length ? ' · ' + mpSearchAlbums.length + ' 张专辑' : ''}` : (res.errMsg || '未搜到结果，可切换音源再试');
       renderSearchResults();
       hydrateMissingCovers(res.tracks, mpSearchAlbums);
     };
@@ -79730,6 +79773,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       }
       return await mpFetchJson(`${base}${spPath}?${qs.toString()}`, {}, 14000);
     };
+    mpCallSpotifyApi = callSpotifyApi;
     const finishSpotifyOAuthCode = async (code) => {
       const cid = (mpPanel.querySelector('#st-mp-sp-client-id')?.value || mCfg.spotifyClientId || '').trim();
       const verifier = spPkceVerifier || (win.sessionStorage && win.sessionStorage.getItem('goulaicai_sp_pkce_v')) || '';
