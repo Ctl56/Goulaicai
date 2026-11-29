@@ -3305,7 +3305,7 @@
       --tb-surface-hover: rgba(128, 128, 128, 0.16);
       --tb-text: var(--SmartThemeBodyColor, #e8e8ec);
       --tb-sub: var(--SmartThemeQuoteColor, #9a9aa4);
-      --tb-border: var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.24));
+      --tb-border: color-mix(in srgb, var(--SmartThemeBodyColor, #888888) 13%, transparent);
       --tb-accent: var(--SmartThemeEmColor, #7aa2f7);
       --tb-accent-text: #ffffff;
       --tb-danger: #c95656;
@@ -4270,7 +4270,7 @@
       background-image: none !important;
       color: var(--tb-text) !important;
       -webkit-text-fill-color: var(--tb-text) !important;
-      border: 1px solid var(--tb-border) !important;
+      border: 1px solid color-mix(in srgb, var(--tb-text) 12%, transparent) !important;
       box-shadow: none !important;
     }
 
@@ -4381,7 +4381,7 @@
       border-radius: 999px;
       background: var(--tb-bg);
       color: var(--tb-text);
-      border: 1px solid var(--tb-border);
+      border: 1px solid color-mix(in srgb, var(--tb-text) 12%, transparent);
       pointer-events: auto;
       cursor: grab;
       touch-action: none;
@@ -4405,7 +4405,7 @@
       gap: 5px; font-size: 11.5px;
       background: color-mix(in srgb, var(--tb-bg) 58%, transparent);
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border: 1px solid color-mix(in srgb, #ffffff 36%, var(--tb-border));
+      border: 1px solid color-mix(in srgb, var(--tb-text) 14%, transparent);
       box-shadow: 0 2px 7px rgba(0, 0, 0, 0.06) !important;
     }
     #st-tb-badge.bstyle-plain {
@@ -6533,7 +6533,7 @@
       border-radius: 999px;
       background: var(--tb-bg);
       color: var(--tb-text);
-      border: 1px solid var(--tb-border);
+      border: 1px solid color-mix(in srgb, var(--tb-text) 12%, transparent);
       box-shadow: none !important;
       font-size: 11.5px;
       font-weight: 600;
@@ -75372,6 +75372,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const flCfg = config.musicFloatLrc;
     if (typeof flCfg.showBg !== 'boolean') flCfg.showBg = false;
     if (typeof flCfg.bgShadow !== 'boolean') flCfg.bgShadow = true;
+    if (!flCfg.bgShadowCol) flCfg.bgShadowCol = '#000000';
+    if (!Number.isFinite(flCfg.bgShadowAlpha)) flCfg.bgShadowAlpha = 0.32;
+    if (!Number.isFinite(flCfg.bgShadowBlur)) flCfg.bgShadowBlur = 22;
+    let mpCustomFolded = false;
     if (!['clean', 'outline', 'cinema', 'minimal'].includes(flCfg.style)) flCfg.style = 'clean';
     if (!Number.isFinite(flCfg.radius)) flCfg.radius = 16;
     if (!flCfg.themeMode) flCfg.themeMode = 'custom';
@@ -76035,6 +76039,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <button class="st-mp-seg-opt" data-th="custom" type="button">自定义</button>
                       </div>
                     </div>
+                    <div class="st-mp-cell" id="st-mp-custom-fold-bar" style="display:none;cursor:pointer;">
+                      <span class="st-mp-cell-lbl">自定义配色设置</span>
+                      <button class="st-mp-btn sm" id="st-mp-custom-fold-btn" type="button">收起</button>
+                    </div>
                     <div class="st-mp-cell-col" id="st-mp-custom-cols" style="display:none;">
                       <div class="st-mp-seg-pill" id="st-mp-bgtype-seg">
                         <button class="st-mp-seg-opt" data-bgt="solid" type="button">纯色背景</button>
@@ -76125,6 +76133,22 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                     <div class="st-mp-cell" id="st-mp-fl-shadow-cell" style="display:none;">
                       <span class="st-mp-cell-lbl">背景阴影</span>
                       <button class="st-mp-switch on" id="st-mp-fl-shadow-sw" type="button"></button>
+                    </div>
+                    <div class="st-mp-cell-col" id="st-mp-fl-shadow-opts" style="display:none;">
+                      <div class="st-mp-row" style="justify-content:space-between;">
+                        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;">阴影色<input type="color" class="st-vph-round-col" id="st-mp-fl-sh-col" value="#000000" /></label>
+                        <span style="font-size:11px;color:var(--mp-sub);">可调颜色、程度与范围</span>
+                      </div>
+                      <div class="st-mp-row">
+                        <span style="font-size:11.5px;color:var(--mp-sub);width:54px;">阴影深</span>
+                        <div class="st-mp-bar-track" id="st-mp-fl-sha-bar"><div class="st-mp-bar-fill" id="st-mp-fl-sha-fill"></div></div>
+                        <span id="st-mp-fl-sha-v" style="font-size:11px;width:36px;text-align:right;">32%</span>
+                      </div>
+                      <div class="st-mp-row">
+                        <span style="font-size:11.5px;color:var(--mp-sub);width:54px;">阴影宽</span>
+                        <div class="st-mp-bar-track" id="st-mp-fl-shb-bar"><div class="st-mp-bar-fill" id="st-mp-fl-shb-fill"></div></div>
+                        <span id="st-mp-fl-shb-v" style="font-size:11px;width:36px;text-align:right;">22px</span>
+                      </div>
                     </div>
                     <div class="st-mp-cell">
                       <span class="st-mp-cell-lbl">显示双行 / 翻译</span>
@@ -76532,7 +76556,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mpPanel.querySelectorAll('#st-mp-lay-seg [data-lay]').forEach(b => b.classList.toggle('active', b.dataset.lay === (config.musicLayout || 'auto')));
       mpPanel.querySelectorAll('#st-mp-cov-seg [data-cov]').forEach(b => b.classList.toggle('active', b.dataset.cov === (mTheme.coverStyle || 'card')));
       mpPanel.querySelectorAll('#st-mp-mini-seg [data-mst]').forEach(b => b.classList.toggle('active', b.dataset.mst === (mTheme.miniStyle || 'pill')));
-      const custBox = mpPanel.querySelector('#st-mp-custom-cols'); if (custBox) custBox.style.display = mode === 'custom' ? 'flex' : 'none';
+      const custBar = mpPanel.querySelector('#st-mp-custom-fold-bar');
+      const custBtn = mpPanel.querySelector('#st-mp-custom-fold-btn');
+      const custBox = mpPanel.querySelector('#st-mp-custom-cols');
+      if (custBar) custBar.style.display = mode === 'custom' ? 'flex' : 'none';
+      if (custBtn) custBtn.textContent = mpCustomFolded ? '展开' : '收起';
+      if (custBox) custBox.style.display = (mode === 'custom' && !mpCustomFolded) ? 'flex' : 'none';
       const bg2Lbl = mpPanel.querySelector('#st-mp-th-bg2-lbl'); if (bg2Lbl) bg2Lbl.style.display = mTheme.bgGrad ? 'flex' : 'none';
       const angRow = mpPanel.querySelector('#st-mp-th-ang-row'); if (angRow) angRow.style.display = mTheme.bgGrad ? 'flex' : 'none';
       const cbg = mpPanel.querySelector('#st-mp-th-bg'); if (cbg) cbg.value = mTheme.bgColor || '#f7f7fa';
@@ -76599,7 +76628,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       flEl.classList.toggle('open', Boolean(flCfg.enabled));
       flEl.classList.toggle('locked', Boolean(flCfg.locked));
       flEl.classList.toggle('has-bg', Boolean(flCfg.showBg));
-      flEl.classList.toggle('has-bg-shadow', Boolean(flCfg.showBg && flCfg.bgShadow !== false));
+      const useSh = Boolean(flCfg.showBg && flCfg.bgShadow !== false);
+      flEl.classList.toggle('has-bg-shadow', useSh);
+      if (useSh) {
+        const sBlur = clamp(Number(flCfg.bgShadowBlur ?? 22), 0, 56);
+        const sAlpha = clamp(Number(flCfg.bgShadowAlpha ?? 0.32), 0, 1);
+        const sCol = flCfg.bgShadowCol || '#000000';
+        flEl.style.boxShadow = `0 ${Math.round(sBlur * 0.25)}px ${sBlur}px ${Math.round(sBlur * 0.14)}px ${hexToRgba(sCol, sAlpha)}`;
+      } else {
+        flEl.style.boxShadow = 'none';
+      }
       ['clean', 'outline', 'cinema', 'minimal'].forEach(st => flEl.classList.remove('style-' + st));
       flEl.classList.add('style-' + (flCfg.style || 'clean'));
       flEl.style.borderRadius = (flCfg.showBg ? clamp(Number(flCfg.radius ?? 16), 0, 32) : 0) + 'px';
@@ -76641,6 +76679,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mpPanel.querySelectorAll('#st-mp-fl-theme-seg [data-flth]').forEach(b => b.classList.toggle('active', b.dataset.flth === (flCfg.themeMode || 'custom')));
 
       const shCell = mpPanel.querySelector('#st-mp-fl-shadow-cell'); if (shCell) shCell.style.display = flCfg.showBg ? 'flex' : 'none';
+      const shOpts = mpPanel.querySelector('#st-mp-fl-shadow-opts'); if (shOpts) shOpts.style.display = (flCfg.showBg && flCfg.bgShadow !== false) ? 'flex' : 'none';
+      const shColEl = mpPanel.querySelector('#st-mp-fl-sh-col'); if (shColEl) shColEl.value = flCfg.bgShadowCol || '#000000';
+      const shaPct = Math.round(clamp(Number(flCfg.bgShadowAlpha ?? 0.32), 0, 1) * 100);
+      const shaf = mpPanel.querySelector('#st-mp-fl-sha-fill'); if (shaf) shaf.style.width = shaPct + '%';
+      const shav = mpPanel.querySelector('#st-mp-fl-sha-v'); if (shav) shav.textContent = shaPct + '%';
+      const shbVal = clamp(Number(flCfg.bgShadowBlur ?? 22), 0, 56);
+      const shbf = mpPanel.querySelector('#st-mp-fl-shb-fill'); if (shbf) shbf.style.width = (shbVal / 56 * 100).toFixed(1) + '%';
+      const shbv = mpPanel.querySelector('#st-mp-fl-shb-v'); if (shbv) shbv.textContent = shbVal + 'px';
       const colRow = mpPanel.querySelector('#st-mp-fl-col-row'); if (colRow) colRow.style.display = flCfg.themeMode === 'st' ? 'none' : 'flex';
       const bgColLbl = mpPanel.querySelector('#st-mp-fl-bgcol-lbl'); if (bgColLbl) bgColLbl.style.display = flCfg.showBg ? 'flex' : 'none';
       const alphaRow = mpPanel.querySelector('#st-mp-fl-alpha-row'); if (alphaRow) alphaRow.style.display = flCfg.showBg ? 'flex' : 'none';
@@ -77461,7 +77507,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       showImmNotice(flCfg.locked ? '悬浮歌词已固定，双击歌词可弹出解锁键' : '悬浮歌词已解锁，可直接拖动位置');
     });
     mpPanel.querySelector('#st-mp-fl-bg-sw').addEventListener('click', () => { flCfg.showBg = !Boolean(flCfg.showBg); saveConfig(); syncFloatLrcUI(); });
+    mpPanel.querySelector('#st-mp-custom-fold-bar').addEventListener('click', () => { mpCustomFolded = !mpCustomFolded; syncPlayerThemeUI(); });
     mpPanel.querySelector('#st-mp-fl-shadow-sw').addEventListener('click', () => { flCfg.bgShadow = !(flCfg.bgShadow !== false); saveConfig(); syncFloatLrcUI(); });
+    mpPanel.querySelector('#st-mp-fl-sh-col').addEventListener('input', (e) => { flCfg.bgShadowCol = e.target.value; saveConfig(); syncFloatLrcUI(); });
+    bindPillBar(mpPanel.querySelector('#st-mp-fl-sha-bar'), mpPanel.querySelector('#st-mp-fl-sha-fill'), (r) => { flCfg.bgShadowAlpha = Math.round(r * 100) / 100; saveConfig(); syncFloatLrcUI(); });
+    bindPillBar(mpPanel.querySelector('#st-mp-fl-shb-bar'), mpPanel.querySelector('#st-mp-fl-shb-fill'), (r) => { flCfg.bgShadowBlur = Math.round(r * 56); saveConfig(); syncFloatLrcUI(); });
     mpPanel.querySelector('#st-mp-fl-lines-sw').addEventListener('click', () => { flCfg.twoLines = flCfg.twoLines === false; saveConfig(); syncFloatLrcUI(); });
     mpPanel.querySelector('#st-mp-fl-reset-btn').addEventListener('click', () => { flCfg.left = null; flCfg.top = 76; flCfg.locked = false; saveConfig(); syncFloatLrcUI(); showImmNotice('悬浮歌词已归位'); });
     mpPanel.querySelectorAll('#st-mp-fl-align-seg [data-fla]').forEach(b => b.addEventListener('click', () => { flCfg.align = b.dataset.fla; saveConfig(); syncFloatLrcUI(); }));
