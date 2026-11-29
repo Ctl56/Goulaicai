@@ -76003,11 +76003,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       starOn: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 5.88 6.5.94-4.7 4.58 1.11 6.47L12 17.32l-5.81 3.05 1.11-6.47-4.7-4.58 6.5-.94L12 2.5z"/></svg>',
       more: '<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/></svg>',
       edit: '<svg viewBox="0 0 24 24"><path d="M4 17.2V20h2.8l8.3-8.3-2.8-2.8L4 17.2zm14.7-9.1a.9.9 0 0 0 0-1.3l-1.5-1.5a.9.9 0 0 0-1.3 0l-1.3 1.3 2.8 2.8 1.3-1.3z"/></svg>',
-      play: '<svg viewBox="0 0 24 24"><path d="M7.5 4.8c0-1.1 1.2-1.8 2.2-1.2l11.2 7.2c.9.6.9 1.9 0 2.5L9.7 20.5c-1 .6-2.2-.1-2.2-1.2V4.8z"/></svg>',
+      play: '<svg viewBox="0 0 24 24"><g transform="translate(-1.8 0)"><path d="M7.5 4.8c0-1.1 1.2-1.8 2.2-1.2l11.2 7.2c.9.6.9 1.9 0 2.5L9.7 20.5c-1 .6-2.2-.1-2.2-1.2V4.8z"/></g></svg>',
       pause: '<svg viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.8" height="16" rx="1.6"/><rect x="13.7" y="4" width="4.8" height="16" rx="1.6"/></svg>',
-      prev: '<svg viewBox="0 0 24 24"><path d="M11.6 6.2c.9-.6 2.1.1 2.1 1.1v9.4c0 1-1.2 1.7-2.1 1.1L3.7 13c-.8-.5-.8-1.7 0-2.2l7.9-4.6zm8.8 0c.9-.6 2.1.1 2.1 1.1v9.4c0 1-1.2 1.7-2.1 1.1l-7.9-4.8c-.8-.5-.8-1.7 0-2.2l7.9-4.6z"/></svg>',
-      next: '<svg viewBox="0 0 24 24"><path d="M12.4 6.2c-.9-.6-2.1.1-2.1 1.1v9.4c0 1 1.2 1.7 2.1 1.1l7.9-4.8c.8-.5.8-1.7 0-2.2l-7.9-4.6zm-8.8 0c-.9-.6-2.1.1-2.1 1.1v9.4c0 1 1.2 1.7 2.1 1.1l7.9-4.8c.8-.5.8-1.7 0-2.2l-7.9-4.6z"/></svg>',
-      shuffle: '<svg viewBox="0 0 24 24"><path d="M16.6 5l3.4 3-3.4 3V9h-1.8c-1.1 0-2 .6-2.7 1.6l-3.7 5.2C7.4 17.3 5.9 18 4.2 18H3v-2h1.2c1.1 0 2-.5 2.7-1.5l3.7-5.3C11.6 7.8 13.1 7 14.8 7h1.8V5zm0 8l3.4 3-3.4 3v-2h-1.8c-1.2 0-2.3-.4-3.2-1.2l1.2-1.6c.5.5 1.2.8 2 .8h1.8v-2zM3 6h1.2c1.2 0 2.3.4 3.2 1.2L6.2 8.8C5.7 8.3 5 8 4.2 8H3V6z"/></svg>',
+      prev: '<svg viewBox="0 0 24 24"><g transform="translate(-0.8 0)"><path d="M11.6 6.2c.9-.6 2.1.1 2.1 1.1v9.4c0 1-1.2 1.7-2.1 1.1L3.7 13c-.8-.5-.8-1.7 0-2.2l7.9-4.6zm8.8 0c.9-.6 2.1.1 2.1 1.1v9.4c0 1-1.2 1.7-2.1 1.1l-7.9-4.8c-.8-.5-.8-1.7 0-2.2l7.9-4.6z"/></g></svg>',
+      next: '<svg viewBox="0 0 24 24"><g transform="translate(0.8 0)"><path d="M12.4 6.2c-.9-.6-2.1.1-2.1 1.1v9.4c0 1 1.2 1.7 2.1 1.1l7.9-4.8c.8-.5.8-1.7 0-2.2l-7.9-4.6zm-8.8 0c-.9-.6-2.1.1-2.1 1.1v9.4c0 1 1.2 1.7 2.1 1.1l7.9-4.8c.8-.5.8-1.7 0-2.2l-7.9-4.6z"/></g></svg>',
+      shuffle: '<svg viewBox="0 0 24 24"><g transform="translate(0.8 0)"><path d="M16.6 5l3.4 3-3.4 3V9h-1.8c-1.1 0-2 .6-2.7 1.6l-3.7 5.2C7.4 17.3 5.9 18 4.2 18H3v-2h1.2c1.1 0 2-.5 2.7-1.5l3.7-5.3C11.6 7.8 13.1 7 14.8 7h1.8V5zm0 8l3.4 3-3.4 3v-2h-1.8c-1.2 0-2.3-.4-3.2-1.2l1.2-1.6c.5.5 1.2.8 2 .8h1.8v-2zM3 6h1.2c1.2 0 2.3.4 3.2 1.2L6.2 8.8C5.7 8.3 5 8 4.2 8H3V6z"/></g></svg>',
       repeat: '<svg viewBox="0 0 24 24"><path d="M17 4l4 3.5-4 3.5V8.5H7c-1.1 0-2 .9-2 2V13H3v-2.5C3 8.3 4.8 6.5 7 6.5h10V4zM7 20l-4-3.5L7 13v2.5h10c1.1 0 2-.9 2-2V11h2v2.5c0 2.2-1.8 4-4 4H7V20z"/></svg>',
       repeat1: '<svg viewBox="0 0 24 24"><path d="M17 4l4 3.5-4 3.5V8.5H7c-1.1 0-2 .9-2 2V13H3v-2.5C3 8.3 4.8 6.5 7 6.5h10V4zM7 20l-4-3.5L7 13v2.5h10c1.1 0 2-.9 2-2V11h2v2.5c0 2.2-1.8 4-4 4H7V20zm5.8-10.5V15h-1.6v-3.9l-1.1.4V10l2.1-.5h.6z"/></svg>',
       lyrics: '<svg viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-7l-4.5 3.4c-.6.5-1.5 0-1.5-.8V18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2.5 5.2v2.1h2v-2.1h-2zm4.5 0v2.1h2v-2.1h-2z"/></svg>',
@@ -76357,12 +76357,13 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         if (dbP) return dbP;
         dbP = new Promise((resolve) => {
           try {
-            const req = indexedDB.open('goulaicai_music_cache_v1', 2);
+            const req = indexedDB.open('goulaicai_music_cache_v1', 3);
             req.onupgradeneeded = (e) => {
               const db = e.target.result;
               if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs', { keyPath: 'id' });
               if (!db.objectStoreNames.contains('lyrics')) db.createObjectStore('lyrics', { keyPath: 'id' });
               if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'id' });
+              if (!db.objectStoreNames.contains('covers')) db.createObjectStore('covers', { keyPath: 'id' });
             };
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => resolve(null);
@@ -76472,6 +76473,34 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         },
         getLrc: (id) => getItem('lyrics', id),
         putLrc,
+        getCoverUrl: async (id) => {
+          if (!id) return '';
+          const k = 'cov_' + id;
+          if (mpBlobUrlMap.has(k)) return mpBlobUrlMap.get(k);
+          const rec = await getItem('covers', id);
+          if (rec && rec.blob) {
+            const u = URL.createObjectURL(rec.blob);
+            mpBlobUrlMap.set(k, u);
+            return u;
+          }
+          return '';
+        },
+        cacheCoverUrl: (id, imgUrl) => {
+          if (!id || !imgUrl || imgUrl.startsWith('blob:') || imgUrl.startsWith('data:')) return;
+          runIdle(async () => {
+            try {
+              const existed = await getItem('covers', id);
+              if (existed && existed.blob) return;
+              const res = await fetch(imgUrl);
+              if (!res.ok) return;
+              const blob = await res.blob();
+              if (blob && blob.size > 500 && blob.size < 3 * 1024 * 1024) {
+                const db = await openDb();
+                if (db) db.transaction('covers', 'readwrite').objectStore('covers').put({ id, blob, ts: Date.now() });
+              }
+            } catch (_) {}
+          });
+        },
       };
     })();
     const tryGdUrlFast = async (s, id) => { try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=url&source=${s}&id=${encodeURIComponent(id)}&br=320`); return d?.url ? String(d.url).replace(/^http:\/\//i, 'https://') : ''; } catch (_) { return ''; } };
@@ -76546,11 +76575,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         return;
       }
       const coverTask = (async () => {
-        if (track.cover) return;
-        let cov = '';
-        if (track.picId) cov = await fetchGdPic(track.source === 'tencent' ? 'tencent' : (track.source === 'kuwo' ? 'kuwo' : 'netease'), track.picId);
+        const cachedCov = await mpIdb.getCoverUrl(track.id);
+        if (cachedCov && mpCurrent === track) { updateCoverArt(cachedCov); return; }
+        let cov = track.cover || '';
+        if (!cov && track.picId) cov = await fetchGdPic(track.source === 'tencent' ? 'tencent' : (track.source === 'kuwo' ? 'kuwo' : 'netease'), track.picId);
         if (!cov && fbSrc && fbCand?.pic_id) cov = await fetchGdPic(fbSrc, fbCand.pic_id);
-        if (cov && mpCurrent === track) { track.cover = cov; updateCoverArt(cov); updateMediaSession(); }
+        if (cov) {
+          if (!track.cover) track.cover = cov;
+          if (mpCurrent === track) { updateCoverArt(cov); updateMediaSession(); }
+          mpIdb.cacheCoverUrl(track.id, cov);
+        }
       })();
       const lrcTask = (async () => {
         const cachedLrc = mpLrcCache.get(track.id) || await mpIdb.getLrc(track.id);
@@ -76763,6 +76797,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                     <div class="st-mp-big-h">资料库</div>
                     <div class="st-mp-row" style="gap:5px;">
                       <button class="st-mp-btn sm" id="st-mp-pl-all-btn" type="button">全部歌单</button>
+                      <button class="st-mp-icon-btn soft" id="st-mp-pl-search-toggle" type="button" title="搜索歌单内歌曲">${ICO.search}</button>
                       <button class="st-mp-icon-btn soft" id="st-mp-pl-imp-toggle" type="button" title="导入外部歌单">${ICO.imp}</button>
                       <button class="st-mp-btn sm" id="st-mp-pl-multi-btn" type="button">多选</button>
                     </div>
@@ -76832,6 +76867,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                       </div>
                     </div>
                     <div class="st-mp-pl-chips" id="st-mp-pl-copy-chips"></div>
+                  </div>
+                  <div class="st-mp-search-bar" id="st-mp-pl-search-box" style="display:none;">
+                    ${ICO.search}
+                    <input id="st-mp-pl-search-inp" type="text" placeholder="搜索当前歌单内的歌名、歌手" />
+                    <button class="st-mp-icon-btn" id="st-mp-pl-search-clear" type="button" style="width:22px;height:22px;">${ICO.close}</button>
                   </div>
                   <div class="st-mp-list" id="st-mp-pl-tracks"></div>
                   </div>
@@ -78202,7 +78242,13 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const box = mpPanel.querySelector('#st-mp-pl-tracks'); if (!box) return;
       box.innerHTML = '';
       if (!pl || !pl.tracks.length) { box.innerHTML = '<div style="padding:26px 8px;text-align:center;color:var(--mp-sub);font-size:12px;">这个歌单还是空的，去「搜索」多选加入或导入歌单吧</div>'; return; }
-      pl.tracks.forEach((tr, i) => {
+      const plKw = (mpPanel.querySelector('#st-mp-pl-search-inp')?.value || '').trim().toLowerCase();
+      const filtered = pl.tracks.map((tr, i) => ({ tr, i })).filter(({ tr }) => {
+        if (!plKw) return true;
+        return ((tr.name || '') + ' ' + (tr.artist || '') + ' ' + (tr.album || '')).toLowerCase().includes(plKw);
+      });
+      if (!filtered.length) { box.innerHTML = '<div style="padding:24px 8px;text-align:center;color:var(--mp-sub);font-size:12px;">当前歌单中没有匹配的歌曲</div>'; return; }
+      filtered.forEach(({ tr, i }) => {
         const checked = mpPlSelected.has(tr.id);
         const row = doc.createElement('div');
         row.className = 'st-mp-song' + (mpCurrent && mpCurrent.id === tr.id ? ' playing' : '');
@@ -78441,6 +78487,22 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (mpPlAllMode) renderAllPlaylistsMenu();
     });
     mpPanel.querySelector('#st-mp-pl-all-search')?.addEventListener('input', renderAllPlaylistsMenu);
+    mpPanel.querySelector('#st-mp-pl-search-toggle')?.addEventListener('click', () => {
+      const sBox = mpPanel.querySelector('#st-mp-pl-search-box');
+      const sInp = mpPanel.querySelector('#st-mp-pl-search-inp');
+      const sBtn = mpPanel.querySelector('#st-mp-pl-search-toggle');
+      if (!sBox) return;
+      const opening = sBox.style.display === 'none';
+      sBox.style.display = opening ? 'flex' : 'none';
+      if (sBtn) sBtn.classList.toggle('active', opening);
+      if (opening) { sInp?.focus(); }
+      else if (sInp && sInp.value) { sInp.value = ''; renderPlaylistTracks(); }
+    });
+    mpPanel.querySelector('#st-mp-pl-search-inp')?.addEventListener('input', renderPlaylistTracks);
+    mpPanel.querySelector('#st-mp-pl-search-clear')?.addEventListener('click', () => {
+      const sInp = mpPanel.querySelector('#st-mp-pl-search-inp');
+      if (sInp) { sInp.value = ''; sInp.focus(); renderPlaylistTracks(); }
+    });
     mpPanel.querySelector('#st-mp-pl-view-toggle')?.addEventListener('click', () => {
       config.musicPlAllView = config.musicPlAllView === 'grid' ? 'list' : 'grid';
       saveConfig(); renderAllPlaylistsMenu();
@@ -78751,14 +78813,35 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         let uid = mCfg.neteaseUser?.uid;
         if (!uid) { const acc = await callNeteaseApi('/user/account', {}, true); uid = acc?.profile?.userId; if (acc?.profile) mCfg.neteaseUser = { uid, nickname: acc.profile.nickname }; }
         if (!uid) throw new Error('no uid');
-        const plData = await callNeteaseApi('/user/playlist', { uid, limit: 12 }, true);
+        const plData = await callNeteaseApi('/user/playlist', { uid, limit: 50 }, true);
         let synced = 0;
-        for (const p of (plData?.playlist || []).slice(0, 8)) {
+        for (const p of (plData?.playlist || []).slice(0, 30)) {
           try {
-            const trD = await callNeteaseApi('/playlist/track/all', { id: p.id, limit: 150 }, true);
-            const tracks = (trD?.songs || []).map(s => ({ id: 'ne_' + s.id, rawId: String(s.id), source: 'netease', name: s.name || '未知歌曲', artist: (s.ar || []).map(a => a.name).join(' / ') || '未知歌手', album: s.al?.name || '', cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '' }));
+            const targetTotal = Math.min(Number(p.trackCount) || 250, 1200);
+            const seenIds = new Set();
+            const tracks = [];
+            for (let off = 0; off < targetTotal; off += 250) {
+              const trD = await callNeteaseApi('/playlist/track/all', { id: p.id, limit: 250, offset: off }, true);
+              const batch = trD?.songs || [];
+              if (!batch.length) break;
+              batch.forEach(s => {
+                const sid = String(s.id);
+                if (seenIds.has(sid)) return;
+                seenIds.add(sid);
+                tracks.push({
+                  id: 'ne_' + sid, rawId: sid, source: 'netease',
+                  name: s.name || '未知歌曲',
+                  artist: (s.ar || []).map(a => a.name).join(' / ') || '未知歌手',
+                  album: s.al?.name || '',
+                  cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
+                });
+              });
+              if (batch.length < 250) break;
+            }
             const pid = 'pl_netease_' + p.id, ex = config.musicPlaylists.find(x => x.id === pid);
-            if (ex) { ex.name = p.name; ex.tracks = tracks; } else config.musicPlaylists.push({ id: pid, name: p.name, source: 'netease', customCover: '', tracks });
+            const plCov = p.coverImgUrl ? `${p.coverImgUrl}?param=400y400` : '';
+            if (ex) { ex.name = p.name; ex.tracks = tracks; if (!ex.customCover && plCov) ex.customCover = plCov; }
+            else config.musicPlaylists.push({ id: pid, name: p.name, source: 'netease', customCover: plCov, tracks });
             synced++;
           } catch (_) {}
         }
