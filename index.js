@@ -62835,10 +62835,10 @@
     const initCenter = () => {
       const saved = persistKey && config.toolboxBoxRects && config.toolboxBoxRects[persistKey];
       const r = boxEl.getBoundingClientRect();
-      const w = (saved && Number.isFinite(saved.width)) ? clamp(saved.width, minW, maxW()) : (r.width || Number(opts.defW) || 300);
-      const h = (saved && Number.isFinite(saved.height)) ? clamp(saved.height, minH, maxH()) : (r.height || 260);
-      if (saved && Number.isFinite(saved.width)) boxEl.style.width = `${Math.round(w)}px`;
-      if (saved && Number.isFinite(saved.height)) boxEl.style.height = `${Math.round(h)}px`;
+      const w = (saved && Number.isFinite(saved.width)) ? clamp(saved.width, minW, maxW()) : clamp(r.width || Number(opts.defW) || 300, minW, maxW());
+      const h = (saved && Number.isFinite(saved.height)) ? clamp(saved.height, minH, maxH()) : clamp(r.height || Number(opts.defH) || 260, minH, maxH());
+      if ((saved && Number.isFinite(saved.width)) || Number(opts.defW)) boxEl.style.width = `${Math.round(w)}px`;
+      if ((saved && Number.isFinite(saved.height)) || Number(opts.defH)) boxEl.style.height = `${Math.round(h)}px`;
       const l = (saved && Number.isFinite(saved.left))
         ? clamp(saved.left, 8, Math.max(8, win.innerWidth - w - 8))
         : Math.max(8, Math.round((win.innerWidth - w) / 2));
@@ -74705,7 +74705,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           display: none;
           flex-direction: column;
           border-radius: 20px;
-          overflow: hidden;
+          overflow: hidden !important;
+          --mp-bar-h: 7px;
           pointer-events: auto;
           font-size: 13px;
           box-sizing: border-box;
@@ -74825,12 +74826,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
         /* 清晰高质感 Apple Music 无圆球细长药丸进度条 / 音量条 */
         .st-mp-bar-track {
-          position: relative; display: block; height: 7px; min-height: 7px; width: 100%;
+          position: relative; display: block; height: var(--mp-bar-h, 7px); min-height: var(--mp-bar-h, 7px); width: 100%;
           border-radius: 999px; background: var(--mp-track-bg); cursor: pointer; touch-action: none;
           transition: height 0.15s ease; overflow: hidden; flex: 1; min-width: 54px;
         }
         .st-mp-bar-track:hover,
-        .st-mp-bar-track.dragging { height: 10px; }
+        .st-mp-bar-track.dragging { height: calc(var(--mp-bar-h, 7px) + 3px); }
+        #st-tb-music-panel.hide-seek .st-mp-prog-block { display: none !important; }
+        #st-tb-music-panel.hide-vol .st-mp-mob-vol,
+        #st-tb-music-panel.hide-vol #st-mp-vol-top-bar,
+        #st-tb-music-panel.hide-vol #st-mp-vol-top-ico { display: none !important; }
         .st-mp-bar-fill {
           position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
           border-radius: 999px; background: var(--mp-track-fill); pointer-events: none; transition: width 0.08s linear;
@@ -74884,6 +74889,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           box-shadow: 0 14px 32px rgba(0,0,0,0.22);
           background: linear-gradient(135deg, var(--mp-accent) 0%, #8a6eff 100%);
           transition: transform 0.35s cubic-bezier(.22,1,.36,1), box-shadow 0.35s ease;
+          transform: translateZ(0); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+          outline: 1px solid transparent;
         }
         .st-mp-art-card.paused { transform: scale(0.94); box-shadow: 0 8px 20px rgba(0,0,0,0.14); }
         #st-tb-music-panel.cover-full .st-mp-art-box { padding: 0; }
@@ -75352,6 +75359,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const mTheme = config.musicTheme;
     if (!mTheme.mode) mTheme.mode = 'light';
     if (!mTheme.miniStyle) mTheme.miniStyle = 'pill';
+    if (typeof mTheme.showSeekBar !== 'boolean') mTheme.showSeekBar = true;
+    if (typeof mTheme.showVolBar !== 'boolean') mTheme.showVolBar = true;
+    if (!Number.isFinite(mTheme.barHeight)) mTheme.barHeight = 7;
     if (typeof mTheme.bgGrad !== 'boolean') mTheme.bgGrad = false;
     if (!mTheme.bgColor2) mTheme.bgColor2 = '#e4e9ff';
     if (!Number.isFinite(mTheme.bgAngle)) mTheme.bgAngle = 135;
@@ -75725,7 +75735,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           <div class="st-mp-pill st-mp-top-vol-pill">
             <button class="st-mp-icon-btn" id="st-mp-fl-top-btn" type="button" title="开关悬浮歌词">${ICO.floatLrc}</button>
             <div class="st-mp-bar-track" id="st-mp-vol-top-bar" style="width:82px;flex:none;"><div class="st-mp-bar-fill" id="st-mp-vol-top-fill" style="width:80%;"></div></div>
-            <span style="display:inline-flex;opacity:0.8;">${ICO.volHigh}</span>
+            <span id="st-mp-vol-top-ico" style="display:inline-flex;opacity:0.8;">${ICO.volHigh}</span>
           </div>
         </div>
 
@@ -76076,6 +76086,21 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                         <button class="st-mp-seg-opt" data-mst="disc" type="button">悬浮唱片</button>
                         <button class="st-mp-seg-opt" data-mst="card" type="button">迷你卡片</button>
                         <button class="st-mp-seg-opt" data-mst="lyric" type="button">歌词条</button>
+                      </div>
+                    </div>
+                    <div class="st-mp-cell">
+                      <span class="st-mp-cell-lbl">显示播放进度条</span>
+                      <button class="st-mp-switch on" id="st-mp-show-seek-sw" type="button"></button>
+                    </div>
+                    <div class="st-mp-cell">
+                      <span class="st-mp-cell-lbl">显示音量条</span>
+                      <button class="st-mp-switch on" id="st-mp-show-vol-sw" type="button"></button>
+                    </div>
+                    <div class="st-mp-cell-col">
+                      <div class="st-mp-row">
+                        <span style="font-size:11.5px;color:var(--mp-sub);width:68px;">进度/音量高</span>
+                        <div class="st-mp-bar-track" id="st-mp-barh-bar"><div class="st-mp-bar-fill" id="st-mp-barh-fill"></div></div>
+                        <span id="st-mp-barh-v" style="font-size:11px;width:36px;text-align:right;">7px</span>
                       </div>
                     </div>
                   </div>
@@ -76521,6 +76546,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const apPct = Math.round((mTheme.bgAlpha ?? 0.96) * 100);
       const af = mpPanel.querySelector('#st-mp-th-alpha-fill'); if (af) af.style.width = ((apPct - 35) / 65 * 100).toFixed(1) + '%';
       const av = mpPanel.querySelector('#st-mp-th-alpha-v'); if (av) av.textContent = apPct + '%';
+      const bh = clamp(Number(mTheme.barHeight ?? 7), 3, 16);
+      mpPanel.style.setProperty('--mp-bar-h', bh + 'px');
+      mpPanel.classList.toggle('hide-seek', mTheme.showSeekBar === false);
+      mpPanel.classList.toggle('hide-vol', mTheme.showVolBar === false);
+      mpPanel.querySelector('#st-mp-show-seek-sw')?.classList.toggle('on', mTheme.showSeekBar !== false);
+      mpPanel.querySelector('#st-mp-show-vol-sw')?.classList.toggle('on', mTheme.showVolBar !== false);
+      const bhf = mpPanel.querySelector('#st-mp-barh-fill'); if (bhf) bhf.style.width = ((bh - 3) / 13 * 100).toFixed(1) + '%';
+      const bhv = mpPanel.querySelector('#st-mp-barh-v'); if (bhv) bhv.textContent = bh + 'px';
       renderThemePresets();
     };
 
@@ -76765,6 +76798,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (res.cover) { tr.cover = res.cover; updateCoverArt(res.cover); }
       if (res.lrc) { mpLyrics = parseLrc(res.lrc, res.trans || ''); renderLyricDOM(); }
       if (!res.url) { showImmNotice(`「${tName}」暂未解析到完整版，可登录账号或换音源重试`); setPlayVisualState(false); return; }
+      if (isIosUa && (res.url.startsWith('blob:') || /^https?:\/\//i.test(res.url))) {
+        mpCurFallbackUrl = res.url;
+        mpAudio.crossOrigin = 'anonymous';
+        ensureMpGain();
+        if (mpGainNode) mpGainNode.gain.value = clamp(Number(config.musicVolume ?? 0.8), 0, 1);
+      } else {
+        mpCurFallbackUrl = '';
+      }
       mpAudio.src = res.url; updateMediaSession();
       try { await mpAudio.play(); setPlayVisualState(true); } catch (_) { setPlayVisualState(false); }
       updateActiveLyric(true);
@@ -77094,8 +77135,51 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       else if (mpAudio.duration) { const tc = mpPanel.querySelector('#st-mp-time-cur'); if (tc) tc.textContent = fmtSec(mpAudio.duration * ratio); }
     }, () => { mpScrubbing = true; }, () => { mpScrubbing = false; });
 
+    // 独立音乐播放器音量增益引擎（支持 iOS Safari 真实调节音量；若音频源不支持 CORS 自动降级直连播）
+    let mpGainCtx = null, mpGainNode = null, mpGainBound = false;
+    const ensureMpGain = () => {
+      try {
+        if (mpGainBound) {
+          if (mpGainCtx && mpGainCtx.state === 'suspended') mpGainCtx.resume().catch(() => {});
+          return true;
+        }
+        const AC = win.AudioContext || win.webkitAudioContext;
+        if (!AC) return false;
+        mpGainCtx = new AC();
+        const srcNode = mpGainCtx.createMediaElementSource(mpAudio);
+        mpGainNode = mpGainCtx.createGain();
+        mpGainNode.gain.value = clamp(Number(config.musicVolume ?? 0.8), 0, 1);
+        srcNode.connect(mpGainNode);
+        mpGainNode.connect(mpGainCtx.destination);
+        mpGainBound = true;
+        return true;
+      } catch (_) { return false; }
+    };
+    const isIosUa = /iP(hone|ad|od)/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let mpCurFallbackUrl = '';
+    mpAudio.addEventListener('error', () => {
+      // 若带 crossOrigin 加载失败，立刻去掉 crossOrigin 无缝重试，绝不影响正常播歌
+      if (mpAudio.crossOrigin && mpCurFallbackUrl) {
+        const retryUrl = mpCurFallbackUrl;
+        mpCurFallbackUrl = '';
+        mpAudio.removeAttribute('crossorigin');
+        mpAudio.crossOrigin = null;
+        mpAudio.src = retryUrl;
+        if (!mpUserPaused) mpAudio.play().catch(() => {});
+      }
+    });
+
     const setVolRatio = (r) => {
-      const v = clamp(Number(r), 0, 1); mpAudio.volume = v; config.musicVolume = v; saveConfig();
+      const v = clamp(Number(r), 0, 1);
+      mpAudio.volume = v;
+      mpAudio.muted = v <= 0.005;
+      if (mpGainNode && mpGainCtx) {
+        try {
+          if (mpGainCtx.state === 'suspended') mpGainCtx.resume().catch(() => {});
+          mpGainNode.gain.setTargetAtTime(v, mpGainCtx.currentTime, 0.02);
+        } catch (_) { mpGainNode.gain.value = v; }
+      }
+      config.musicVolume = v; saveConfig();
       const pct = (v * 100).toFixed(1) + '%';
       const f1 = mpPanel.querySelector('#st-mp-vol-top-fill'); if (f1) f1.style.width = pct;
       const f2 = mpPanel.querySelector('#st-mp-vol-mob-fill'); if (f2) f2.style.width = pct;
@@ -77367,6 +77451,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpPanel.querySelector('#st-mp-th-acc').addEventListener('input', (e) => { mTheme.accentColor = e.target.value; saveConfig(); syncPlayerThemeUI(); });
     bindPillBar(mpPanel.querySelector('#st-mp-th-ang-bar'), mpPanel.querySelector('#st-mp-th-ang-fill'), (r) => { mTheme.bgAngle = Math.round(r * 360); saveConfig(); syncPlayerThemeUI(); });
     bindPillBar(mpPanel.querySelector('#st-mp-th-alpha-bar'), mpPanel.querySelector('#st-mp-th-alpha-fill'), (r) => { mTheme.bgAlpha = (35 + Math.round(r * 65)) / 100; saveConfig(); syncPlayerThemeUI(); });
+    mpPanel.querySelector('#st-mp-show-seek-sw').addEventListener('click', () => { mTheme.showSeekBar = mTheme.showSeekBar === false; saveConfig(); syncPlayerThemeUI(); });
+    mpPanel.querySelector('#st-mp-show-vol-sw').addEventListener('click', () => { mTheme.showVolBar = mTheme.showVolBar === false; saveConfig(); syncPlayerThemeUI(); });
+    bindPillBar(mpPanel.querySelector('#st-mp-barh-bar'), mpPanel.querySelector('#st-mp-barh-fill'), (r) => { mTheme.barHeight = 3 + Math.round(r * 13); saveConfig(); syncPlayerThemeUI(); });
 
     mpPanel.querySelector('#st-mp-fl-on-sw').addEventListener('click', () => toggleFloatLyrics());
     mpPanel.querySelector('#st-mp-fl-lock-sw').addEventListener('click', () => {
