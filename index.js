@@ -76566,6 +76566,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const limit = 50, offset = (page - 1) * limit, results = [];
       if (srcType === 'spotify') {
         const spLim = 10, spOff = (page - 1) * spLim;
+        // 第 1 层：专属 Worker（Spotify 官方搜索 -> Deezer 全球曲库 -> iTunes 全球曲库）
         try {
           const d = await mpCallSpotifyApi('/spotify/search', { q, limit: spLim, offset: spOff });
           if (d?.code === 200 && Array.isArray(d.tracks) && d.tracks.length) {
@@ -76582,13 +76583,31 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             return { tracks: results, hasMore: Boolean(d.hasMore) };
           }
         } catch (_) {}
-        // 免 CORS 阻塞的 JSONP 全球曲库兜底（任何浏览器/手机端均可直连，秒出高清封面与歌曲）
+
+        // 第 2 层：GDStudio 直连 Spotify / YTMusic 国际源（无需代理、零跨域）
+        for (const gSrc of ['spotify', 'ytmusic']) {
+          try {
+            const arr = await mpFetchJson(`${GDSTUDIO_API}?types=search&source=${gSrc}&name=${encodeURIComponent(q)}&count=30&pages=${page}`, {}, 7000);
+            if (Array.isArray(arr) && arr.length) {
+              arr.forEach(s => results.push({
+                id: 'sp_' + (s.id || `${s.name}_${s.artist}`), rawId: String(s.id || ''), picId: String(s.pic_id || ''), lyricId: String(s.lyric_id || s.id || ''),
+                source: 'spotify', name: s.name || '未知歌曲',
+                artist: Array.isArray(s.artist) ? s.artist.join(' / ') : String(s.artist || '未知歌手'),
+                album: s.album || '', cover: mpPicCache.get(`${gSrc}:${s.pic_id || ''}`) || '',
+              }));
+              mpLastSpAlbums = [];
+              return { tracks: results, hasMore: arr.length >= 25 };
+            }
+          } catch (_) {}
+        }
+
+        // 第 3 层：iTunes 全球曲库 JSONP（免 CORS 阻塞）
         try {
           const itLim = 25, itOff = (page - 1) * itLim;
           const idata = await new Promise((resolve, reject) => {
             const cbName = '__stItJsonp_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
             const sc = doc.createElement('script');
-            const tm = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 9000);
+            const tm = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 6000);
             const cleanup = () => { clearTimeout(tm); try { delete win[cbName]; } catch (_) { win[cbName] = undefined; } try { sc.remove(); } catch (_) {} };
             win[cbName] = (res) => { cleanup(); resolve(res); };
             sc.onerror = () => { cleanup(); reject(new Error('jsonp err')); };
@@ -76619,6 +76638,36 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             return { tracks: results, hasMore: items.length >= itLim };
           }
         } catch (_) {}
+
+        // 第 4 层：终极保底（专属 Worker 网易云/QQ + GDStudio，绝不搜空）
+        try {
+          const d = await callNeteaseApi('/cloudsearch', { keywords: q, limit: 30, offset: (page - 1) * 30, type: 1 }, Boolean(mCfg.neteaseCookie));
+          const list = d?.result?.songs || [];
+          if (list.length) {
+            list.forEach(s => results.push({
+              id: 'sp_ne_' + s.id, rawId: String(s.id), source: 'netease',
+              name: s.name || '未知歌曲', artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
+              album: s.al?.name || s.album?.name || '', albumId: s.al?.id ? String(s.al.id) : '',
+              cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
+            }));
+            mpLastSpAlbums = [];
+            return { tracks: results, hasMore: list.length >= 30 };
+          }
+        } catch (_) {}
+        try {
+          const arr = await mpFetchJson(`${GDSTUDIO_API}?types=search&source=kuwo&name=${encodeURIComponent(q)}&count=30&pages=${page}`, {}, 7000);
+          if (Array.isArray(arr) && arr.length) {
+            arr.forEach(s => results.push({
+              id: 'sp_kw_' + s.id, rawId: String(s.id), picId: String(s.pic_id || ''), lyricId: String(s.lyric_id || s.id),
+              source: 'kuwo', name: s.name || '未知歌曲',
+              artist: Array.isArray(s.artist) ? s.artist.join(' / ') : String(s.artist || '未知歌手'),
+              album: s.album || '', cover: mpPicCache.get(`kuwo:${s.pic_id || ''}`) || '',
+            }));
+            mpLastSpAlbums = [];
+            return { tracks: results, hasMore: arr.length >= 25 };
+          }
+        } catch (_) {}
+
         mpLastSpAlbums = [];
         return { tracks: [], hasMore: false, errMsg: '未搜到相关歌曲，请换个关键词试试' };
       }
