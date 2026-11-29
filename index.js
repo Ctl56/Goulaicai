@@ -2806,27 +2806,29 @@
       autoUnblock: true,
     },
     musicTheme: {
-      mode: 'cover',
+      mode: 'light',
       coverStyle: 'card',
       font: 'system',
-      bgColor: '#1c1b22',
-      bgAlpha: 0.92,
-      textColor: '#ffffff',
-      subColor: '#c7c5d4',
+      bgColor: '#f7f7fa',
+      bgAlpha: 0.96,
+      textColor: '#1d1d1f',
+      subColor: '#6e6e73',
       accentColor: '#fa2d48',
     },
     musicFloatLrc: {
       enabled: false,
       locked: false,
-      style: 'pill',
+      style: 'clean',
+      showBg: false,
+      radius: 16,
       themeMode: 'custom',
       font: 'system',
-      fontSize: 16,
-      width: 340,
+      fontSize: 17,
+      width: 360,
       color: '#ffffff',
-      subColor: '#d9d9e8',
-      bgColor: '#1b1d2b',
-      bgAlpha: 0.68,
+      subColor: '#e5e5ea',
+      bgColor: '#1c1c1e',
+      bgAlpha: 0.58,
       twoLines: true,
       left: null,
       top: 76,
@@ -74688,131 +74690,155 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   }
 
 
-  // ==================== v242 Apple Music 风格全功能音乐播放器 + 悬浮歌词引擎 ====================
+  // ==================== v243 Apple Music 精修全功能音乐播放器 + 悬浮歌词引擎 ====================
   (() => {
-    const MUSIC_STYLE_ID = 'st-tb-music-style-v242';
-    const oldSt = doc.getElementById('st-tb-music-style-v241');
-    if (oldSt) oldSt.remove();
+    const MUSIC_STYLE_ID = 'st-tb-music-style-v243';
+    ['st-tb-music-style-v241', 'st-tb-music-style-v242'].forEach(id => { const el = doc.getElementById(id); if (el) el.remove(); });
     if (!doc.getElementById(MUSIC_STYLE_ID)) {
       const mst = doc.createElement('style');
       mst.id = MUSIC_STYLE_ID;
       mst.textContent = `
+        /* 严格层级：永远在小狗(9997)、提示气泡(9995)和确认弹窗(9990+)之下 */
         #st-tb-music-panel {
           position: fixed;
-          z-index: 2147482460;
+          z-index: 9980;
           display: none;
           flex-direction: column;
-          border-radius: 22px;
-          box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+          border-radius: 20px;
           overflow: hidden;
           pointer-events: auto;
           font-size: 13px;
           box-sizing: border-box;
-          --mp-fg: #ffffff;
-          --mp-sub: rgba(255, 255, 255, 0.68);
+          --mp-bg: #f8f8fb;
+          --mp-fg: #1d1d1f;
+          --mp-sub: #6e6e73;
           --mp-accent: #fa2d48;
-          --mp-glass: rgba(255, 255, 255, 0.12);
-          --mp-glass-hover: rgba(255, 255, 255, 0.22);
-          --mp-card-bg: rgba(255, 255, 255, 0.09);
-          --mp-border: rgba(255, 255, 255, 0.14);
+          --mp-glass: rgba(120, 120, 128, 0.12);
+          --mp-glass-hover: rgba(120, 120, 128, 0.22);
+          --mp-card-bg: rgba(255, 255, 255, 0.82);
+          --mp-border: rgba(60, 60, 67, 0.12);
+          --mp-inp-bg: rgba(120, 120, 128, 0.11);
+          --mp-track-bg: rgba(120, 120, 128, 0.22);
+          --mp-track-fill: #1d1d1f;
           color: var(--mp-fg);
-          background: #1c1b22;
+          background: var(--mp-bg);
+          box-shadow: 0 22px 60px rgba(0, 0, 0, 0.22), inset 0 0 0 1px var(--mp-border);
         }
         #st-tb-music-panel.open { display: flex; }
 
-        /* Apple Music 封面弥散动态流光背景 */
-        .st-mp-backdrop {
-          position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
-          background: radial-gradient(circle at 20% 20%, #4b396b 0%, #262133 48%, #15141c 100%);
+        /* 彻底消灭酒馆全局给 input/button 加的白边和错位 */
+        #st-tb-music-panel *,
+        #st-tb-float-lrc *,
+        #st-tb-fl-unlock-pill * {
+          box-sizing: border-box;
         }
-        .st-mp-backdrop-img {
-          position: absolute; inset: -32%; width: 164%; height: 164%; object-fit: cover;
-          filter: blur(56px) saturate(1.9) brightness(0.62);
-          opacity: 0; transition: opacity 0.65s ease; transform: scale(1.08);
+        #st-tb-music-panel input,
+        #st-tb-music-panel button {
+          outline: none !important;
+          box-shadow: none !important;
+          -webkit-appearance: none !important;
+          appearance: none !important;
+          margin: 0 !important;
         }
-        .st-mp-backdrop-img.ready { opacity: 0.95; }
-        .st-mp-backdrop-vignette {
-          position: absolute; inset: 0;
-          background: linear-gradient(160deg, rgba(16,14,24,0.22) 0%, rgba(12,12,20,0.48) 60%, rgba(10,10,16,0.72) 100%);
+        #st-tb-music-panel input[type="text"]:focus,
+        #st-tb-music-panel input[type="password"]:focus {
+          border-color: var(--mp-accent) !important;
         }
 
-        /* 跟随酒馆或自定义主题时隐藏封面流光 */
-        #st-tb-music-panel.theme-st .st-mp-backdrop,
-        #st-tb-music-panel.theme-custom .st-mp-backdrop { display: none; }
+        /* Apple Music 封面弥散流光背景（仅 cover 模式显示） */
+        .st-mp-backdrop {
+          position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; display: none;
+          background: linear-gradient(145deg, #5d4b7a 0%, #3a3252 52%, #242136 100%);
+        }
+        #st-tb-music-panel.theme-cover .st-mp-backdrop { display: block; }
+        .st-mp-backdrop-img {
+          position: absolute; inset: -30%; width: 160%; height: 160%; object-fit: cover;
+          filter: blur(58px) saturate(1.85) brightness(0.72);
+          opacity: 0; transition: opacity 0.6s ease; transform: scale(1.06);
+        }
+        .st-mp-backdrop-img.ready { opacity: 0.96; }
+        .st-mp-backdrop-vignette {
+          position: absolute; inset: 0;
+          background: linear-gradient(160deg, rgba(20,18,32,0.16) 0%, rgba(16,15,26,0.42) 60%, rgba(14,14,22,0.62) 100%);
+        }
 
         .st-mp-shell {
           position: relative; z-index: 1; flex: 1; min-height: 0;
           display: flex; flex-direction: column; overflow: hidden;
         }
 
-        /* 顶栏：Apple Music 悬浮药丸小图标 */
+        /* 顶栏：Apple Music 悬浮药丸图标组 */
         .st-mp-topbar {
-          display: flex; align-items: center; justify-content: space-between; gap: 8px;
-          padding: 12px 14px 6px; cursor: grab; user-select: none; touch-action: none; flex-shrink: 0;
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          padding: 11px 14px 6px; cursor: grab; user-select: none; touch-action: none; flex-shrink: 0;
         }
         .st-mp-pill {
-          display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px;
+          display: inline-flex; align-items: center; gap: 4px; padding: 3px 5px;
           border-radius: 999px; background: var(--mp-glass);
-          backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+          backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
           border: 1px solid var(--mp-border);
         }
         .st-mp-grabber {
-          width: 38px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.34);
+          width: 38px; height: 4px; border-radius: 999px; background: var(--mp-track-bg);
           margin: 0 auto; display: none;
         }
         #st-tb-music-panel.layout-mobile .st-mp-grabber { display: block; }
         #st-tb-music-panel.layout-mobile .st-mp-top-vol-pill { display: none; }
 
         .st-mp-icon-btn {
-          width: 30px; height: 30px; border-radius: 50%; border: none; padding: 0;
+          width: 28px; height: 28px; border-radius: 50%; border: none; padding: 0;
           background: transparent; color: var(--mp-fg); cursor: pointer;
           display: inline-flex; align-items: center; justify-content: center;
           transition: background 0.16s ease, transform 0.14s ease, color 0.16s ease;
           flex-shrink: 0;
         }
         .st-mp-icon-btn:hover { background: var(--mp-glass-hover); }
-        .st-mp-icon-btn:active { transform: scale(0.92); }
-        .st-mp-icon-btn.active { background: rgba(255,255,255,0.92); color: #16161d; }
+        .st-mp-icon-btn:active { transform: scale(0.9); }
+        .st-mp-icon-btn.active { background: var(--mp-accent); color: #ffffff !important; }
         .st-mp-icon-btn.soft { background: var(--mp-glass); }
-        .st-mp-icon-btn.soft.active { background: rgba(255,255,255,0.92); color: #16161d; }
-        .st-mp-icon-btn svg { width: 16px; height: 16px; fill: currentColor; display: block; }
+        .st-mp-icon-btn.soft.active { background: var(--mp-accent); color: #ffffff !important; }
+        .st-mp-icon-btn svg { width: 15px; height: 15px; fill: currentColor; display: block; }
 
         .st-mp-top-vol-pill { padding: 4px 10px; gap: 8px; }
-        .st-mp-range {
-          -webkit-appearance: none; appearance: none; height: 5px; border-radius: 999px;
-          background: rgba(255,255,255,0.24); outline: none; cursor: pointer; margin: 0;
-        }
-        .st-mp-range::-webkit-slider-thumb {
-          -webkit-appearance: none; appearance: none; width: 12px; height: 12px;
-          border-radius: 50%; background: var(--mp-fg); box-shadow: 0 1px 4px rgba(0,0,0,0.35);
-        }
-        .st-mp-range::-moz-range-thumb {
-          width: 12px; height: 12px; border: none; border-radius: 50%; background: var(--mp-fg);
-        }
 
-        /* 主内容区 */
+        /* Apple Music 风格无圆球细长药丸进度条 / 音量条 / 滑条 */
+        .st-mp-bar-track {
+          position: relative; height: 6px; border-radius: 999px;
+          background: var(--mp-track-bg); cursor: pointer; touch-action: none;
+          transition: height 0.15s ease; overflow: hidden; flex: 1; min-width: 60px;
+        }
+        .st-mp-bar-track:hover,
+        .st-mp-bar-track.dragging { height: 9px; }
+        .st-mp-bar-fill {
+          position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+          border-radius: 999px; background: var(--mp-track-fill); pointer-events: none;
+          transition: width 0.08s linear;
+        }
+        .st-mp-bar-track.dragging .st-mp-bar-fill { transition: none; }
+
+        /* 主区域 */
         .st-mp-main {
           flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative;
         }
         #st-tb-music-panel.layout-desktop .st-mp-main {
-          flex-direction: row; padding: 6px 22px 16px; gap: 26px; align-items: stretch;
+          flex-direction: row; padding: 6px 20px 14px; gap: 24px; align-items: stretch;
         }
         #st-tb-music-panel.layout-mobile .st-mp-main {
-          flex-direction: column; padding: 4px 18px 12px;
+          flex-direction: column; padding: 4px 16px 12px;
         }
 
-        /* 左侧（电脑分栏） / 主播屏（手机竖版） */
+        /* 左侧（电脑分栏）/ 主播屏（手机） */
         .st-mp-now-col {
           display: flex; flex-direction: column; min-height: 0; overflow: hidden;
         }
         #st-tb-music-panel.layout-desktop .st-mp-now-col {
-          width: 42%; min-width: 245px; max-width: 340px; justify-content: center; flex-shrink: 0; gap: 12px;
+          width: clamp(232px, 38%, 316px); justify-content: center; flex-shrink: 0; gap: 11px;
         }
         #st-tb-music-panel.layout-mobile .st-mp-now-col {
           flex: 1; width: 100%; justify-content: space-between; gap: 10px;
         }
 
-        /* 手机歌词模式紧凑顶栏（完全还原图2） */
+        /* 手机歌词模式紧凑顶栏 */
         .st-mp-mob-lrc-head {
           display: none; align-items: center; gap: 10px; flex-shrink: 0; padding: 2px 0;
         }
@@ -74821,29 +74847,28 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         #st-tb-music-panel.layout-mobile.mob-view-lyrics .st-mp-meta-row { display: none; }
 
         .st-mp-mini-cov {
-          width: 48px; height: 48px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
-          box-shadow: 0 6px 16px rgba(0,0,0,0.32); background: linear-gradient(135deg, #fa2d48, #6b5bff);
+          width: 46px; height: 46px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
+          box-shadow: 0 6px 16px rgba(0,0,0,0.22); background: linear-gradient(135deg, #fa2d48, #ff7a90);
         }
 
-        /* 专辑封面 / 全幅封面 / 黑胶唱片 */
+        /* 封面 / 全幅 / 黑胶 */
         .st-mp-art-box {
-          position: relative; width: 100%; display: flex; align-items: center; justify-content: center;
-          flex-shrink: 0;
+          position: relative; width: 100%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
         .st-mp-art-card {
-          width: min(252px, 100%); aspect-ratio: 1 / 1; border-radius: 14px; object-fit: cover;
-          box-shadow: 0 18px 42px rgba(0,0,0,0.42);
-          background: linear-gradient(135deg, #fa2d48 0%, #8a4fff 55%, #2b3566 100%);
+          width: min(236px, 100%); aspect-ratio: 1 / 1; border-radius: 14px; object-fit: cover;
+          box-shadow: 0 16px 38px rgba(0,0,0,0.28);
+          background: linear-gradient(135deg, #fa2d48 0%, #ff6a88 48%, #ff9a8b 100%);
           transition: transform 0.35s cubic-bezier(.22,1,.36,1), box-shadow 0.35s ease;
         }
-        .st-mp-art-card.paused { transform: scale(0.93); box-shadow: 0 10px 24px rgba(0,0,0,0.28); }
+        .st-mp-art-card.paused { transform: scale(0.94); box-shadow: 0 10px 24px rgba(0,0,0,0.18); }
         #st-tb-music-panel.cover-full .st-mp-art-card {
-          width: 100%; max-height: 245px; border-radius: 16px;
+          width: 100%; max-height: 230px; border-radius: 16px;
           -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
           mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
         }
         .st-mp-vinyl-wrap {
-          display: none; position: relative; width: 210px; height: 210px;
+          display: none; position: relative; width: 196px; height: 196px;
           align-items: center; justify-content: center;
         }
         #st-tb-music-panel.cover-vinyl .st-mp-art-card { display: none; }
@@ -74851,42 +74876,39 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-vinyl-disc {
           width: 100%; height: 100%; border-radius: 50%;
           background: radial-gradient(circle at center, #2d313d 0%, #14161d 35%, #242733 38%, #11131a 56%, #262936 60%, #0e1016 100%);
-          box-shadow: 0 16px 36px rgba(0,0,0,0.45), inset 0 0 0 3px rgba(255,255,255,0.08);
+          box-shadow: 0 14px 32px rgba(0,0,0,0.34), inset 0 0 0 3px rgba(255,255,255,0.08);
           display: flex; align-items: center; justify-content: center;
-          animation: stMpSpin2 18s linear infinite; animation-play-state: paused;
+          animation: stMpSpin3 18s linear infinite; animation-play-state: paused;
         }
         .st-mp-vinyl-disc.playing { animation-play-state: running; }
-        @keyframes stMpSpin2 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes stMpSpin3 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         .st-mp-vinyl-cover {
           width: 56%; height: 56%; border-radius: 50%; object-fit: cover;
-          border: 2px solid rgba(255,255,255,0.22); background: linear-gradient(135deg, #fa2d48, #6b5bff);
+          border: 2px solid rgba(255,255,255,0.22); background: linear-gradient(135deg, #fa2d48, #ff7a90);
         }
         .st-mp-tonearm {
-          position: absolute; top: 2px; right: 12px; width: 52px; height: 6px;
+          position: absolute; top: 2px; right: 10px; width: 48px; height: 5px;
           background: linear-gradient(90deg, #e2e8f0, #94a3b8); border-radius: 3px;
           transform-origin: right center; transform: rotate(-28deg);
-          transition: transform 0.35s ease; box-shadow: 0 2px 6px rgba(0,0,0,0.3); pointer-events: none;
+          transition: transform 0.35s ease; pointer-events: none;
         }
         .st-mp-tonearm.playing { transform: rotate(-6deg); }
 
-        /* 歌名 + 歌手 + 星标 + 更多 */
         .st-mp-meta-row {
           display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
         }
         .st-mp-meta-txt { min-width: 0; flex: 1; }
         .st-mp-title {
-          font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--mp-fg);
+          font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; color: var(--mp-fg);
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .st-mp-artist {
-          font-size: 13px; color: var(--mp-sub); margin-top: 2px;
+          font-size: 12.5px; color: var(--mp-sub); margin-top: 2px;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .st-mp-meta-acts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .st-mp-meta-acts { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
 
-        /* Apple Music 进度条 + 时间/徽章 */
-        .st-mp-prog-block { display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
-        .st-mp-prog-block input { width: 100%; }
+        .st-mp-prog-block { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
         .st-mp-time-row {
           display: flex; align-items: center; justify-content: space-between; font-size: 10.5px;
           color: var(--mp-sub); font-variant-numeric: tabular-nums;
@@ -74897,40 +74919,34 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
 
-        /* Apple Music 大号矢量播控栏 */
         .st-mp-transport {
-          display: flex; align-items: center; justify-content: space-between; gap: 6px;
-          padding: 2px 4px; flex-shrink: 0;
+          display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-shrink: 0;
         }
         .st-mp-tr-btn {
           border: none; background: transparent; color: var(--mp-fg); cursor: pointer;
           display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
-          transition: transform 0.14s ease, opacity 0.16s ease, background 0.16s ease;
+          transition: transform 0.14s ease, opacity 0.16s ease, background 0.16s ease, color 0.16s ease;
         }
         .st-mp-tr-btn:hover { background: var(--mp-glass); }
         .st-mp-tr-btn:active { transform: scale(0.88); }
-        .st-mp-tr-btn.sm { width: 32px; height: 32px; opacity: 0.72; }
-        .st-mp-tr-btn.sm.active { opacity: 1; background: var(--mp-glass-hover); }
+        .st-mp-tr-btn.sm { width: 32px; height: 32px; opacity: 0.65; }
+        .st-mp-tr-btn.sm.active { opacity: 1; color: var(--mp-accent); background: var(--mp-glass); }
         .st-mp-tr-btn.sm svg { width: 16px; height: 16px; fill: currentColor; }
-        .st-mp-tr-btn.md { width: 42px; height: 42px; }
-        .st-mp-tr-btn.md svg { width: 24px; height: 24px; fill: currentColor; }
-        .st-mp-tr-btn.lg { width: 52px; height: 52px; }
-        .st-mp-tr-btn.lg svg { width: 32px; height: 32px; fill: currentColor; }
+        .st-mp-tr-btn.md { width: 40px; height: 40px; }
+        .st-mp-tr-btn.md svg { width: 22px; height: 22px; fill: currentColor; }
+        .st-mp-tr-btn.lg { width: 50px; height: 50px; }
+        .st-mp-tr-btn.lg svg { width: 30px; height: 30px; fill: currentColor; }
 
-        /* 手机底部音量条与底栏图标 */
         .st-mp-mob-vol {
           display: none; align-items: center; gap: 8px; color: var(--mp-sub); flex-shrink: 0;
         }
         .st-mp-mob-vol svg { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; }
-        .st-mp-mob-vol input { flex: 1; }
         #st-tb-music-panel.layout-mobile .st-mp-mob-vol { display: flex; }
-
         .st-mp-mob-foot {
           display: none; align-items: center; justify-content: space-around; padding-top: 2px; flex-shrink: 0;
         }
         #st-tb-music-panel.layout-mobile .st-mp-mob-foot { display: flex; }
 
-        /* 手机歌词容器 */
         .st-mp-mob-lrc-wrap {
           display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 18px 4px 36px;
           -webkit-overflow-scrolling: touch;
@@ -74939,7 +74955,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         }
         #st-tb-music-panel.layout-mobile.mob-view-lyrics .st-mp-mob-lrc-wrap { display: block; }
 
-        /* 右侧区域（电脑模式：默认大号 Apple Music 滚动歌词；切抽屉显示搜歌/歌单/账号/外观） */
+        /* 右侧区域（电脑分屏：大歌词 / Apple Music 曲库抽屉） */
         .st-mp-right-col {
           flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
           overflow: hidden; position: relative;
@@ -74948,196 +74964,269 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         #st-tb-music-panel.layout-mobile.mob-drawer-open .st-mp-now-col { display: none; }
         #st-tb-music-panel.layout-mobile.mob-drawer-open .st-mp-right-col { display: flex; }
 
-        /* Apple Music 大号左对齐景深歌词 */
         .st-mp-lrc-stage {
-          flex: 1; min-height: 0; overflow-y: auto; padding: 42px 10px 68px;
-          box-sizing: border-box; scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
-          -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 85%, transparent 100%);
-          mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 85%, transparent 100%);
+          flex: 1; min-height: 0; overflow-y: auto; padding: 36px 8px 66px;
+          scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
+          -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 85%, transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 85%, transparent 100%);
         }
         .st-mp-lrc-stage::-webkit-scrollbar,
         .st-mp-mob-lrc-wrap::-webkit-scrollbar,
-        .st-mp-drawer-body::-webkit-scrollbar { width: 4px; }
+        .st-mp-drawer-body::-webkit-scrollbar,
+        .st-mp-pl-chips::-webkit-scrollbar { width: 4px; height: 4px; }
         .st-mp-lrc-stage::-webkit-scrollbar-thumb,
         .st-mp-mob-lrc-wrap::-webkit-scrollbar-thumb,
-        .st-mp-drawer-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 999px; }
+        .st-mp-drawer-body::-webkit-scrollbar-thumb { background: var(--mp-track-bg); border-radius: 999px; }
 
         .st-mp-lrc-row {
           padding: 9px 10px; border-radius: 12px; cursor: pointer; text-align: left;
-          transition: opacity 0.3s ease, filter 0.3s ease, transform 0.3s ease, background 0.2s ease;
-          transform-origin: left center;
-          opacity: 0.42; filter: blur(1.1px);
+          transition: opacity 0.28s ease, filter 0.28s ease, transform 0.28s ease, background 0.18s ease;
+          transform-origin: left center; opacity: 0.36; filter: blur(1px);
           color: var(--mp-fg); font-size: 20px; font-weight: 700; line-height: 1.32;
+          word-break: break-word;
         }
-        #st-tb-music-panel.layout-mobile .st-mp-lrc-row { font-size: 19px; padding: 8px 6px; }
+        #st-tb-music-panel.layout-mobile .st-mp-lrc-row { font-size: 18.5px; padding: 8px 6px; }
         .st-mp-lrc-stage.user-browsing .st-mp-lrc-row,
         .st-mp-mob-lrc-wrap.user-browsing .st-mp-lrc-row,
         .st-mp-lrc-row:hover { filter: blur(0px); opacity: 0.78; }
-        .st-mp-lrc-row:hover { background: rgba(255,255,255,0.08); }
-        .st-mp-lrc-row.active {
-          opacity: 1 !important; filter: blur(0px) !important;
-          transform: scale(1.03);
-        }
-        .st-mp-lrc-tr {
-          font-size: 0.64em; font-weight: 500; opacity: 0.84; margin-top: 4px; line-height: 1.35;
-        }
+        .st-mp-lrc-row:hover { background: var(--mp-glass); }
+        .st-mp-lrc-row.active { opacity: 1 !important; filter: blur(0px) !important; transform: scale(1.02); }
+        .st-mp-lrc-tr { font-size: 0.64em; font-weight: 500; opacity: 0.8; margin-top: 3px; line-height: 1.35; }
 
-        /* 电脑模式右下角胶囊（还原图1右下角） */
+        /* 电脑右下角胶囊 */
         .st-mp-desk-corner {
-          position: absolute; right: 4px; bottom: 2px; z-index: 5;
-          display: flex; align-items: center; gap: 4px;
+          position: absolute; right: 2px; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 4px;
         }
         #st-tb-music-panel.layout-mobile .st-mp-desk-corner { display: none; }
 
-        /* 抽屉面板（搜歌 / 歌单 / 账号 / 外观与浮词） */
+        /* 右侧功能抽屉（Apple Music 风格曲库/搜索/歌单/账号/外观） */
         .st-mp-drawer {
           display: none; flex: 1; min-height: 0; flex-direction: column; overflow: hidden;
-          background: rgba(15, 16, 24, 0.36);
-          backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-          border: 1px solid var(--mp-border); border-radius: 16px;
+          border-radius: 16px; background: var(--mp-card-bg); border: 1px solid var(--mp-border);
+          backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
         }
         .st-mp-drawer.open { display: flex; }
         .st-mp-drawer-nav {
-          display: flex; align-items: center; justify-content: space-between; gap: 4px;
-          padding: 8px 10px; border-bottom: 1px solid var(--mp-border); flex-shrink: 0;
+          display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+          border-bottom: 1px solid var(--mp-border); flex-shrink: 0;
         }
-        .st-mp-seg {
-          display: flex; gap: 4px; flex: 1; min-width: 0;
+
+        /* Apple Music 分段药丸控件（彻底替代所有原生 select 下拉框！） */
+        .st-mp-seg-pill {
+          display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 10px;
+          background: var(--mp-glass); flex: 1; min-width: 0;
         }
-        .st-mp-seg-btn {
-          flex: 1; height: 28px; border: none; border-radius: 8px;
+        .st-mp-seg-opt {
+          flex: 1; height: 26px; border: none; border-radius: 8px; padding: 0 6px;
           background: transparent; color: var(--mp-sub); font-size: 11.5px; font-weight: 600;
           cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+          white-space: nowrap; transition: background 0.16s ease, color 0.16s ease;
         }
-        .st-mp-seg-btn.active { background: var(--mp-glass-hover); color: var(--mp-fg); }
-        .st-mp-seg-btn svg { width: 13px; height: 13px; fill: currentColor; }
+        .st-mp-seg-opt svg { width: 13px; height: 13px; fill: currentColor; flex-shrink: 0; }
+        .st-mp-seg-opt.active { background: var(--mp-bg); color: var(--mp-fg); }
+        #st-tb-music-panel.theme-cover .st-mp-seg-opt.active { background: rgba(255,255,255,0.22); color: #fff; }
 
         .st-mp-drawer-body {
-          flex: 1; min-height: 0; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+          flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
         }
-        .st-mp-pane { display: none; flex-direction: column; gap: 8px; }
+        .st-mp-pane { display: none; flex-direction: column; gap: 10px; }
         .st-mp-pane.active { display: flex; }
 
-        /* 手机抽屉底部迷你悬浮播放条（还原图3） */
-        .st-mp-mini-dock {
-          display: none; align-items: center; gap: 10px; padding: 7px 10px; margin-top: 8px;
-          border-radius: 14px; background: var(--mp-glass); border: 1px solid var(--mp-border);
-          backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); flex-shrink: 0; cursor: pointer;
-        }
-        #st-tb-music-panel.layout-mobile.mob-drawer-open .st-mp-mini-dock { display: flex; }
+        .st-mp-big-h { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--mp-fg); margin: 0; }
 
-        /* 表单与曲目列表 */
-        .st-mp-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-        .st-mp-inp, .st-mp-sel {
-          height: 30px; padding: 0 9px; box-sizing: border-box; border-radius: 9px;
-          border: 1px solid var(--mp-border); background: rgba(0,0,0,0.22);
-          color: var(--mp-fg); font-size: 12px; outline: none;
+        /* Apple Music 搜索胶囊框（严格居中对齐，零白边） */
+        .st-mp-search-bar {
+          display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px;
+          border-radius: 10px; background: var(--mp-inp-bg); border: 1px solid transparent;
         }
-        .st-mp-inp { flex: 1; min-width: 100px; }
+        .st-mp-search-bar:focus-within { border-color: var(--mp-accent); }
+        .st-mp-search-bar svg { width: 15px; height: 15px; fill: var(--mp-sub); flex-shrink: 0; }
+        .st-mp-search-bar input {
+          flex: 1; min-width: 0; height: 32px; line-height: 32px; border: none !important;
+          background: transparent !important; color: var(--mp-fg) !important; font-size: 12.5px;
+        }
+        .st-mp-search-bar input::placeholder { color: var(--mp-sub); }
+
+        /* 统一居中对齐行 */
+        .st-mp-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+        .st-mp-row-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .st-mp-inp {
+          flex: 1; min-width: 0; height: 32px; line-height: 32px; padding: 0 10px;
+          border-radius: 9px; border: 1px solid var(--mp-border) !important;
+          background: var(--mp-inp-bg) !important; color: var(--mp-fg) !important; font-size: 12px;
+        }
         .st-mp-inp::placeholder { color: var(--mp-sub); }
-        .st-mp-sel option { background: #1e202b; color: #fff; }
         .st-mp-btn {
-          height: 30px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--mp-border);
-          background: var(--mp-glass); color: var(--mp-fg); font-size: 11.5px; font-weight: 600;
-          cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-          white-space: nowrap;
+          height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--mp-border);
+          background: var(--mp-glass); color: var(--mp-fg); font-size: 12px; font-weight: 600;
+          cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+          white-space: nowrap; flex-shrink: 0;
         }
         .st-mp-btn:hover { background: var(--mp-glass-hover); }
-        .st-mp-btn.accent { background: var(--mp-accent); border-color: var(--mp-accent); color: #fff; }
-        .st-mp-btn.sm { height: 26px; padding: 0 8px; font-size: 11px; }
+        .st-mp-btn.accent { background: var(--mp-accent); border-color: var(--mp-accent); color: #ffffff !important; }
+        .st-mp-btn.sm { height: 28px; padding: 0 9px; font-size: 11px; border-radius: 8px; }
+        .st-mp-btn svg { width: 14px; height: 14px; fill: currentColor; }
 
-        .st-mp-card {
-          padding: 10px; border-radius: 12px; background: var(--mp-card-bg);
-          border: 1px solid var(--mp-border); display: flex; flex-direction: column; gap: 7px;
+        /* Apple Music 搜索页推荐流派色块卡片 */
+        .st-mp-genre-grid {
+          display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
         }
-        .st-mp-card-h {
-          font-weight: 700; font-size: 12.5px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        .st-mp-genre-card {
+          height: 54px; border-radius: 12px; padding: 10px 12px; color: #fff; font-weight: 700;
+          font-size: 13px; display: flex; align-items: flex-end; cursor: pointer;
+          transition: transform 0.14s ease;
         }
+        .st-mp-genre-card:active { transform: scale(0.97); }
 
-        .st-mp-list { display: flex; flex-direction: column; gap: 4px; }
+        /* Apple Music 歌单头部英雄区 */
+        .st-mp-pl-chips {
+          display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+        }
+        .st-mp-pl-chip {
+          height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--mp-border);
+          background: var(--mp-glass); color: var(--mp-sub); font-size: 11.5px; font-weight: 600;
+          cursor: pointer; white-space: nowrap; flex-shrink: 0;
+          display: inline-flex; align-items: center; gap: 4px;
+        }
+        .st-mp-pl-chip.active { background: var(--mp-accent); border-color: var(--mp-accent); color: #fff !important; }
+
+        .st-mp-pl-hero {
+          display: flex; align-items: center; gap: 12px; padding: 10px;
+          border-radius: 14px; background: var(--mp-glass); border: 1px solid var(--mp-border);
+        }
+        .st-mp-pl-hero-cov {
+          width: 72px; height: 72px; border-radius: 12px; object-fit: cover; flex-shrink: 0;
+          background: linear-gradient(135deg, #fa2d48, #ff7a90); box-shadow: 0 6px 18px rgba(0,0,0,0.16);
+        }
+        .st-mp-pl-hero-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+        .st-mp-pl-hero-name { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .st-mp-pl-hero-sub { font-size: 11.5px; color: var(--mp-sub); }
+        .st-mp-pl-hero-acts { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+
+        /* Apple Music 极简分隔线歌曲列表 */
+        .st-mp-list { display: flex; flex-direction: column; }
         .st-mp-song {
-          display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 10px;
-          background: rgba(255,255,255,0.04); border: 1px solid transparent; cursor: pointer;
-          transition: background 0.15s ease;
+          display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-radius: 10px;
+          border-bottom: 1px solid var(--mp-border); cursor: pointer; transition: background 0.14s ease;
         }
-        .st-mp-song:hover { background: rgba(255,255,255,0.1); }
-        .st-mp-song.playing { background: rgba(250,45,72,0.18); border-color: rgba(250,45,72,0.45); }
+        .st-mp-song:last-child { border-bottom: none; }
+        .st-mp-song:hover { background: var(--mp-glass); }
+        .st-mp-song.playing { background: rgba(250,45,72,0.12); }
+        .st-mp-song.playing .st-mp-song-t { color: var(--mp-accent); }
         .st-mp-song-chk {
-          width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--mp-sub);
+          width: 19px; height: 19px; border-radius: 50%; border: 1.5px solid var(--mp-sub);
           display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
           font-size: 11px; font-weight: 700; color: #fff;
         }
         .st-mp-song-chk.checked { background: var(--mp-accent); border-color: var(--mp-accent); }
         .st-mp-song-cov {
-          width: 38px; height: 38px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
-          background: linear-gradient(135deg, #fa2d48, #6b5bff);
+          width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex-shrink: 0;
+          background: linear-gradient(135deg, #fa2d48, #ff7a90);
         }
         .st-mp-song-info { flex: 1; min-width: 0; }
-        .st-mp-song-t { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .st-mp-song-a { font-size: 11px; color: var(--mp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+        .st-mp-song-t { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .st-mp-song-a { font-size: 11px; color: var(--mp-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 
         .st-mp-batch-bar {
-          display: none; align-items: center; justify-content: space-between; gap: 6px;
-          padding: 7px 9px; border-radius: 10px; background: rgba(250,45,72,0.16);
-          border: 1px solid rgba(250,45,72,0.36); flex-wrap: wrap;
+          display: none; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 12px;
+          background: rgba(250,45,72,0.1); border: 1px solid rgba(250,45,72,0.3);
         }
         .st-mp-batch-bar.open { display: flex; }
 
+        /* iOS/Apple Settings 分组卡片 */
+        .st-mp-group {
+          border-radius: 13px; background: var(--mp-glass); border: 1px solid var(--mp-border);
+          overflow: hidden; display: flex; flex-direction: column;
+        }
+        .st-mp-group-title {
+          font-size: 11px; font-weight: 700; color: var(--mp-sub); padding: 0 4px;
+          letter-spacing: 0.02em;
+        }
+        .st-mp-cell {
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          padding: 9px 11px; border-bottom: 1px solid var(--mp-border);
+        }
+        .st-mp-cell:last-child { border-bottom: none; }
+        .st-mp-cell-col { display: flex; flex-direction: column; gap: 7px; padding: 9px 11px; border-bottom: 1px solid var(--mp-border); }
+        .st-mp-cell-col:last-child { border-bottom: none; }
+        .st-mp-cell-lbl { font-size: 12.5px; font-weight: 600; color: var(--mp-fg); flex-shrink: 0; }
+
+        /* iOS 风格开关 */
+        .st-mp-switch {
+          width: 40px; height: 24px; border-radius: 999px; border: none; padding: 2px;
+          background: var(--mp-track-bg); cursor: pointer; position: relative; transition: background 0.2s ease; flex-shrink: 0;
+        }
+        .st-mp-switch.on { background: var(--mp-accent); }
+        .st-mp-switch::after {
+          content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+          border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+          transition: transform 0.2s ease;
+        }
+        .st-mp-switch.on::after { transform: translateX(16px); }
+
         .st-mp-guide-box {
-          font-size: 11px; line-height: 1.55; color: var(--mp-sub);
-          background: rgba(0,0,0,0.2); border-radius: 9px; padding: 8px 10px;
-          display: none; flex-direction: column; gap: 4px;
+          font-size: 11px; line-height: 1.55; color: var(--mp-sub); padding: 8px 11px;
+          border-bottom: 1px solid var(--mp-border); display: none; flex-direction: column; gap: 4px;
         }
         .st-mp-guide-box.open { display: flex; }
 
-        /* 独立悬浮歌词条 */
+        /* 手机底部迷你悬浮播放条 */
+        .st-mp-mini-dock {
+          display: none; align-items: center; gap: 10px; padding: 7px 10px; margin-top: 8px;
+          border-radius: 14px; background: var(--mp-card-bg); border: 1px solid var(--mp-border);
+          box-shadow: 0 6px 20px rgba(0,0,0,0.12); flex-shrink: 0; cursor: pointer;
+        }
+        #st-tb-music-panel.layout-mobile.mob-drawer-open .st-mp-mini-dock { display: flex; }
+
+        /* 独立悬浮歌词条（默认无背景，层级在小狗 9997 之下） */
         #st-tb-float-lrc {
-          position: fixed; z-index: 2147482490; display: none;
+          position: fixed; z-index: 9982; display: none;
           flex-direction: column; align-items: center; justify-content: center;
-          text-align: center; padding: 8px 16px; box-sizing: border-box;
+          text-align: center; padding: 7px 16px; box-sizing: border-box;
           user-select: none; touch-action: none; cursor: move; pointer-events: auto;
-          transition: opacity 0.2s ease, border-radius 0.2s ease;
+          transition: opacity 0.2s ease;
         }
         #st-tb-float-lrc.open { display: flex; }
         #st-tb-float-lrc.locked { pointer-events: none; cursor: default; }
-        #st-tb-float-lrc.style-pill { border-radius: 999px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.18); box-shadow: 0 8px 24px rgba(0,0,0,0.24); }
-        #st-tb-float-lrc.style-card { border-radius: 14px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 10px 28px rgba(0,0,0,0.28); }
-        #st-tb-float-lrc.style-outline { border-radius: 8px; background: transparent !important; border: none; box-shadow: none; }
+        #st-tb-float-lrc.has-bg { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.16); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        #st-tb-float-lrc.style-outline .st-fl-main,
+        #st-tb-float-lrc:not(.has-bg) .st-fl-main {
+          text-shadow: 0 1px 4px rgba(0,0,0,0.72), 0 0 10px rgba(0,0,0,0.35);
+        }
         #st-tb-float-lrc.style-outline .st-fl-main {
           text-shadow: -1.5px -1.5px 0 rgba(0,0,0,0.85), 1.5px -1.5px 0 rgba(0,0,0,0.85), -1.5px 1.5px 0 rgba(0,0,0,0.85), 1.5px 1.5px 0 rgba(0,0,0,0.85), 0 2px 6px rgba(0,0,0,0.75);
         }
-        #st-tb-float-lrc.style-outline .st-fl-sub {
-          text-shadow: -1px -1px 0 rgba(0,0,0,0.8), 1px -1px 0 rgba(0,0,0,0.8), -1px 1px 0 rgba(0,0,0,0.8), 1px 1px 0 rgba(0,0,0,0.8);
-        }
-        #st-tb-float-lrc.style-neon {
-          border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-          border: 1px solid rgba(250, 90, 130, 0.52);
-          box-shadow: 0 0 20px rgba(250, 45, 72, 0.36), inset 0 0 12px rgba(255,255,255,0.08);
-        }
-        #st-tb-float-lrc.style-neon .st-fl-main { text-shadow: 0 0 10px currentColor; }
-        #st-tb-float-lrc.style-minimal {
-          border-radius: 8px; padding: 5px 12px; border-left: 3px solid var(--tb-accent, #fa2d48);
-          box-shadow: 0 4px 14px rgba(0,0,0,0.18);
-        }
+        #st-tb-float-lrc.style-neon .st-fl-main { text-shadow: 0 0 12px currentColor; }
+        #st-tb-float-lrc.style-minimal { border-left: 3px solid var(--tb-accent, #fa2d48); text-align: left; align-items: flex-start; }
         .st-fl-main { font-weight: 700; line-height: 1.35; word-break: break-word; width: 100%; }
         .st-fl-sub { font-weight: 500; line-height: 1.3; opacity: 0.86; margin-top: 2px; word-break: break-word; width: 100%; }
         .st-fl-bar {
           position: absolute; top: -28px; right: 6px; display: none; align-items: center; gap: 4px;
-          background: rgba(18, 20, 28, 0.86); color: #fff; padding: 3px 6px; border-radius: 999px;
+          background: rgba(24, 24, 28, 0.86); color: #fff; padding: 3px 6px; border-radius: 999px;
           backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.16);
         }
         #st-tb-float-lrc:not(.locked):hover .st-fl-bar,
         #st-tb-float-lrc:not(.locked).show-bar .st-fl-bar { display: flex; }
         .st-fl-bar button {
-          width: 22px; height: 22px; border: none; border-radius: 50%; background: rgba(255,255,255,0.14);
+          width: 22px; height: 22px; border: none; border-radius: 50%; background: rgba(255,255,255,0.15);
           color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0;
         }
         .st-fl-bar button svg { width: 12px; height: 12px; fill: currentColor; }
+
+        /* 锁定时双击歌词弹出的解锁药丸 */
+        #st-tb-fl-unlock-pill {
+          position: fixed; z-index: 9984; display: none; align-items: center; gap: 5px;
+          height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.22);
+          background: rgba(28, 28, 34, 0.9); color: #fff; font-size: 11.5px; font-weight: 600;
+          backdrop-filter: blur(12px); box-shadow: 0 8px 22px rgba(0,0,0,0.3);
+          cursor: pointer; pointer-events: auto;
+        }
+        #st-tb-fl-unlock-pill.open { display: inline-flex; }
+        #st-tb-fl-unlock-pill svg { width: 13px; height: 13px; fill: currentColor; }
       `;
       doc.head.appendChild(mst);
     }
 
-    // 精致 Apple Music 风格矢量 SVG 图标集
     const ICO = {
       close: '<svg viewBox="0 0 24 24"><path d="M18.3 5.7a1 1 0 0 0-1.4 0L12 10.6 7.1 5.7A1 1 0 0 0 5.7 7.1l4.9 4.9-4.9 4.9a1 1 0 1 0 1.4 1.4l4.9-4.9 4.9 4.9a1 1 0 0 0 1.4-1.4L13.4 12l4.9-4.9a1 1 0 0 0 0-1.4z"/></svg>',
       layout: '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H4zm0 2h6v10H4V7zm8 0h8v10h-8V7z"/></svg>',
@@ -75161,24 +75250,28 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       user: '<svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 10c4.4 0 8 2.2 8 5v1H4v-1c0-2.8 3.6-5 8-5z"/></svg>',
       disc: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 13.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7zm0-5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg>',
       lock: '<svg viewBox="0 0 24 24"><path d="M17 10h-1V8a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V8z"/></svg>',
-      check: '<svg viewBox="0 0 24 24"><path d="M9.5 16.2L5.3 12l-1.4 1.4L9.5 19 20.5 8l-1.4-1.4z"/></svg>',
+      unlock: '<svg viewBox="0 0 24 24"><path d="M17 10h-1V8a4 4 0 0 0-7.7-1.5l1.9.8A2 2 0 0 1 14 8v2H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2z"/></svg>',
       plus: '<svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5z"/></svg>',
       trash: '<svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 9z"/></svg>',
+      imp: '<svg viewBox="0 0 24 24"><path d="M12 3v10.2l3.3-3.3 1.4 1.4L12 16l-4.7-4.7 1.4-1.4 3.3 3.3V3h2zM5 18h14v2H5v-2z"/></svg>',
     };
 
-    // 规范化配置
+    // 规范化配置（自动把旧版默认黑底迁移为清爽浅色）
     if (!config.musicCfg || typeof config.musicCfg !== 'object') config.musicCfg = {};
     const mCfg = config.musicCfg;
     if (!mCfg.source) mCfg.source = 'netease';
     if (typeof mCfg.autoUnblock !== 'boolean') mCfg.autoUnblock = true;
     if (!config.musicTheme || typeof config.musicTheme !== 'object') {
-      config.musicTheme = { mode: 'cover', coverStyle: 'card', font: 'system', bgColor: '#1c1b22', bgAlpha: 0.92, textColor: '#ffffff', subColor: '#c7c5d4', accentColor: '#fa2d48' };
+      config.musicTheme = { mode: 'light', coverStyle: 'card', font: 'system', bgColor: '#f7f7fa', bgAlpha: 0.96, textColor: '#1d1d1f', subColor: '#6e6e73', accentColor: '#fa2d48' };
     }
     const mTheme = config.musicTheme;
+    if (!mTheme.mode) mTheme.mode = 'light';
     if (!config.musicFloatLrc || typeof config.musicFloatLrc !== 'object') {
-      config.musicFloatLrc = { enabled: false, locked: false, style: 'pill', themeMode: 'custom', font: 'system', fontSize: 16, width: 340, color: '#ffffff', subColor: '#d9d9e8', bgColor: '#1b1d2b', bgAlpha: 0.68, twoLines: true, left: null, top: 76 };
+      config.musicFloatLrc = { enabled: false, locked: false, style: 'clean', showBg: false, radius: 16, themeMode: 'custom', font: 'system', fontSize: 17, width: 360, color: '#ffffff', subColor: '#e5e5ea', bgColor: '#1c1c1e', bgAlpha: 0.58, twoLines: true, left: null, top: 76 };
     }
     const flCfg = config.musicFloatLrc;
+    if (typeof flCfg.showBg !== 'boolean') flCfg.showBg = false;
+    if (!Number.isFinite(flCfg.radius)) flCfg.radius = 16;
     if (!flCfg.themeMode) flCfg.themeMode = 'custom';
     if (!flCfg.font) flCfg.font = 'system';
     if (!Array.isArray(config.musicPlaylists)) config.musicPlaylists = [];
@@ -75208,26 +75301,15 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     }
     mpAudio.volume = clamp(Number(config.musicVolume ?? 0.8), 0, 1);
 
-    // 播放与多选状态
-    let mpQueue = [];
-    let mpIndex = -1;
-    let mpCurrent = null;
-    let mpLyrics = [];
-    let mpActiveLrcIdx = -1;
-    let mpUserScrollingUntil = 0;
-    let mpPanelOpen = false;
-    let mpDrawerOpen = false;
-    let mpDrawerTab = 'search'; // search | playlist | account | style
-    let mpMobShowLyrics = false;
-    let mpQrTimer = null;
-    let mpSearchResults = [];
-    let mpSearchMulti = false;
-    let mpSearchSelected = new Set();
-    let mpPlMulti = false;
-    let mpPlSelected = new Set();
+    let mpQueue = [], mpIndex = -1, mpCurrent = null, mpLyrics = [], mpActiveLrcIdx = -1;
+    let mpUserScrollingUntil = 0, mpPanelOpen = false, mpDrawerOpen = false, mpDrawerTab = 'search';
+    let mpMobShowLyrics = false, mpQrTimer = null, mpSearchResults = [];
+    let mpSearchSrc = mCfg.source || 'netease', mpImpSrc = 'netease', mpImpOpen = false;
+    let mpSearchMulti = false, mpSearchSelected = new Set(), mpSearchTargetPlId = config.musicActivePlId;
+    let mpPlMulti = false, mpPlSelected = new Set(), mpPlCopyTargetId = config.musicActivePlId;
     let mpLocalBlobMap = new Map();
+    let mpScrubbing = false;
 
-    // 公共聚合接口与网易云备用节点
     const GDSTUDIO_API = 'https://music-api.gdstudio.xyz/api.php';
     const METING_MIRRORS = ['https://api.injahow.cn/meting/', 'https://api.i-meto.com/meting/api'];
     const DEFAULT_NETEASE_APIS = ['https://netease-cloud-music-api-five-roan-88.vercel.app', 'https://zm.armoe.cn', 'https://ncm.zhenxin.me'];
@@ -75244,36 +75326,27 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const mpFetchJson = async (url, opts = {}, timeoutMs = 9500) => {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { ...opts, signal: ctrl.signal });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return await res.json();
-      } finally { clearTimeout(t); }
+      try { const res = await fetch(url, { ...opts, signal: ctrl.signal }); if (!res.ok) throw new Error('HTTP ' + res.status); return await res.json(); }
+      finally { clearTimeout(t); }
     };
     const mpFetchText = async (url, timeoutMs = 8000) => {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), timeoutMs);
-      try {
-        const res = await fetch(url, { signal: ctrl.signal });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return await res.text();
-      } finally { clearTimeout(t); }
+      try { const res = await fetch(url, { signal: ctrl.signal }); if (!res.ok) throw new Error('HTTP ' + res.status); return await res.text(); }
+      finally { clearTimeout(t); }
     };
 
     const callNeteaseApi = async (path, params = {}, useCookie = true) => {
-      const bases = getNeteaseBases();
       let lastErr = null;
-      for (const base of bases) {
+      for (const base of getNeteaseBases()) {
         try {
           const qs = new URLSearchParams();
           Object.entries(params || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, String(v)); });
           if (useCookie && mCfg.neteaseCookie) qs.set('cookie', mCfg.neteaseCookie);
           qs.set('timestamp', String(Date.now()));
           const data = await mpFetchJson(`${base}${path}?${qs.toString()}`);
-          if (data && (data.code === 200 || data.code === 800 || data.code === 801 || data.code === 802 || data.code === 803 || data.data || data.result || data.playlist || data.songs || data.lrc)) {
-            return data;
-          }
-          lastErr = new Error('API code ' + (data?.code ?? 'unknown'));
+          if (data && ([200, 800, 801, 802, 803].includes(data.code) || data.data || data.result || data.playlist || data.songs || data.lrc)) return data;
+          lastErr = new Error('code ' + data?.code);
         } catch (e) { lastErr = e; }
       }
       throw lastErr || new Error('网易云接口连接失败');
@@ -75281,8 +75354,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
     const parseLrc = (lrcStr, transStr = '') => {
       const parseOne = (raw) => {
-        const map = new Map();
-        const rows = [];
+        const map = new Map(), rows = [];
         String(raw || '').split(/\r?\n/).forEach(line => {
           const tags = [...line.matchAll(/\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g)];
           if (!tags.length) return;
@@ -75290,8 +75362,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           if (!txt) return;
           tags.forEach(m => {
             const time = (Number(m[1]) || 0) * 60 + (Number(m[2]) || 0) + (m[3] ? Number(m[3].padEnd(3, '0')) / 1000 : 0);
-            const key = Math.round(time * 2) / 2;
-            map.set(key, txt);
+            map.set(Math.round(time * 2) / 2, txt);
             rows.push({ time, text: txt, trans: '' });
           });
         });
@@ -75301,30 +75372,56 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const main = parseOne(lrcStr);
       if (transStr) {
         const tr = parseOne(transStr);
-        main.rows.forEach(r => {
-          const key = Math.round(r.time * 2) / 2;
-          r.trans = tr.map.get(key) || tr.map.get(key - 0.5) || tr.map.get(key + 0.5) || '';
-        });
+        main.rows.forEach(r => { const k = Math.round(r.time * 2) / 2; r.trans = tr.map.get(k) || tr.map.get(k - 0.5) || tr.map.get(k + 0.5) || ''; });
       }
       return main.rows;
     };
 
-    const fmtSec = (s) => {
-      if (!Number.isFinite(s) || s < 0) return '0:00';
-      const m = Math.floor(s / 60);
-      const sec = Math.floor(s % 60);
-      return `${m}:${String(sec).padStart(2, '0')}`;
-    };
-
+    const fmtSec = (s) => (!Number.isFinite(s) || s < 0) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     const hexToRgba = (hex, alpha) => {
-      const h = String(hex || '#1b1d2b').replace('#', '');
+      const h = String(hex || '#1c1c1e').replace('#', '');
       const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, '0');
-      const r = parseInt(full.slice(0, 2), 16) || 27;
-      const g = parseInt(full.slice(2, 4), 16) || 29;
-      const b = parseInt(full.slice(4, 6), 16) || 43;
-      return `rgba(${r},${g},${b},${clamp(Number(alpha ?? 0.68), 0, 1)})`;
+      return `rgba(${parseInt(full.slice(0,2),16)||28},${parseInt(full.slice(2,4),16)||28},${parseInt(full.slice(4,6),16)||30},${clamp(Number(alpha ?? 0.6), 0, 1)})`;
     };
 
+    // Apple Music 无圆球药丸滑条绑定助手
+    const bindPillBar = (trackEl, fillEl, onRatio, onStart, onEnd) => {
+      if (!trackEl || !fillEl) return;
+      const calc = (clientX) => {
+        const r = trackEl.getBoundingClientRect();
+        return r.width > 0 ? clamp((clientX - r.left) / r.width, 0, 1) : 0;
+      };
+      let dragging = false;
+      trackEl.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        dragging = true;
+        trackEl.classList.add('dragging');
+        try { trackEl.setPointerCapture(e.pointerId); } catch (_) {}
+        if (onStart) onStart();
+        const ratio = calc(e.clientX);
+        fillEl.style.width = (ratio * 100).toFixed(2) + '%';
+        onRatio(ratio, false);
+      });
+      trackEl.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const ratio = calc(e.clientX);
+        fillEl.style.width = (ratio * 100).toFixed(2) + '%';
+        onRatio(ratio, false);
+      });
+      const finish = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        trackEl.classList.remove('dragging');
+        const ratio = calc(e.clientX);
+        fillEl.style.width = (ratio * 100).toFixed(2) + '%';
+        onRatio(ratio, true);
+        if (onEnd) onEnd();
+      };
+      trackEl.addEventListener('pointerup', finish);
+      trackEl.addEventListener('pointercancel', finish);
+    };
+
+    // 搜索与完整版解析引擎
     const searchTracks = async (kw, srcType) => {
       const q = String(kw || '').trim();
       if (!q) return [];
@@ -75334,16 +75431,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           const d = await callNeteaseApi('/cloudsearch', { keywords: q, limit: 25, type: 1 }, Boolean(mCfg.neteaseCookie));
           const list = d?.result?.songs || [];
           if (list.length) {
-            list.forEach(s => {
-              results.push({
-                id: 'ne_' + s.id, rawId: String(s.id), source: 'netease',
-                name: s.name || '未知歌曲',
-                artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
-                album: s.al?.name || s.album?.name || '',
-                cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
-                duration: Math.round((s.dt || s.duration || 0) / 1000),
-              });
-            });
+            list.forEach(s => results.push({
+              id: 'ne_' + s.id, rawId: String(s.id), source: 'netease',
+              name: s.name || '未知歌曲', artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
+              album: s.al?.name || s.album?.name || '', cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
+            }));
             return results;
           }
         } catch (_) {}
@@ -75354,14 +75446,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           const list = d?.data?.list || d?.response?.data?.song?.list || [];
           if (list.length) {
             list.forEach(s => {
-              const mid = s.songmid || s.mid || s.id;
-              const albMid = s.albummid || s.album?.mid || '';
+              const mid = s.songmid || s.mid || s.id, albMid = s.albummid || s.album?.mid || '';
               results.push({
                 id: 'qq_' + mid, rawId: String(mid), source: 'tencent',
-                name: s.songname || s.name || '未知歌曲',
-                artist: (s.singer || []).map(a => a.name).join(' / ') || '未知歌手',
-                album: s.albumname || s.album?.name || '',
-                cover: albMid ? `https://y.gtimg.cn/music/photo_new/T002R500x500M000${albMid}.jpg` : '',
+                name: s.songname || s.name || '未知歌曲', artist: (s.singer || []).map(a => a.name).join(' / ') || '未知歌手',
+                album: s.albumname || s.album?.name || '', cover: albMid ? `https://y.gtimg.cn/music/photo_new/T002R500x500M000${albMid}.jpg` : '',
               });
             });
             return results;
@@ -75371,16 +75460,13 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const gdSrc = srcType === 'tencent' ? 'tencent' : (srcType === 'kuwo' ? 'kuwo' : 'netease');
       try {
         const arr = await mpFetchJson(`${GDSTUDIO_API}?types=search&source=${gdSrc}&name=${encodeURIComponent(q)}&count=25&pages=1`);
-        if (Array.isArray(arr) && arr.length) {
-          arr.forEach(s => {
-            results.push({
-              id: `${gdSrc}_${s.id}`, rawId: String(s.id),
-              picId: String(s.pic_id || ''), lyricId: String(s.lyric_id || s.id),
-              source: gdSrc, name: s.name || '未知歌曲',
-              artist: Array.isArray(s.artist) ? s.artist.join(' / ') : String(s.artist || '未知歌手'),
-              album: s.album || '', cover: '',
-            });
-          });
+        if (Array.isArray(arr)) {
+          arr.forEach(s => results.push({
+            id: `${gdSrc}_${s.id}`, rawId: String(s.id), picId: String(s.pic_id || ''), lyricId: String(s.lyric_id || s.id),
+            source: gdSrc, name: s.name || '未知歌曲',
+            artist: Array.isArray(s.artist) ? s.artist.join(' / ') : String(s.artist || '未知歌手'),
+            album: s.album || '', cover: '',
+          }));
         }
       } catch (_) {}
       return results;
@@ -75389,27 +75475,24 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const resolveFullTrackUrlAndLrc = async (track) => {
       if (!track) return { url: '', lrc: '', trans: '', badge: '', cover: '' };
       if (track.source === 'local') {
-        const localObj = mpLocalBlobMap.get(track.id);
-        return { url: localObj?.url || track.directUrl || '', lrc: localObj?.lrcText || track.lrcText || '', trans: '', badge: '本地无损', cover: track.cover || '' };
+        const lo = mpLocalBlobMap.get(track.id);
+        return { url: lo?.url || track.directUrl || '', lrc: lo?.lrcText || track.lrcText || '', trans: '', badge: '本地无损', cover: track.cover || '' };
       }
       let playUrl = '', badge = '', lrc = '', trans = '', cover = track.cover || '';
-      const tryGdUrl = async (src, id) => { try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=url&source=${src}&id=${encodeURIComponent(id)}&br=320`); return d?.url ? String(d.url).replace(/^http:\/\//i, 'https://') : ''; } catch (_) { return ''; } };
-      const tryGdLrc = async (src, id) => { try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=lyric&source=${src}&id=${encodeURIComponent(id)}`); return (d && (d.lyric || d.tlyric)) ? { lrc: d.lyric || '', trans: d.tlyric || '' } : null; } catch (_) { return null; } };
-      const tryGdPic = async (src, picId) => { if (!picId) return ''; try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=pic&source=${src}&id=${encodeURIComponent(picId)}&size=500`); return d?.url ? String(d.url).replace(/^http:\/\//i, 'https://') : ''; } catch (_) { return ''; } };
+      const tryGdUrl = async (s, id) => { try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=url&source=${s}&id=${encodeURIComponent(id)}&br=320`); return d?.url ? String(d.url).replace(/^http:\/\//i, 'https://') : ''; } catch (_) { return ''; } };
+      const tryGdLrc = async (s, id) => { try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=lyric&source=${s}&id=${encodeURIComponent(id)}`); return (d && (d.lyric || d.tlyric)) ? { lrc: d.lyric || '', trans: d.tlyric || '' } : null; } catch (_) { return null; } };
+      const tryGdPic = async (s, pid) => { if (!pid) return ''; try { const d = await mpFetchJson(`${GDSTUDIO_API}?types=pic&source=${s}&id=${encodeURIComponent(pid)}&size=500`); return d?.url ? String(d.url).replace(/^http:\/\//i, 'https://') : ''; } catch (_) { return ''; } };
 
       if (track.source === 'netease') {
         if (mCfg.neteaseCookie || mCfg.neteaseApi) {
           try {
             const uData = await callNeteaseApi('/song/url/v1', { id: track.rawId, level: 'exhigh' }, true);
             const item = uData?.data?.[0];
-            if (item && item.url && !item.freeTrialInfo) {
-              playUrl = String(item.url).replace(/^http:\/\//i, 'https://');
-              badge = mCfg.neteaseCookie ? '网易云账号完整版' : '网易云完整版';
-            }
+            if (item && item.url && !item.freeTrialInfo) { playUrl = String(item.url).replace(/^http:\/\//i, 'https://'); badge = mCfg.neteaseCookie ? '网易云账号完整版' : '网易云完整版'; }
           } catch (_) {}
         }
         if (!playUrl) { const u2 = await tryGdUrl('netease', track.rawId); if (u2) { playUrl = u2; badge = '网易云直链'; } }
-        try { const lData = await callNeteaseApi('/lyric', { id: track.rawId }, false); if (lData?.lrc?.lyric) { lrc = lData.lrc.lyric; trans = lData?.tlyric?.lyric || ''; } } catch (_) {}
+        try { const ld = await callNeteaseApi('/lyric', { id: track.rawId }, false); if (ld?.lrc?.lyric) { lrc = ld.lrc.lyric; trans = ld?.tlyric?.lyric || ''; } } catch (_) {}
         if (!lrc) { const gl = await tryGdLrc('netease', track.lyricId || track.rawId); if (gl) { lrc = gl.lrc; trans = gl.trans; } }
         if (!cover && track.picId) cover = await tryGdPic('netease', track.picId);
       } else if (track.source === 'tencent') {
@@ -75466,7 +75549,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       return { url: playUrl, lrc, trans, badge, cover };
     };
 
-    // 构建 Apple Music 风格主面板 DOM
+    // 构建 Apple Music 精修主面板 DOM
     let mpPanel = root.querySelector('#st-tb-music-panel');
     if (mpPanel) mpPanel.remove();
     mpPanel = doc.createElement('div');
@@ -75477,35 +75560,33 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         <div class="st-mp-backdrop-vignette"></div>
       </div>
       <div class="st-mp-shell">
-        <div class="st-mp-topbar" id="st-mp-drag-head" title="按住拖动位置，四边隐形缩放">
+        <div class="st-mp-topbar" id="st-mp-drag-head" title="按住拖动位置，拖拉四边自动切换分屏/竖版">
           <div class="st-mp-pill">
             <button class="st-mp-icon-btn" id="st-mp-close-btn" type="button" title="关闭播放器">${ICO.close}</button>
-            <button class="st-mp-icon-btn" id="st-mp-layout-btn" type="button" title="切换电脑横屏分栏 / 手机竖版">${ICO.layout}</button>
-            <button class="st-mp-icon-btn" id="st-mp-style-quick-btn" type="button" title="外观颜色、字体与悬浮歌词设置">${ICO.palette}</button>
+            <button class="st-mp-icon-btn" id="st-mp-layout-btn" type="button" title="切换排版：自动适配 / 电脑分屏 / 手机竖版">${ICO.layout}</button>
+            <button class="st-mp-icon-btn" id="st-mp-style-quick-btn" type="button" title="外观与悬浮歌词设置">${ICO.palette}</button>
           </div>
           <div class="st-mp-grabber"></div>
           <div class="st-mp-pill st-mp-top-vol-pill">
             <button class="st-mp-icon-btn" id="st-mp-fl-top-btn" type="button" title="开关桌面悬浮歌词">${ICO.floatLrc}</button>
-            <input class="st-mp-range" id="st-mp-vol-top" type="range" min="0" max="100" value="80" style="width:92px;" />
-            <span style="display:inline-flex;opacity:0.85;">${ICO.volHigh}</span>
+            <div class="st-mp-bar-track" id="st-mp-vol-top-bar" style="width:86px;flex:none;"><div class="st-mp-bar-fill" id="st-mp-vol-top-fill" style="width:80%;"></div></div>
+            <span style="display:inline-flex;opacity:0.8;">${ICO.volHigh}</span>
           </div>
         </div>
 
         <div class="st-mp-main">
-          <!-- 左侧（电脑） / 主屏（手机） -->
+          <!-- 左侧（电脑分屏）/ 主屏（手机竖版） -->
           <div class="st-mp-now-col" id="st-mp-now-col">
-            <!-- 手机歌词模式紧凑顶栏 -->
             <div class="st-mp-mob-lrc-head">
               <img class="st-mp-mini-cov" id="st-mp-mob-mini-cov" alt="" />
               <div class="st-mp-meta-txt">
                 <div class="st-mp-title" id="st-mp-mob-title" style="font-size:14.5px;">暂未播放</div>
-                <div class="st-mp-artist" id="st-mp-mob-artist" style="font-size:12px;">去曲库或搜歌开始</div>
+                <div class="st-mp-artist" id="st-mp-mob-artist" style="font-size:12px;">点击右下角去搜歌或听歌单</div>
               </div>
-              <button class="st-mp-icon-btn soft" id="st-mp-mob-fav-btn" type="button" title="收藏到当前歌单">${ICO.starOff}</button>
-              <button class="st-mp-icon-btn soft" id="st-mp-mob-more-btn" type="button" title="账号与设置">${ICO.more}</button>
+              <button class="st-mp-icon-btn soft" id="st-mp-mob-fav-btn" type="button" title="收藏">${ICO.starOff}</button>
+              <button class="st-mp-icon-btn soft" id="st-mp-mob-more-btn" type="button" title="账号与音源">${ICO.more}</button>
             </div>
 
-            <!-- 专辑封面 / 黑胶唱片 -->
             <div class="st-mp-art-box" id="st-mp-art-box">
               <img class="st-mp-art-card paused" id="st-mp-art-card" alt="" />
               <div class="st-mp-vinyl-wrap">
@@ -75516,24 +75597,22 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               </div>
             </div>
 
-            <!-- 手机竖版全屏歌词容器 -->
             <div class="st-mp-mob-lrc-wrap" id="st-mp-mob-lrc"></div>
 
-            <!-- 歌名 + 歌手 + 星标 + 更多 -->
             <div class="st-mp-meta-row">
               <div class="st-mp-meta-txt">
                 <div class="st-mp-title" id="st-mp-cur-name">暂未播放歌曲</div>
-                <div class="st-mp-artist" id="st-mp-cur-artist">点击右下角列表去搜歌或导入歌单</div>
+                <div class="st-mp-artist" id="st-mp-cur-artist">去搜歌或歌单里挑一首喜欢的歌吧</div>
               </div>
               <div class="st-mp-meta-acts">
                 <button class="st-mp-icon-btn soft" id="st-mp-fav-btn" type="button" title="收藏到当前歌单">${ICO.starOff}</button>
-                <button class="st-mp-icon-btn soft" id="st-mp-cover-cycle-btn" type="button" title="切换封面样式：圆角卡片 / 沉浸全幅 / 黑胶唱片">${ICO.disc}</button>
+                <button class="st-mp-icon-btn soft" id="st-mp-cover-cycle-btn" type="button" title="切换封面形态：圆角 / 全幅 / 黑胶">${ICO.disc}</button>
               </div>
             </div>
 
-            <!-- 进度条 -->
+            <!-- 无圆球 Apple Music 细长药丸进度条 -->
             <div class="st-mp-prog-block">
-              <input class="st-mp-range" id="st-mp-seek" type="range" min="0" max="100" value="0" step="0.2" />
+              <div class="st-mp-bar-track" id="st-mp-seek-bar"><div class="st-mp-bar-fill" id="st-mp-seek-fill"></div></div>
               <div class="st-mp-time-row">
                 <span id="st-mp-time-cur">0:00</span>
                 <span class="st-mp-badge-pill" id="st-mp-status-tip">就绪</span>
@@ -75541,23 +75620,20 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               </div>
             </div>
 
-            <!-- 播控图标组 -->
             <div class="st-mp-transport">
-              <button class="st-mp-tr-btn sm" id="st-mp-shuf-btn" type="button" title="随机播放">${ICO.shuffle}</button>
+              <button class="st-mp-tr-btn sm" id="st-mp-shuf-btn" type="button" title="切换随机播放">${ICO.shuffle}</button>
               <button class="st-mp-tr-btn md" id="st-mp-prev-btn" type="button" title="上一首">${ICO.prev}</button>
-              <button class="st-mp-tr-btn lg" id="st-mp-play-btn" type="button" title="播放/暂停">${ICO.play}</button>
+              <button class="st-mp-tr-btn lg" id="st-mp-play-btn" type="button" title="播放 / 暂停">${ICO.play}</button>
               <button class="st-mp-tr-btn md" id="st-mp-next-btn" type="button" title="下一首">${ICO.next}</button>
-              <button class="st-mp-tr-btn sm" id="st-mp-rep-btn" type="button" title="顺序 / 单曲循环">${ICO.repeat}</button>
+              <button class="st-mp-tr-btn sm" id="st-mp-rep-btn" type="button" title="切换单曲循环">${ICO.repeat}</button>
             </div>
 
-            <!-- 手机音量条 -->
             <div class="st-mp-mob-vol">
               ${ICO.volLow}
-              <input class="st-mp-range" id="st-mp-vol-mob" type="range" min="0" max="100" value="80" />
+              <div class="st-mp-bar-track" id="st-mp-vol-mob-bar"><div class="st-mp-bar-fill" id="st-mp-vol-mob-fill" style="width:80%;"></div></div>
               ${ICO.volHigh}
             </div>
 
-            <!-- 手机底栏 3 图标（完全还原图2/图4/图5） -->
             <div class="st-mp-mob-foot">
               <button class="st-mp-icon-btn soft" id="st-mp-mob-lrc-btn" type="button" title="切换滚动歌词">${ICO.lyrics}</button>
               <button class="st-mp-icon-btn soft" id="st-mp-mob-fl-btn" type="button" title="开关桌面悬浮歌词">${ICO.floatLrc}</button>
@@ -75565,247 +75641,319 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             </div>
           </div>
 
-          <!-- 右侧（电脑大歌词 / 抽屉） -->
+          <!-- 右侧（电脑大歌词 / Apple Music 曲库抽屉） -->
           <div class="st-mp-right-col" id="st-mp-right-col">
-            <!-- 电脑大号滚动歌词舞台 -->
             <div class="st-mp-lrc-stage" id="st-mp-desk-lrc"></div>
 
-            <!-- 曲库/搜歌/歌单/账号/外观抽屉 -->
             <div class="st-mp-drawer" id="st-mp-drawer">
               <div class="st-mp-drawer-nav">
-                <div class="st-mp-seg">
-                  <button class="st-mp-seg-btn active" data-mp-tab="search" type="button">${ICO.search}<span>搜歌</span></button>
-                  <button class="st-mp-seg-btn" data-mp-tab="playlist" type="button">${ICO.list}<span>歌单</span></button>
-                  <button class="st-mp-seg-btn" data-mp-tab="account" type="button">${ICO.user}<span>账号</span></button>
-                  <button class="st-mp-seg-btn" data-mp-tab="style" type="button">${ICO.palette}<span>外观</span></button>
+                <div class="st-mp-seg-pill">
+                  <button class="st-mp-seg-opt active" data-mp-tab="search" type="button">${ICO.search}<span>搜索</span></button>
+                  <button class="st-mp-seg-opt" data-mp-tab="playlist" type="button">${ICO.list}<span>歌单</span></button>
+                  <button class="st-mp-seg-opt" data-mp-tab="account" type="button">${ICO.user}<span>账号</span></button>
+                  <button class="st-mp-seg-opt" data-mp-tab="style" type="button">${ICO.palette}<span>外观</span></button>
                 </div>
                 <button class="st-mp-icon-btn" id="st-mp-drawer-close" type="button" title="返回歌词/播放页">${ICO.close}</button>
               </div>
 
               <div class="st-mp-drawer-body">
-                <!-- 搜歌页（含多选加入歌单） -->
+                <!-- Apple Music 搜索页 -->
                 <div class="st-mp-pane active" data-mp-pane="search">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <div class="st-mp-big-h">搜索</div>
+                    <button class="st-mp-btn sm" id="st-mp-search-multi-btn" type="button">多选</button>
+                  </div>
                   <div class="st-mp-row">
-                    <select class="st-mp-sel" id="st-mp-search-src">
-                      <option value="netease">网易云</option>
-                      <option value="tencent">QQ音乐</option>
-                      <option value="kuwo">酷我完整</option>
-                    </select>
-                    <input class="st-mp-inp" id="st-mp-search-inp" type="text" placeholder="搜歌名或歌手（支持完整版）..." />
-                    <button class="st-mp-btn accent" id="st-mp-search-btn" type="button">${ICO.search}</button>
-                    <button class="st-mp-btn" id="st-mp-search-multi-btn" type="button" title="多选加入歌单">多选</button>
+                    <div class="st-mp-search-bar" style="flex:1;">
+                      ${ICO.search}
+                      <input id="st-mp-search-inp" type="text" placeholder="艺人、歌曲、歌词..." />
+                      <button class="st-mp-icon-btn" id="st-mp-search-clear" type="button" style="width:22px;height:22px;display:none;">${ICO.close}</button>
+                    </div>
+                    <button class="st-mp-btn accent" id="st-mp-search-btn" type="button">搜索</button>
+                  </div>
+                  <div class="st-mp-seg-pill" id="st-mp-search-src-seg">
+                    <button class="st-mp-seg-opt active" data-src="netease" type="button">网易云</button>
+                    <button class="st-mp-seg-opt" data-src="tencent" type="button">QQ音乐</button>
+                    <button class="st-mp-seg-opt" data-src="kuwo" type="button">酷我完整</button>
                   </div>
                   <div class="st-mp-batch-bar" id="st-mp-search-batch">
-                    <span id="st-mp-search-batch-cnt" style="font-size:11.5px;font-weight:600;">已选 0 首</span>
-                    <div class="st-mp-row" style="gap:4px;">
-                      <button class="st-mp-btn sm" id="st-mp-search-selall" type="button">全选</button>
-                      <select class="st-mp-sel" id="st-mp-search-target-pl" style="height:26px;font-size:11px;max-width:110px;"></select>
-                      <button class="st-mp-btn sm accent" id="st-mp-search-add-batch" type="button">加入歌单</button>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                      <span id="st-mp-search-batch-cnt" style="font-size:12px;font-weight:700;">已选 0 首</span>
+                      <div class="st-mp-row" style="gap:4px;">
+                        <button class="st-mp-btn sm" id="st-mp-search-selall" type="button">全选</button>
+                        <button class="st-mp-btn sm accent" id="st-mp-search-add-batch" type="button">加入目标歌单</button>
+                      </div>
                     </div>
+                    <div class="st-mp-pl-chips" id="st-mp-search-target-chips"></div>
                   </div>
-                  <div id="st-mp-search-status" style="font-size:11px;color:var(--mp-sub);">搜歌自动匹配完整版与精准歌词，点右侧「多选」可批量加入歌单。</div>
+                  <div id="st-mp-search-status" style="font-size:11.5px;color:var(--mp-sub);">输入歌名或点下方流派直接试听完整版</div>
+                  <div class="st-mp-genre-grid" id="st-mp-genre-grid">
+                    <div class="st-mp-genre-card" data-q="华语流行 热歌" style="background:linear-gradient(135deg,#fa2d48,#ff6a88);">华语流行</div>
+                    <div class="st-mp-genre-card" data-q="欧美流行热单" style="background:linear-gradient(135deg,#5856d6,#af52de);">欧美热单</div>
+                    <div class="st-mp-genre-card" data-q="日系治愈 动漫" style="background:linear-gradient(135deg,#ff9500,#ff5e3a);">日系治愈</div>
+                    <div class="st-mp-genre-card" data-q="深夜助眠 轻音乐" style="background:linear-gradient(135deg,#007aff,#32ade6);">深夜轻音</div>
+                  </div>
                   <div class="st-mp-list" id="st-mp-search-list"></div>
                 </div>
 
-                <!-- 歌单页（含多选删除 / 多选复制到其他歌单） -->
+                <!-- Apple Music 歌单页 -->
                 <div class="st-mp-pane" data-mp-pane="playlist">
-                  <div class="st-mp-card">
-                    <div class="st-mp-row">
-                      <select class="st-mp-sel" id="st-mp-pl-select" style="flex:1;"></select>
-                      <button class="st-mp-btn accent sm" id="st-mp-pl-playall-btn" type="button" title="播放全部">${ICO.play}</button>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <div class="st-mp-big-h">资料库</div>
+                    <div class="st-mp-row" style="gap:5px;">
+                      <button class="st-mp-icon-btn soft" id="st-mp-pl-imp-toggle" type="button" title="粘贴链接导入网易云/QQ歌单">${ICO.imp}</button>
+                      <button class="st-mp-icon-btn soft" id="st-mp-pl-local-btn" type="button" title="导入本地音频与LRC">${ICO.plus}</button>
                       <button class="st-mp-btn sm" id="st-mp-pl-multi-btn" type="button">多选</button>
-                      <button class="st-mp-btn sm" id="st-mp-pl-new-btn" type="button" title="新建歌单">${ICO.plus}</button>
-                      <button class="st-mp-btn sm" id="st-mp-pl-local-btn" type="button">本地</button>
-                    </div>
-                    <input type="file" id="st-mp-local-file" multiple accept="audio/*,.mp3,.flac,.wav,.m4a,.ogg,.lrc" style="display:none;" />
-                    <div class="st-mp-row">
-                      <select class="st-mp-sel" id="st-mp-imp-src" style="height:28px;">
-                        <option value="netease">网易云歌单</option>
-                        <option value="tencent">QQ音乐歌单</option>
-                      </select>
-                      <input class="st-mp-inp" id="st-mp-imp-inp" type="text" style="height:28px;" placeholder="粘贴公开歌单链接或数字 ID" />
-                      <button class="st-mp-btn sm accent" id="st-mp-imp-btn" type="button">导入</button>
                     </div>
                   </div>
-                  <div class="st-mp-batch-bar" id="st-mp-pl-batch">
-                    <span id="st-mp-pl-batch-cnt" style="font-size:11.5px;font-weight:600;">已选 0 首</span>
-                    <div class="st-mp-row" style="gap:4px;">
-                      <button class="st-mp-btn sm" id="st-mp-pl-selall" type="button">全选</button>
-                      <select class="st-mp-sel" id="st-mp-pl-copy-target" style="height:26px;font-size:11px;max-width:100px;"></select>
-                      <button class="st-mp-btn sm" id="st-mp-pl-copy-batch" type="button">加入</button>
-                      <button class="st-mp-btn sm accent" id="st-mp-pl-del-batch" type="button">${ICO.trash}<span>删除</span></button>
+                  <input type="file" id="st-mp-local-file" multiple accept="audio/*,.mp3,.flac,.wav,.m4a,.ogg,.lrc" style="display:none;" />
+                  <div class="st-mp-pl-chips" id="st-mp-pl-chips"></div>
+
+                  <!-- 歌单导入折叠卡（零原生 select） -->
+                  <div class="st-mp-group" id="st-mp-imp-box" style="display:none;">
+                    <div class="st-mp-cell-col">
+                      <div class="st-mp-seg-pill" id="st-mp-imp-src-seg">
+                        <button class="st-mp-seg-opt active" data-isrc="netease" type="button">网易云歌单</button>
+                        <button class="st-mp-seg-opt" data-isrc="tencent" type="button">QQ音乐歌单</button>
+                      </div>
+                      <div class="st-mp-row">
+                        <input class="st-mp-inp" id="st-mp-imp-inp" type="text" placeholder="粘贴公开歌单分享链接或纯数字 ID" />
+                        <button class="st-mp-btn accent" id="st-mp-imp-btn" type="button">导入</button>
+                      </div>
                     </div>
+                  </div>
+
+                  <!-- Apple Music 歌单头图英雄卡 -->
+                  <div class="st-mp-pl-hero">
+                    <img class="st-mp-pl-hero-cov" id="st-mp-pl-hero-cov" alt="" />
+                    <div class="st-mp-pl-hero-info">
+                      <div class="st-mp-pl-hero-name" id="st-mp-pl-hero-name">我喜欢的音乐</div>
+                      <div class="st-mp-pl-hero-sub" id="st-mp-pl-hero-sub">0 首歌曲</div>
+                      <div class="st-mp-pl-hero-acts">
+                        <button class="st-mp-btn sm accent" id="st-mp-pl-playall-btn" type="button" style="flex:1;">${ICO.play}<span>播放</span></button>
+                        <button class="st-mp-btn sm" id="st-mp-pl-shufall-btn" type="button" style="flex:1;">${ICO.shuffle}<span>随机</span></button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="st-mp-batch-bar" id="st-mp-pl-batch">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                      <span id="st-mp-pl-batch-cnt" style="font-size:12px;font-weight:700;">已选 0 首</span>
+                      <div class="st-mp-row" style="gap:4px;">
+                        <button class="st-mp-btn sm" id="st-mp-pl-selall" type="button">全选</button>
+                        <button class="st-mp-btn sm" id="st-mp-pl-copy-batch" type="button">复制到</button>
+                        <button class="st-mp-btn sm accent" id="st-mp-pl-del-batch" type="button">${ICO.trash}<span>删除</span></button>
+                      </div>
+                    </div>
+                    <div class="st-mp-pl-chips" id="st-mp-pl-copy-chips"></div>
                   </div>
                   <div class="st-mp-list" id="st-mp-pl-tracks"></div>
                 </div>
 
-                <!-- 账号与获取教程页 -->
+                <!-- 账号与音源页（Apple 分组卡片） -->
                 <div class="st-mp-pane" data-mp-pane="account">
-                  <div class="st-mp-card">
-                    <div class="st-mp-card-h">
-                      <span>网易云音乐账号</span>
-                      <span id="st-mp-ne-status" style="font-size:11px;color:var(--mp-sub);">未登录</span>
-                    </div>
-                    <div class="st-mp-row">
-                      <button class="st-mp-btn sm accent" id="st-mp-ne-qr-btn" type="button">扫码登录</button>
-                      <button class="st-mp-btn sm" id="st-mp-ne-sync-btn" type="button">同步我的歌单</button>
-                      <button class="st-mp-btn sm" id="st-mp-ne-guide-btn" type="button">获取教程</button>
-                      <button class="st-mp-btn sm" id="st-mp-ne-logout-btn" type="button">退出</button>
+                  <div class="st-mp-big-h">账号与音源</div>
+                  <div class="st-mp-group-title">网易云音乐</div>
+                  <div class="st-mp-group">
+                    <div class="st-mp-cell">
+                      <span class="st-mp-cell-lbl" id="st-mp-ne-status">未登录</span>
+                      <div class="st-mp-row" style="gap:5px;">
+                        <button class="st-mp-btn sm accent" id="st-mp-ne-qr-btn" type="button">扫码</button>
+                        <button class="st-mp-btn sm" id="st-mp-ne-sync-btn" type="button">同步歌单</button>
+                        <button class="st-mp-btn sm" id="st-mp-ne-guide-btn" type="button">教程</button>
+                        <button class="st-mp-btn sm" id="st-mp-ne-logout-btn" type="button">退出</button>
+                      </div>
                     </div>
                     <div class="st-mp-guide-box" id="st-mp-ne-guide">
-                      <div><b>1. 网易云 Cookie（MUSIC_U）获取：</b>电脑浏览器打开 <code>music.163.com</code> 登录 -> 按 <code>F12</code> 打开开发者工具 -> 点顶部 <b>Application（应用）</b> -> 左侧 <b>Cookies</b> -> 选 <code>https://music.163.com</code> -> 找到 <code>MUSIC_U</code> 复制它的 Value 粘贴到下面即可。</div>
-                      <div><b>2. 自定义网易云 API 地址（可选）：</b>留空会自动轮询内置公共节点；若公共节点繁忙，可将 GitHub 开源项目 <code>NeteaseCloudMusicApi</code> 一键部署到免费 Vercel，把生成的 <code>https://你的域名.vercel.app</code> 填进来。</div>
+                      <div><b>Cookie（MUSIC_U）：</b>电脑登录 <code>music.163.com</code> -> 按 <code>F12</code> -> 点顶部 <b>Application</b> -> 左侧 <b>Cookies</b> -> 选 <code>https://music.163.com</code> -> 复制 <code>MUSIC_U</code> 的 Value 粘贴在下面。</div>
+                      <div><b>自定义 API（可选）：</b>留空会自动轮询内置公共节点；想独享高速可将开源 <code>NeteaseCloudMusicApi</code> 部署到免费 Vercel 后填 <code>https://xxx.vercel.app</code>。</div>
                     </div>
-                    <div id="st-mp-ne-qr-box" style="display:none;flex-direction:column;align-items:center;gap:5px;padding:8px;background:rgba(255,255,255,0.92);color:#222;border-radius:10px;">
-                      <img id="st-mp-ne-qr-img" style="width:136px;height:136px;border-radius:6px;" alt="网易云扫码" />
-                      <div id="st-mp-ne-qr-tip" style="font-size:11px;">请用网易云音乐 App 扫码确认</div>
+                    <div id="st-mp-ne-qr-box" style="display:none;flex-direction:column;align-items:center;gap:6px;padding:10px;border-bottom:1px solid var(--mp-border);">
+                      <img id="st-mp-ne-qr-img" style="width:136px;height:136px;border-radius:10px;background:#fff;padding:4px;" alt="网易云扫码" />
+                      <div id="st-mp-ne-qr-tip" style="font-size:11.5px;color:var(--mp-sub);">请用网易云音乐 App 扫码确认</div>
                     </div>
-                    <div class="st-mp-row">
-                      <input class="st-mp-inp" id="st-mp-ne-api" type="text" placeholder="自定义网易云 API 地址（留空用内置节点）" />
-                    </div>
-                    <div class="st-mp-row">
-                      <input class="st-mp-inp" id="st-mp-ne-cookie" type="password" placeholder="粘贴网易云 MUSIC_U 值或完整 Cookie" />
-                      <button class="st-mp-btn sm" id="st-mp-ne-ck-save" type="button">保存登录</button>
+                    <div class="st-mp-cell-col">
+                      <div class="st-mp-row">
+                        <input class="st-mp-inp" id="st-mp-ne-api" type="text" placeholder="自定义网易云 API 地址（留空用内置节点）" />
+                      </div>
+                      <div class="st-mp-row">
+                        <input class="st-mp-inp" id="st-mp-ne-cookie" type="password" placeholder="粘贴网易云 MUSIC_U 值或完整 Cookie" />
+                        <button class="st-mp-btn accent" id="st-mp-ne-ck-save" type="button">登录</button>
+                      </div>
                     </div>
                   </div>
 
-                  <div class="st-mp-card">
-                    <div class="st-mp-card-h">
-                      <span>QQ 音乐账号与歌单</span>
-                      <span id="st-mp-qq-status" style="font-size:11px;color:var(--mp-sub);">未配置</span>
-                    </div>
-                    <div class="st-mp-row">
-                      <button class="st-mp-btn sm accent" id="st-mp-qq-save" type="button">保存配置</button>
-                      <button class="st-mp-btn sm" id="st-mp-qq-sync-btn" type="button">同步 QQ 歌单</button>
-                      <button class="st-mp-btn sm" id="st-mp-qq-guide-btn" type="button">获取教程</button>
-                      <button class="st-mp-btn sm" id="st-mp-qq-logout-btn" type="button">清除</button>
+                  <div class="st-mp-group-title">QQ 音乐</div>
+                  <div class="st-mp-group">
+                    <div class="st-mp-cell">
+                      <span class="st-mp-cell-lbl" id="st-mp-qq-status">未配置</span>
+                      <div class="st-mp-row" style="gap:5px;">
+                        <button class="st-mp-btn sm" id="st-mp-qq-sync-btn" type="button">同步歌单</button>
+                        <button class="st-mp-btn sm" id="st-mp-qq-guide-btn" type="button">教程</button>
+                        <button class="st-mp-btn sm" id="st-mp-qq-logout-btn" type="button">清除</button>
+                      </div>
                     </div>
                     <div class="st-mp-guide-box" id="st-mp-qq-guide">
-                      <div><b>1. 免登录导入 QQ 歌单：</b>在 QQ 音乐 App 分享公开歌单复制链接，直接去「歌单」页粘贴导入即可，VIP 曲目会自动跨源匹配完整版。</div>
-                      <div><b>2. QQ 音乐 Cookie 获取：</b>电脑浏览器打开 <code>y.qq.com</code> 登录 -> 按 <code>F12</code> -> 点 <b>Network（网络）</b>刷新页面 -> 点任意一条 <code>u.y.qq.com</code> 请求 -> 复制 Request Headers 里的完整 <code>Cookie</code>（需含 <code>uin=</code> 与 <code>qm_keyst=</code>）。</div>
-                      <div><b>3. QQ 音乐 API 地址：</b>可将开源 <code>QQMusicApi</code> 部署到 Vercel / 服务器后填入地址；留空时会自动使用公共完整版聚合源。</div>
+                      <div><b>免登录导歌单：</b>复制 QQ 音乐公开歌单链接，去「歌单」页点右上角导入图标即可直接听（VIP 歌自动解灰完整版）。</div>
+                      <div><b>QQ Cookie：</b>电脑登录 <code>y.qq.com</code> -> 按 <code>F12</code> -> <b>Network</b> 刷新 -> 任点一条 <code>u.y.qq.com</code> 请求 -> 复制 Request Headers 里的完整 <code>Cookie</code>（含 <code>uin=</code> 和 <code>qm_keyst=</code>）。</div>
                     </div>
-                    <div class="st-mp-row">
-                      <input class="st-mp-inp" id="st-mp-qq-api" type="text" placeholder="自定义 QQ 音乐 API 地址（可选）" />
-                    </div>
-                    <div class="st-mp-row">
-                      <input class="st-mp-inp" id="st-mp-qq-cookie" type="password" placeholder="粘贴 QQ 音乐网页端 Cookie（含 uin 和 qm_keyst）" />
+                    <div class="st-mp-cell-col">
+                      <div class="st-mp-row">
+                        <input class="st-mp-inp" id="st-mp-qq-api" type="text" placeholder="自定义 QQ 音乐 API 地址（可选）" />
+                      </div>
+                      <div class="st-mp-row">
+                        <input class="st-mp-inp" id="st-mp-qq-cookie" type="password" placeholder="粘贴 QQ 音乐 Cookie（含 uin 和 qm_keyst）" />
+                        <button class="st-mp-btn accent" id="st-mp-qq-save" type="button">保存</button>
+                      </div>
                     </div>
                   </div>
 
-                  <div class="st-mp-card">
-                    <div class="st-mp-card-h">
-                      <span>试听自动解灰完整版</span>
-                      <button class="st-mp-btn sm accent" id="st-mp-unblock-btn" type="button">已开启</button>
+                  <div class="st-mp-group">
+                    <div class="st-mp-cell">
+                      <div>
+                        <div class="st-mp-cell-lbl">试听自动解灰完整版</div>
+                        <div style="font-size:11px;color:var(--mp-sub);margin-top:2px;">遇 30 秒试听或无版权时自动跨源匹配完整版</div>
+                      </div>
+                      <button class="st-mp-switch on" id="st-mp-unblock-btn" type="button"></button>
                     </div>
-                    <div style="font-size:11px;color:var(--mp-sub);line-height:1.45;">原平台若只给 30 秒试听或无版权，自动按歌名和歌手跨源匹配完整版音频并保留精准歌词。</div>
                   </div>
                 </div>
 
-                <!-- 外观与悬浮歌词设置页 -->
+                <!-- Apple Music 风格外观与悬浮歌词设置页（零原生 select！） -->
                 <div class="st-mp-pane" data-mp-pane="style">
-                  <div class="st-mp-card">
-                    <div class="st-mp-card-h"><span>播放器外观与字体</span></div>
-                    <div class="st-mp-row">
-                      <span style="font-size:11.5px;color:var(--mp-sub);">配色模式</span>
-                      <select class="st-mp-sel" id="st-mp-theme-mode" style="flex:1;">
-                        <option value="cover">Apple Music 封面弥散流光</option>
-                        <option value="st">自动跟随酒馆主题</option>
-                        <option value="custom">自定义背景与文字颜色</option>
-                      </select>
+                  <div class="st-mp-big-h">外观与浮词</div>
+
+                  <div class="st-mp-group-title">播放器外观</div>
+                  <div class="st-mp-group">
+                    <div class="st-mp-cell-col">
+                      <span class="st-mp-cell-lbl">配色模式</span>
+                      <div class="st-mp-seg-pill" id="st-mp-theme-seg">
+                        <button class="st-mp-seg-opt" data-th="light" type="button">明亮</button>
+                        <button class="st-mp-seg-opt" data-th="cover" type="button">封面流光</button>
+                        <button class="st-mp-seg-opt" data-th="st" type="button">跟随酒馆</button>
+                        <button class="st-mp-seg-opt" data-th="custom" type="button">自定义</button>
+                      </div>
                     </div>
-                    <div class="st-mp-row">
-                      <span style="font-size:11.5px;color:var(--mp-sub);">封面形态</span>
-                      <select class="st-mp-sel" id="st-mp-cover-style" style="flex:1;">
-                        <option value="card">圆角专辑封面</option>
-                        <option value="full">沉浸全幅渐隐</option>
-                        <option value="vinyl">旋转黑胶唱片</option>
-                      </select>
-                    </div>
-                    <div class="st-mp-row">
-                      <span style="font-size:11.5px;color:var(--mp-sub);">播放器字体</span>
-                      <select class="st-mp-sel" id="st-mp-font-sel" style="flex:1;">
-                        <option value="system">Apple 现代无衬线</option>
-                        <option value="st">自动跟随酒馆字体</option>
-                        <option value="serif">优雅衬线体</option>
-                        <option value="rounded">柔和圆体</option>
-                        <option value="mono">极简等宽体</option>
-                      </select>
-                    </div>
-                    <div id="st-mp-custom-cols" style="display:flex;flex-direction:column;gap:7px;">
+                    <div class="st-mp-cell-col" id="st-mp-custom-cols" style="display:none;">
                       <div class="st-mp-row" style="justify-content:space-between;">
-                        <label style="display:flex;align-items:center;gap:4px;font-size:11px;">背景<input type="color" class="st-vph-round-col" id="st-mp-th-bg" value="#1c1b22" /></label>
-                        <label style="display:flex;align-items:center;gap:4px;font-size:11px;">主字<input type="color" class="st-vph-round-col" id="st-mp-th-fg" value="#ffffff" /></label>
-                        <label style="display:flex;align-items:center;gap:4px;font-size:11px;">次字<input type="color" class="st-vph-round-col" id="st-mp-th-sub" value="#c7c5d4" /></label>
-                        <label style="display:flex;align-items:center;gap:4px;font-size:11px;">强调<input type="color" class="st-vph-round-col" id="st-mp-th-acc" value="#fa2d48" /></label>
+                        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;">背景<input type="color" class="st-vph-round-col" id="st-mp-th-bg" value="#f7f7fa" /></label>
+                        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;">主字<input type="color" class="st-vph-round-col" id="st-mp-th-fg" value="#1d1d1f" /></label>
+                        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;">次字<input type="color" class="st-vph-round-col" id="st-mp-th-sub" value="#6e6e73" /></label>
+                        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;">强调<input type="color" class="st-vph-round-col" id="st-mp-th-acc" value="#fa2d48" /></label>
                       </div>
                       <div class="st-mp-row">
-                        <span style="font-size:11px;color:var(--mp-sub);">背景不透明度</span>
-                        <input class="st-mp-range" id="st-mp-th-alpha" type="range" min="35" max="100" value="92" style="flex:1;" />
-                        <span id="st-mp-th-alpha-v" style="font-size:11px;">92%</span>
+                        <span style="font-size:11.5px;color:var(--mp-sub);width:60px;">透明度</span>
+                        <div class="st-mp-bar-track" id="st-mp-th-alpha-bar"><div class="st-mp-bar-fill" id="st-mp-th-alpha-fill" style="width:96%;"></div></div>
+                        <span id="st-mp-th-alpha-v" style="font-size:11px;width:34px;text-align:right;">96%</span>
+                      </div>
+                    </div>
+                    <div class="st-mp-cell-col">
+                      <span class="st-mp-cell-lbl">排版模式（自动按窗口宽度分屏）</span>
+                      <div class="st-mp-seg-pill" id="st-mp-lay-seg">
+                        <button class="st-mp-seg-opt" data-lay="auto" type="button">自动适配</button>
+                        <button class="st-mp-seg-opt" data-lay="desktop" type="button">电脑分屏</button>
+                        <button class="st-mp-seg-opt" data-lay="mobile" type="button">手机竖版</button>
+                      </div>
+                    </div>
+                    <div class="st-mp-cell-col">
+                      <span class="st-mp-cell-lbl">封面形态</span>
+                      <div class="st-mp-seg-pill" id="st-mp-cov-seg">
+                        <button class="st-mp-seg-opt" data-cov="card" type="button">圆角卡片</button>
+                        <button class="st-mp-seg-opt" data-cov="full" type="button">沉浸全幅</button>
+                        <button class="st-mp-seg-opt" data-cov="vinyl" type="button">旋转黑胶</button>
+                      </div>
+                    </div>
+                    <div class="st-mp-cell-col">
+                      <span class="st-mp-cell-lbl">播放器字体</span>
+                      <div class="st-mp-seg-pill" id="st-mp-font-seg">
+                        <button class="st-mp-seg-opt" data-fnt="system" type="button">现代</button>
+                        <button class="st-mp-seg-opt" data-fnt="st" type="button">跟酒馆</button>
+                        <button class="st-mp-seg-opt" data-fnt="serif" type="button">衬线</button>
+                        <button class="st-mp-seg-opt" data-fnt="rounded" type="button">圆体</button>
+                        <button class="st-mp-seg-opt" data-fnt="mono" type="button">等宽</button>
                       </div>
                     </div>
                   </div>
 
-                  <div class="st-mp-card">
-                    <div class="st-mp-card-h">
-                      <span>桌面悬浮歌词设置</span>
-                      <div class="st-mp-row" style="gap:4px;">
-                        <button class="st-mp-btn sm" id="st-mp-fl-on-btn" type="button">关闭中</button>
-                        <button class="st-mp-btn sm" id="st-mp-fl-lock-btn" type="button">未固定</button>
+                  <div class="st-mp-group-title">桌面悬浮歌词</div>
+                  <div class="st-mp-group">
+                    <div class="st-mp-cell">
+                      <span class="st-mp-cell-lbl">开启悬浮歌词</span>
+                      <button class="st-mp-switch" id="st-mp-fl-on-sw" type="button"></button>
+                    </div>
+                    <div class="st-mp-cell">
+                      <div>
+                        <div class="st-mp-cell-lbl">固定位置（防误触穿透）</div>
+                        <div style="font-size:10.5px;color:var(--mp-sub);margin-top:2px;">锁定时双击歌词即可弹出解锁按钮</div>
+                      </div>
+                      <div class="st-mp-row" style="gap:6px;">
                         <button class="st-mp-btn sm" id="st-mp-fl-reset-btn" type="button">归位</button>
+                        <button class="st-mp-switch" id="st-mp-fl-lock-sw" type="button"></button>
                       </div>
                     </div>
-                    <div class="st-mp-row">
-                      <select class="st-mp-sel" id="st-mp-fl-style" style="flex:1;">
-                        <option value="pill">毛玻璃胶囊</option>
-                        <option value="outline">纯透明描边字幕</option>
-                        <option value="card">柔光双行卡片</option>
-                        <option value="neon">流光霓虹</option>
-                        <option value="minimal">极简细条</option>
-                      </select>
-                      <select class="st-mp-sel" id="st-mp-fl-theme" style="flex:1;">
-                        <option value="custom">自定义颜色</option>
-                        <option value="st">自动跟随酒馆</option>
-                      </select>
-                      <button class="st-mp-btn sm" id="st-mp-fl-lines-btn" type="button">双行</button>
+                    <div class="st-mp-cell">
+                      <span class="st-mp-cell-lbl">显示歌词背景</span>
+                      <button class="st-mp-switch" id="st-mp-fl-bg-sw" type="button"></button>
                     </div>
-                    <div class="st-mp-row">
-                      <span style="font-size:11px;color:var(--mp-sub);">浮词字体</span>
-                      <select class="st-mp-sel" id="st-mp-fl-font" style="flex:1;">
-                        <option value="system">Apple 无衬线</option>
-                        <option value="st">自动跟随酒馆字体</option>
-                        <option value="serif">优雅衬线体</option>
-                        <option value="rounded">柔和圆体</option>
-                        <option value="mono">极简等宽体</option>
-                      </select>
+                    <div class="st-mp-cell">
+                      <span class="st-mp-cell-lbl">显示双行 / 翻译</span>
+                      <button class="st-mp-switch on" id="st-mp-fl-lines-sw" type="button"></button>
                     </div>
-                    <div class="st-mp-row" id="st-mp-fl-col-row" style="justify-content:space-between;">
-                      <label style="display:flex;align-items:center;gap:5px;font-size:11px;">主色<input type="color" class="st-vph-round-col" id="st-mp-fl-col" value="#ffffff" /></label>
-                      <label style="display:flex;align-items:center;gap:5px;font-size:11px;">次色<input type="color" class="st-vph-round-col" id="st-mp-fl-subcol" value="#d9d9e8" /></label>
-                      <label style="display:flex;align-items:center;gap:5px;font-size:11px;">底色<input type="color" class="st-vph-round-col" id="st-mp-fl-bgcol" value="#1b1d2b" /></label>
+                    <div class="st-mp-cell-col">
+                      <span class="st-mp-cell-lbl">悬浮歌词样式</span>
+                      <div class="st-mp-seg-pill" id="st-mp-fl-style-seg">
+                        <button class="st-mp-seg-opt" data-fls="clean" type="button">纯净</button>
+                        <button class="st-mp-seg-opt" data-fls="outline" type="button">强描边</button>
+                        <button class="st-mp-seg-opt" data-fls="neon" type="button">霓虹</button>
+                        <button class="st-mp-seg-opt" data-fls="minimal" type="button">左竖线</button>
+                      </div>
                     </div>
-                    <div class="st-mp-row">
-                      <span style="font-size:11px;color:var(--mp-sub);">字号</span>
-                      <input class="st-mp-range" id="st-mp-fl-size" type="range" min="12" max="34" value="16" style="flex:1;" />
-                      <span id="st-mp-fl-size-v" style="font-size:11px;">16px</span>
+                    <div class="st-mp-cell-col">
+                      <span class="st-mp-cell-lbl">颜色与字体</span>
+                      <div class="st-mp-seg-pill" id="st-mp-fl-theme-seg">
+                        <button class="st-mp-seg-opt" data-flth="custom" type="button">自定义配色</button>
+                        <button class="st-mp-seg-opt" data-flth="st" type="button">自动跟随酒馆</button>
+                      </div>
+                      <div class="st-mp-seg-pill" id="st-mp-fl-font-seg">
+                        <button class="st-mp-seg-opt" data-flf="system" type="button">现代</button>
+                        <button class="st-mp-seg-opt" data-flf="st" type="button">跟酒馆</button>
+                        <button class="st-mp-seg-opt" data-flf="serif" type="button">衬线</button>
+                        <button class="st-mp-seg-opt" data-flf="rounded" type="button">圆体</button>
+                        <button class="st-mp-seg-opt" data-flf="mono" type="button">等宽</button>
+                      </div>
+                      <div class="st-mp-row" id="st-mp-fl-col-row" style="justify-content:space-between;padding-top:2px;">
+                        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;">主色<input type="color" class="st-vph-round-col" id="st-mp-fl-col" value="#ffffff" /></label>
+                        <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;">次色<input type="color" class="st-vph-round-col" id="st-mp-fl-subcol" value="#e5e5ea" /></label>
+                        <label id="st-mp-fl-bgcol-lbl" style="display:flex;align-items:center;gap:5px;font-size:11.5px;">底色<input type="color" class="st-vph-round-col" id="st-mp-fl-bgcol" value="#1c1c1e" /></label>
+                      </div>
                     </div>
-                    <div class="st-mp-row">
-                      <span style="font-size:11px;color:var(--mp-sub);">宽度</span>
-                      <input class="st-mp-range" id="st-mp-fl-width" type="range" min="200" max="680" value="340" style="flex:1;" />
-                      <span id="st-mp-fl-width-v" style="font-size:11px;">340px</span>
-                    </div>
-                    <div class="st-mp-row">
-                      <span style="font-size:11px;color:var(--mp-sub);">底色透明</span>
-                      <input class="st-mp-range" id="st-mp-fl-alpha" type="range" min="0" max="95" value="68" style="flex:1;" />
-                      <span id="st-mp-fl-alpha-v" style="font-size:11px;">68%</span>
+                    <div class="st-mp-cell-col">
+                      <div class="st-mp-row">
+                        <span style="font-size:11.5px;color:var(--mp-sub);width:48px;">字号</span>
+                        <div class="st-mp-bar-track" id="st-mp-fl-size-bar"><div class="st-mp-bar-fill" id="st-mp-fl-size-fill"></div></div>
+                        <span id="st-mp-fl-size-v" style="font-size:11px;width:36px;text-align:right;">17px</span>
+                      </div>
+                      <div class="st-mp-row">
+                        <span style="font-size:11.5px;color:var(--mp-sub);width:48px;">宽度</span>
+                        <div class="st-mp-bar-track" id="st-mp-fl-width-bar"><div class="st-mp-bar-fill" id="st-mp-fl-width-fill"></div></div>
+                        <span id="st-mp-fl-width-v" style="font-size:11px;width:36px;text-align:right;">360px</span>
+                      </div>
+                      <div class="st-mp-row" id="st-mp-fl-alpha-row">
+                        <span style="font-size:11.5px;color:var(--mp-sub);width:48px;">底透明</span>
+                        <div class="st-mp-bar-track" id="st-mp-fl-alpha-bar"><div class="st-mp-bar-fill" id="st-mp-fl-alpha-fill"></div></div>
+                        <span id="st-mp-fl-alpha-v" style="font-size:11px;width:36px;text-align:right;">58%</span>
+                      </div>
+                      <div class="st-mp-row" id="st-mp-fl-rad-row">
+                        <span style="font-size:11.5px;color:var(--mp-sub);width:48px;">圆角</span>
+                        <div class="st-mp-bar-track" id="st-mp-fl-rad-bar"><div class="st-mp-bar-fill" id="st-mp-fl-rad-fill"></div></div>
+                        <span id="st-mp-fl-rad-v" style="font-size:11px;width:36px;text-align:right;">16px</span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- 手机抽屉底部悬浮迷你播放条 -->
             <div class="st-mp-mini-dock" id="st-mp-mini-dock">
               <img class="st-mp-song-cov" id="st-mp-dock-cov" alt="" style="width:36px;height:36px;border-radius:8px;" />
               <div class="st-mp-song-info">
@@ -75816,11 +75964,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               <button class="st-mp-icon-btn" id="st-mp-dock-next" type="button">${ICO.next}</button>
             </div>
 
-            <!-- 电脑模式右下角胶囊（还原图1右下角） -->
             <div class="st-mp-desk-corner">
               <div class="st-mp-pill">
-                <button class="st-mp-icon-btn" id="st-mp-desk-lrc-btn" type="button" title="大屏歌词">${ICO.lyrics}</button>
-                <button class="st-mp-icon-btn" id="st-mp-desk-list-btn" type="button" title="打开搜歌 / 歌单 / 账号 / 外观">${ICO.list}</button>
+                <button class="st-mp-icon-btn" id="st-mp-desk-lrc-btn" type="button" title="大屏滚动歌词">${ICO.lyrics}</button>
+                <button class="st-mp-icon-btn" id="st-mp-desk-list-btn" type="button" title="搜歌 / 歌单 / 账号 / 外观">${ICO.list}</button>
               </div>
             </div>
           </div>
@@ -75829,7 +75976,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     `;
     root.appendChild(mpPanel);
 
-    // 独立悬浮歌词 DOM（纯图标悬浮迷你条）
+    // 独立悬浮歌词 + 双击解锁药丸
     let flEl = root.querySelector('#st-tb-float-lrc');
     if (flEl) flEl.remove();
     flEl = doc.createElement('div');
@@ -75847,15 +75994,67 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     `;
     root.appendChild(flEl);
 
+    let flUnlockPill = root.querySelector('#st-tb-fl-unlock-pill');
+    if (flUnlockPill) flUnlockPill.remove();
+    flUnlockPill = doc.createElement('button');
+    flUnlockPill.id = 'st-tb-fl-unlock-pill';
+    flUnlockPill.type = 'button';
+    flUnlockPill.innerHTML = `${ICO.unlock}<span>解锁悬浮歌词</span>`;
+    root.appendChild(flUnlockPill);
+
+    let flUnlockHideTimer = null;
+    const showUnlockPillNearLyrics = () => {
+      const r = flEl.getBoundingClientRect();
+      const minTop = typeof getBadgeMinTop === 'function' ? getBadgeMinTop() : 52;
+      flUnlockPill.style.left = Math.round(clamp(r.left + r.width / 2 - 58, 8, Math.max(8, win.innerWidth - 132))) + 'px';
+      flUnlockPill.style.top = Math.round(clamp(r.top - 36 >= minTop ? r.top - 36 : r.bottom + 8, minTop, win.innerHeight - 44)) + 'px';
+      flUnlockPill.classList.add('open');
+      clearTimeout(flUnlockHideTimer);
+      flUnlockHideTimer = setTimeout(() => { flUnlockPill.classList.remove('open'); }, 4500);
+    };
+    flUnlockPill.addEventListener('click', (e) => {
+      e.stopPropagation();
+      flCfg.locked = false;
+      saveConfig();
+      flUnlockPill.classList.remove('open');
+      syncFloatLrcUI();
+      showImmNotice('悬浮歌词已解锁，现在可以直接拖动位置');
+    });
+
+    // 锁定时双击歌词区域（桌面 dblclick + 手机快速双击 touchend）弹出解锁键
+    const hitLockedFloatLrc = (x, y) => {
+      if (!flCfg.enabled || !flCfg.locked) return false;
+      const r = flEl.getBoundingClientRect();
+      return x >= r.left - 10 && x <= r.right + 10 && y >= r.top - 10 && y <= r.bottom + 10;
+    };
+    const onDocDblClickFl = (e) => {
+      if (hitLockedFloatLrc(e.clientX, e.clientY)) showUnlockPillNearLyrics();
+    };
+    let _lastFlTapTs = 0, _lastFlTapX = 0, _lastFlTapY = 0;
+    const onDocTouchEndFl = (e) => {
+      if (!flCfg.enabled || !flCfg.locked || !e.changedTouches || !e.changedTouches.length) return;
+      const t = e.changedTouches[0];
+      if (!hitLockedFloatLrc(t.clientX, t.clientY)) return;
+      const now = Date.now();
+      if (now - _lastFlTapTs < 340 && Math.hypot(t.clientX - _lastFlTapX, t.clientY - _lastFlTapY) < 42) {
+        _lastFlTapTs = 0;
+        showUnlockPillNearLyrics();
+      } else {
+        _lastFlTapTs = now; _lastFlTapX = t.clientX; _lastFlTapY = t.clientY;
+      }
+    };
+    doc.addEventListener('dblclick', onDocDblClickFl, { passive: true });
+    doc.addEventListener('touchend', onDocTouchEndFl, { passive: true });
+
     // 面板拖动 + 隐形四边缩放
     const mpHead = mpPanel.querySelector('#st-mp-drag-head');
     if (typeof makeToolboxBoxMovableResizable === 'function' && mpHead) {
       const isDesk = win.innerWidth >= 720;
       makeToolboxBoxMovableResizable(mpPanel, mpHead, {
         minW: 310,
-        minH: 390,
+        minH: 400,
         defW: isDesk ? Math.min(780, Math.round(win.innerWidth * 0.88)) : Math.min(368, Math.round(win.innerWidth * 0.94)),
-        defH: isDesk ? Math.min(500, Math.round(win.innerHeight * 0.8)) : Math.min(610, Math.round(win.innerHeight * 0.82)),
+        defH: isDesk ? Math.min(510, Math.round(win.innerHeight * 0.8)) : Math.min(610, Math.round(win.innerHeight * 0.82)),
       });
     }
 
@@ -75864,8 +76063,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
       flEl.addEventListener('pointerdown', (e) => {
         if (flCfg.locked || e.target.closest('button')) return;
-        e.stopPropagation();
-        dragging = true; moved = false;
+        e.stopPropagation(); dragging = true; moved = false;
         const r = flEl.getBoundingClientRect();
         sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
         try { flEl.setPointerCapture(e.pointerId); } catch (_) {}
@@ -75882,77 +76080,99 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const endD = () => {
         if (!dragging) return;
         dragging = false;
-        if (moved) {
-          flCfg.left = parseInt(flEl.style.left, 10) || 12;
-          flCfg.top = parseInt(flEl.style.top, 10) || 76;
-          saveConfig();
-        } else {
-          flEl.classList.toggle('show-bar');
-        }
+        if (moved) { flCfg.left = parseInt(flEl.style.left, 10) || 12; flCfg.top = parseInt(flEl.style.top, 10) || 76; saveConfig(); }
+        else flEl.classList.toggle('show-bar');
       };
       flEl.addEventListener('pointerup', endD);
       flEl.addEventListener('pointercancel', endD);
     })();
 
-    // 应用播放器主题（封面弥散流光 / 跟随酒馆 / 自定义）
+    // ========== 主题与响应式排版同步 ==========
     const syncPlayerThemeUI = () => {
-      const mode = mTheme.mode || 'cover';
+      const mode = mTheme.mode || 'light';
+      mpPanel.classList.toggle('theme-cover', mode === 'cover');
       mpPanel.classList.toggle('theme-st', mode === 'st');
       mpPanel.classList.toggle('theme-custom', mode === 'custom');
       mpPanel.classList.remove('cover-card', 'cover-full', 'cover-vinyl');
       mpPanel.classList.add('cover-' + (mTheme.coverStyle || 'card'));
       mpPanel.style.fontFamily = FONT_MAP[mTheme.font || 'system'] || FONT_MAP.system;
 
-      if (mode === 'st') {
+      if (mode === 'cover') {
+        mpPanel.style.setProperty('--mp-bg', '#252136');
+        mpPanel.style.setProperty('--mp-fg', '#ffffff');
+        mpPanel.style.setProperty('--mp-sub', 'rgba(255,255,255,0.72)');
+        mpPanel.style.setProperty('--mp-accent', '#fa2d48');
+        mpPanel.style.setProperty('--mp-glass', 'rgba(255,255,255,0.13)');
+        mpPanel.style.setProperty('--mp-glass-hover', 'rgba(255,255,255,0.24)');
+        mpPanel.style.setProperty('--mp-card-bg', 'rgba(24,22,36,0.44)');
+        mpPanel.style.setProperty('--mp-border', 'rgba(255,255,255,0.15)');
+        mpPanel.style.setProperty('--mp-inp-bg', 'rgba(0,0,0,0.22)');
+        mpPanel.style.setProperty('--mp-track-bg', 'rgba(255,255,255,0.24)');
+        mpPanel.style.setProperty('--mp-track-fill', '#ffffff');
+      } else if (mode === 'st') {
         const cs = getComputedStyle(root);
-        const bg = cs.getPropertyValue('--tb-bg').trim() || '#1f2330';
-        const fg = cs.getPropertyValue('--tb-text').trim() || '#f1f5f9';
-        const sub = cs.getPropertyValue('--tb-sub').trim() || 'rgba(148,163,184,0.9)';
-        const acc = cs.getPropertyValue('--tb-accent').trim() || '#6b8cff';
-        const bd = cs.getPropertyValue('--tb-border').trim() || 'rgba(148,163,184,0.22)';
-        mpPanel.style.background = bg;
+        const bg = cs.getPropertyValue('--tb-bg').trim() || '#f8f8fb';
+        const fg = cs.getPropertyValue('--tb-text').trim() || '#1d1d1f';
+        const sub = cs.getPropertyValue('--tb-sub').trim() || '#6e6e73';
+        const acc = cs.getPropertyValue('--tb-accent').trim() || '#fa2d48';
+        const bd = cs.getPropertyValue('--tb-border').trim() || 'rgba(128,128,140,0.22)';
+        mpPanel.style.setProperty('--mp-bg', bg);
         mpPanel.style.setProperty('--mp-fg', fg);
         mpPanel.style.setProperty('--mp-sub', sub);
         mpPanel.style.setProperty('--mp-accent', acc);
+        mpPanel.style.setProperty('--mp-glass', 'rgba(128,128,140,0.14)');
+        mpPanel.style.setProperty('--mp-glass-hover', 'rgba(128,128,140,0.24)');
+        mpPanel.style.setProperty('--mp-card-bg', 'rgba(128,128,140,0.08)');
         mpPanel.style.setProperty('--mp-border', bd);
-        mpPanel.style.setProperty('--mp-glass', 'rgba(128,128,148,0.16)');
-        mpPanel.style.setProperty('--mp-glass-hover', 'rgba(128,128,148,0.28)');
-        mpPanel.style.setProperty('--mp-card-bg', 'rgba(128,128,148,0.1)');
+        mpPanel.style.setProperty('--mp-inp-bg', 'rgba(128,128,140,0.12)');
+        mpPanel.style.setProperty('--mp-track-bg', 'rgba(128,128,140,0.25)');
+        mpPanel.style.setProperty('--mp-track-fill', fg);
       } else if (mode === 'custom') {
-        mpPanel.style.background = hexToRgba(mTheme.bgColor || '#1c1b22', mTheme.bgAlpha ?? 0.92);
-        mpPanel.style.setProperty('--mp-fg', mTheme.textColor || '#ffffff');
-        mpPanel.style.setProperty('--mp-sub', mTheme.subColor || '#c7c5d4');
+        mpPanel.style.setProperty('--mp-bg', hexToRgba(mTheme.bgColor || '#f7f7fa', mTheme.bgAlpha ?? 0.96));
+        mpPanel.style.setProperty('--mp-fg', mTheme.textColor || '#1d1d1f');
+        mpPanel.style.setProperty('--mp-sub', mTheme.subColor || '#6e6e73');
         mpPanel.style.setProperty('--mp-accent', mTheme.accentColor || '#fa2d48');
-        mpPanel.style.setProperty('--mp-border', 'rgba(255,255,255,0.16)');
-        mpPanel.style.setProperty('--mp-glass', 'rgba(255,255,255,0.12)');
-        mpPanel.style.setProperty('--mp-glass-hover', 'rgba(255,255,255,0.22)');
-        mpPanel.style.setProperty('--mp-card-bg', 'rgba(255,255,255,0.09)');
+        mpPanel.style.setProperty('--mp-glass', 'rgba(128,128,140,0.14)');
+        mpPanel.style.setProperty('--mp-glass-hover', 'rgba(128,128,140,0.24)');
+        mpPanel.style.setProperty('--mp-card-bg', 'rgba(128,128,140,0.08)');
+        mpPanel.style.setProperty('--mp-border', 'rgba(128,128,140,0.2)');
+        mpPanel.style.setProperty('--mp-inp-bg', 'rgba(128,128,140,0.12)');
+        mpPanel.style.setProperty('--mp-track-bg', 'rgba(128,128,140,0.26)');
+        mpPanel.style.setProperty('--mp-track-fill', mTheme.accentColor || '#fa2d48');
       } else {
-        mpPanel.style.background = '#181720';
-        mpPanel.style.setProperty('--mp-fg', '#ffffff');
-        mpPanel.style.setProperty('--mp-sub', 'rgba(255,255,255,0.68)');
+        // 默认 Apple Music 清爽明亮浅色
+        mpPanel.style.setProperty('--mp-bg', '#f8f8fb');
+        mpPanel.style.setProperty('--mp-fg', '#1d1d1f');
+        mpPanel.style.setProperty('--mp-sub', '#6e6e73');
         mpPanel.style.setProperty('--mp-accent', '#fa2d48');
-        mpPanel.style.setProperty('--mp-border', 'rgba(255,255,255,0.14)');
-        mpPanel.style.setProperty('--mp-glass', 'rgba(255,255,255,0.12)');
-        mpPanel.style.setProperty('--mp-glass-hover', 'rgba(255,255,255,0.22)');
-        mpPanel.style.setProperty('--mp-card-bg', 'rgba(255,255,255,0.09)');
+        mpPanel.style.setProperty('--mp-glass', 'rgba(120,120,128,0.11)');
+        mpPanel.style.setProperty('--mp-glass-hover', 'rgba(120,120,128,0.2)');
+        mpPanel.style.setProperty('--mp-card-bg', 'rgba(255,255,255,0.86)');
+        mpPanel.style.setProperty('--mp-border', 'rgba(60,60,67,0.12)');
+        mpPanel.style.setProperty('--mp-inp-bg', 'rgba(120,120,128,0.11)');
+        mpPanel.style.setProperty('--mp-track-bg', 'rgba(120,120,128,0.22)');
+        mpPanel.style.setProperty('--mp-track-fill', '#1d1d1f');
       }
 
-      const selMode = mpPanel.querySelector('#st-mp-theme-mode'); if (selMode) selMode.value = mode;
-      const selCov = mpPanel.querySelector('#st-mp-cover-style'); if (selCov) selCov.value = mTheme.coverStyle || 'card';
-      const selFont = mpPanel.querySelector('#st-mp-font-sel'); if (selFont) selFont.value = mTheme.font || 'system';
+      mpPanel.querySelectorAll('#st-mp-theme-seg [data-th]').forEach(b => b.classList.toggle('active', b.dataset.th === mode));
+      mpPanel.querySelectorAll('#st-mp-lay-seg [data-lay]').forEach(b => b.classList.toggle('active', b.dataset.lay === (config.musicLayout || 'auto')));
+      mpPanel.querySelectorAll('#st-mp-cov-seg [data-cov]').forEach(b => b.classList.toggle('active', b.dataset.cov === (mTheme.coverStyle || 'card')));
+      mpPanel.querySelectorAll('#st-mp-font-seg [data-fnt]').forEach(b => b.classList.toggle('active', b.dataset.fnt === (mTheme.font || 'system')));
       const custBox = mpPanel.querySelector('#st-mp-custom-cols'); if (custBox) custBox.style.display = mode === 'custom' ? 'flex' : 'none';
-      const cbg = mpPanel.querySelector('#st-mp-th-bg'); if (cbg) cbg.value = mTheme.bgColor || '#1c1b22';
-      const cfg = mpPanel.querySelector('#st-mp-th-fg'); if (cfg) cfg.value = mTheme.textColor || '#ffffff';
-      const csub = mpPanel.querySelector('#st-mp-th-sub'); if (csub) csub.value = mTheme.subColor || '#c7c5d4';
+      const cbg = mpPanel.querySelector('#st-mp-th-bg'); if (cbg) cbg.value = mTheme.bgColor || '#f7f7fa';
+      const cfg = mpPanel.querySelector('#st-mp-th-fg'); if (cfg) cfg.value = mTheme.textColor || '#1d1d1f';
+      const csub = mpPanel.querySelector('#st-mp-th-sub'); if (csub) csub.value = mTheme.subColor || '#6e6e73';
       const cacc = mpPanel.querySelector('#st-mp-th-acc'); if (cacc) cacc.value = mTheme.accentColor || '#fa2d48';
-      const alp = mpPanel.querySelector('#st-mp-th-alpha'); if (alp) alp.value = String(Math.round((mTheme.bgAlpha ?? 0.92) * 100));
-      const alpv = mpPanel.querySelector('#st-mp-th-alpha-v'); if (alpv) alpv.textContent = Math.round((mTheme.bgAlpha ?? 0.92) * 100) + '%';
+      const apPct = Math.round((mTheme.bgAlpha ?? 0.96) * 100);
+      const af = mpPanel.querySelector('#st-mp-th-alpha-fill'); if (af) af.style.width = ((apPct - 35) / 65 * 100).toFixed(1) + '%';
+      const av = mpPanel.querySelector('#st-mp-th-alpha-v'); if (av) av.textContent = apPct + '%';
     };
 
+    // 按面板实际宽度自动响应分屏 / 手机竖版！
     const getResolvedLayout = () => {
       if (config.musicLayout === 'desktop' || config.musicLayout === 'mobile') return config.musicLayout;
-      return win.innerWidth >= 720 ? 'desktop' : 'mobile';
+      const pw = mpPanel.clientWidth || parseInt(mpPanel.style.width, 10) || (win.innerWidth >= 720 ? 740 : 360);
+      return pw >= 580 ? 'desktop' : 'mobile';
     };
 
     const syncLayoutUI = () => {
@@ -75971,7 +76191,6 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         deskLrc.style.display = 'none';
         drawer.classList.toggle('open', mpDrawerOpen);
       }
-
       mpPanel.querySelector('#st-mp-desk-lrc-btn')?.classList.toggle('active', !mpDrawerOpen);
       mpPanel.querySelector('#st-mp-desk-list-btn')?.classList.toggle('active', mpDrawerOpen);
       mpPanel.querySelector('#st-mp-mob-lrc-btn')?.classList.toggle('active', mpMobShowLyrics);
@@ -75980,15 +76199,24 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mpPanel.querySelectorAll('[data-mp-pane]').forEach(p => p.classList.toggle('active', p.dataset.mpPane === mpDrawerTab));
     };
 
+    // 监听播放器面板实际尺寸变化 -> 拖宽自动变左右分屏，拖窄自动变手机竖版！
+    let mpResizeObs = null;
+    if (typeof ResizeObserver === 'function') {
+      mpResizeObs = new ResizeObserver(() => { if (mpPanelOpen && (!config.musicLayout || config.musicLayout === 'auto')) syncLayoutUI(); });
+      mpResizeObs.observe(mpPanel);
+    }
+
     const syncFloatLrcUI = () => {
       flEl.classList.toggle('open', Boolean(flCfg.enabled));
       flEl.classList.toggle('locked', Boolean(flCfg.locked));
-      ['pill', 'outline', 'card', 'neon', 'minimal'].forEach(st => flEl.classList.remove('style-' + st));
-      flEl.classList.add('style-' + (flCfg.style || 'pill'));
+      flEl.classList.toggle('has-bg', Boolean(flCfg.showBg));
+      ['clean', 'outline', 'neon', 'minimal'].forEach(st => flEl.classList.remove('style-' + st));
+      flEl.classList.add('style-' + (flCfg.style || 'clean'));
       flEl.style.fontFamily = FONT_MAP[flCfg.font || 'system'] || FONT_MAP.system;
+      flEl.style.borderRadius = (flCfg.showBg ? clamp(Number(flCfg.radius ?? 16), 0, 32) : 0) + 'px';
 
       const minTop = typeof getBadgeMinTop === 'function' ? getBadgeMinTop() : 52;
-      const w = clamp(Number(flCfg.width || 340), 200, Math.min(680, win.innerWidth - 16));
+      const w = clamp(Number(flCfg.width || 360), 200, Math.min(680, win.innerWidth - 16));
       flEl.style.width = w + 'px';
       if (Number.isFinite(flCfg.left)) {
         flEl.style.left = clamp(flCfg.left, 6, Math.max(6, win.innerWidth - w - 6)) + 'px';
@@ -75999,43 +76227,51 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       }
       flEl.style.top = clamp(Number(flCfg.top || 76), minTop, Math.max(minTop, win.innerHeight - 68)) + 'px';
 
-      let mainCol = flCfg.color || '#ffffff';
-      let subCol = flCfg.subColor || '#d9d9e8';
-      let bgCss = hexToRgba(flCfg.bgColor || '#1b1d2b', flCfg.bgAlpha ?? 0.68);
+      let mainCol = flCfg.color || '#ffffff', subCol = flCfg.subColor || '#e5e5ea';
+      let bgCss = hexToRgba(flCfg.bgColor || '#1c1c1e', flCfg.bgAlpha ?? 0.58);
       if (flCfg.themeMode === 'st') {
         const cs = getComputedStyle(root);
         mainCol = cs.getPropertyValue('--tb-text').trim() || '#ffffff';
         subCol = cs.getPropertyValue('--tb-sub').trim() || '#cbd5e1';
-        bgCss = cs.getPropertyValue('--tb-bg').trim() || 'rgba(25,28,38,0.82)';
+        bgCss = cs.getPropertyValue('--tb-bg').trim() || 'rgba(25,28,38,0.8)';
       }
-      flEl.style.background = flCfg.style === 'outline' ? 'transparent' : bgCss;
+      flEl.style.background = flCfg.showBg ? bgCss : 'transparent';
 
+      const fs = clamp(Number(flCfg.fontSize || 17), 12, 36);
       const mainEl = flEl.querySelector('#st-fl-main');
       const subEl = flEl.querySelector('#st-fl-sub');
-      const fs = clamp(Number(flCfg.fontSize || 16), 12, 34);
       if (mainEl) { mainEl.style.fontSize = fs + 'px'; mainEl.style.color = mainCol; }
       if (subEl) { subEl.style.fontSize = Math.max(11, Math.round(fs * 0.78)) + 'px'; subEl.style.color = subCol; subEl.style.display = flCfg.twoLines === false ? 'none' : 'block'; }
 
       mpPanel.querySelector('#st-mp-fl-top-btn')?.classList.toggle('active', Boolean(flCfg.enabled));
       mpPanel.querySelector('#st-mp-mob-fl-btn')?.classList.toggle('active', Boolean(flCfg.enabled));
-      const onBtn = mpPanel.querySelector('#st-mp-fl-on-btn');
-      if (onBtn) { onBtn.textContent = flCfg.enabled ? '已开启' : '关闭中'; onBtn.classList.toggle('accent', Boolean(flCfg.enabled)); }
-      const lkBtn = mpPanel.querySelector('#st-mp-fl-lock-btn');
-      if (lkBtn) { lkBtn.textContent = flCfg.locked ? '已固定(点解锁)' : '未固定'; lkBtn.classList.toggle('accent', Boolean(flCfg.locked)); }
-      const lnBtn = mpPanel.querySelector('#st-mp-fl-lines-btn'); if (lnBtn) lnBtn.textContent = flCfg.twoLines === false ? '单行' : '双行';
-      const stSel = mpPanel.querySelector('#st-mp-fl-style'); if (stSel) stSel.value = flCfg.style || 'pill';
-      const thSel = mpPanel.querySelector('#st-mp-fl-theme'); if (thSel) thSel.value = flCfg.themeMode || 'custom';
-      const fSel = mpPanel.querySelector('#st-mp-fl-font'); if (fSel) fSel.value = flCfg.font || 'system';
+      mpPanel.querySelector('#st-mp-fl-on-sw')?.classList.toggle('on', Boolean(flCfg.enabled));
+      mpPanel.querySelector('#st-mp-fl-lock-sw')?.classList.toggle('on', Boolean(flCfg.locked));
+      mpPanel.querySelector('#st-mp-fl-bg-sw')?.classList.toggle('on', Boolean(flCfg.showBg));
+      mpPanel.querySelector('#st-mp-fl-lines-sw')?.classList.toggle('on', flCfg.twoLines !== false);
+      mpPanel.querySelectorAll('#st-mp-fl-style-seg [data-fls]').forEach(b => b.classList.toggle('active', b.dataset.fls === (flCfg.style || 'clean')));
+      mpPanel.querySelectorAll('#st-mp-fl-theme-seg [data-flth]').forEach(b => b.classList.toggle('active', b.dataset.flth === (flCfg.themeMode || 'custom')));
+      mpPanel.querySelectorAll('#st-mp-fl-font-seg [data-flf]').forEach(b => b.classList.toggle('active', b.dataset.flf === (flCfg.font || 'system')));
+
       const colRow = mpPanel.querySelector('#st-mp-fl-col-row'); if (colRow) colRow.style.display = flCfg.themeMode === 'st' ? 'none' : 'flex';
+      const bgColLbl = mpPanel.querySelector('#st-mp-fl-bgcol-lbl'); if (bgColLbl) bgColLbl.style.display = flCfg.showBg ? 'flex' : 'none';
+      const alphaRow = mpPanel.querySelector('#st-mp-fl-alpha-row'); if (alphaRow) alphaRow.style.display = flCfg.showBg ? 'flex' : 'none';
+      const radRow = mpPanel.querySelector('#st-mp-fl-rad-row'); if (radRow) radRow.style.display = flCfg.showBg ? 'flex' : 'none';
+
       const c1 = mpPanel.querySelector('#st-mp-fl-col'); if (c1) c1.value = flCfg.color || '#ffffff';
-      const c2 = mpPanel.querySelector('#st-mp-fl-subcol'); if (c2) c2.value = flCfg.subColor || '#d9d9e8';
-      const c3 = mpPanel.querySelector('#st-mp-fl-bgcol'); if (c3) c3.value = flCfg.bgColor || '#1b1d2b';
-      const sz = mpPanel.querySelector('#st-mp-fl-size'); if (sz) sz.value = String(fs);
+      const c2 = mpPanel.querySelector('#st-mp-fl-subcol'); if (c2) c2.value = flCfg.subColor || '#e5e5ea';
+      const c3 = mpPanel.querySelector('#st-mp-fl-bgcol'); if (c3) c3.value = flCfg.bgColor || '#1c1c1e';
+
+      const szf = mpPanel.querySelector('#st-mp-fl-size-fill'); if (szf) szf.style.width = ((fs - 12) / 24 * 100).toFixed(1) + '%';
       const szv = mpPanel.querySelector('#st-mp-fl-size-v'); if (szv) szv.textContent = fs + 'px';
-      const wd = mpPanel.querySelector('#st-mp-fl-width'); if (wd) wd.value = String(w);
+      const wdf = mpPanel.querySelector('#st-mp-fl-width-fill'); if (wdf) wdf.style.width = ((w - 200) / 480 * 100).toFixed(1) + '%';
       const wdv = mpPanel.querySelector('#st-mp-fl-width-v'); if (wdv) wdv.textContent = w + 'px';
-      const ap = mpPanel.querySelector('#st-mp-fl-alpha'); if (ap) ap.value = String(Math.round((flCfg.bgAlpha ?? 0.68) * 100));
-      const apv = mpPanel.querySelector('#st-mp-fl-alpha-v'); if (apv) apv.textContent = Math.round((flCfg.bgAlpha ?? 0.68) * 100) + '%';
+      const apPct = Math.round((flCfg.bgAlpha ?? 0.58) * 100);
+      const apf = mpPanel.querySelector('#st-mp-fl-alpha-fill'); if (apf) apf.style.width = (apPct / 95 * 100).toFixed(1) + '%';
+      const apv = mpPanel.querySelector('#st-mp-fl-alpha-v'); if (apv) apv.textContent = apPct + '%';
+      const radVal = clamp(Number(flCfg.radius ?? 16), 0, 32);
+      const rdf = mpPanel.querySelector('#st-mp-fl-rad-fill'); if (rdf) rdf.style.width = (radVal / 32 * 100).toFixed(1) + '%';
+      const rdv = mpPanel.querySelector('#st-mp-fl-rad-v'); if (rdv) rdv.textContent = radVal + 'px';
     };
 
     const syncMusicGlobalButtons = () => {
@@ -76052,8 +76288,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const qqApi = mpPanel.querySelector('#st-mp-qq-api'); if (qqApi) qqApi.value = mCfg.qqApi || '';
       const qqSt = mpPanel.querySelector('#st-mp-qq-status');
       if (qqSt) qqSt.textContent = mCfg.qqUser?.nickname ? `已登录：${mCfg.qqUser.nickname}` : (mCfg.qqCookie ? '已存 Cookie' : (mCfg.qqApi ? '已填节点' : '未配置'));
-      const ubBtn = mpPanel.querySelector('#st-mp-unblock-btn');
-      if (ubBtn) { const on = mCfg.autoUnblock !== false; ubBtn.textContent = on ? '已开启' : '已关闭'; ubBtn.classList.toggle('accent', on); }
+      mpPanel.querySelector('#st-mp-unblock-btn')?.classList.toggle('on', mCfg.autoUnblock !== false);
     };
 
     const syncFavStarUI = () => {
@@ -76068,16 +76303,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
     const syncPlayModeUI = () => {
       const m = config.musicPlayMode || 'order';
-      const shBtn = mpPanel.querySelector('#st-mp-shuf-btn');
+      mpPanel.querySelector('#st-mp-shuf-btn')?.classList.toggle('active', m === 'random');
       const rpBtn = mpPanel.querySelector('#st-mp-rep-btn');
-      if (shBtn) shBtn.classList.toggle('active', m === 'random');
-      if (rpBtn) {
-        rpBtn.innerHTML = m === 'single' ? ICO.repeat1 : ICO.repeat;
-        rpBtn.classList.toggle('active', m === 'single');
-      }
+      if (rpBtn) { rpBtn.innerHTML = m === 'single' ? ICO.repeat1 : ICO.repeat; rpBtn.classList.toggle('active', m === 'single'); }
     };
 
-    // 渲染双份 Apple Music 景深歌词（电脑右侧 + 手机全屏）
+    // 歌词渲染与滚动
     const deskLrcEl = mpPanel.querySelector('#st-mp-desk-lrc');
     const mobLrcEl = mpPanel.querySelector('#st-mp-mob-lrc');
     let _browseTimer = null;
@@ -76096,13 +76327,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     bindScrollPause(mobLrcEl);
 
     const renderLyricDOM = () => {
-      [deskLrcEl, mobLrcEl].forEach(container => {
-        if (!container) return;
-        container.innerHTML = '';
-        if (!mpLyrics.length) {
-          container.innerHTML = '<div style="padding:48px 12px;color:var(--mp-sub);font-size:15px;font-weight:600;">暂无同步歌词</div>';
-          return;
-        }
+      [deskLrcEl, mobLrcEl].forEach(c => {
+        if (!c) return;
+        c.innerHTML = '';
+        if (!mpLyrics.length) { c.innerHTML = '<div style="padding:48px 10px;color:var(--mp-sub);font-size:15px;font-weight:600;">暂无同步歌词</div>'; return; }
         mpLyrics.forEach((line, idx) => {
           const div = doc.createElement('div');
           div.className = 'st-mp-lrc-row';
@@ -76111,11 +76339,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           div.addEventListener('click', () => {
             if (Number.isFinite(line.time) && mpAudio.duration) {
               mpAudio.currentTime = Math.min(mpAudio.duration, Math.max(0, line.time));
-              mpUserScrollingUntil = 0;
-              updateActiveLyric(true);
+              mpUserScrollingUntil = 0; updateActiveLyric(true);
             }
           });
-          container.appendChild(div);
+          c.appendChild(div);
         });
       });
     };
@@ -76123,9 +76350,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const updateActiveLyric = (forceScroll = false) => {
       const curT = mpAudio.currentTime || 0;
       let idx = -1;
-      for (let i = mpLyrics.length - 1; i >= 0; i--) {
-        if (curT + 0.15 >= mpLyrics[i].time) { idx = i; break; }
-      }
+      for (let i = mpLyrics.length - 1; i >= 0; i--) { if (curT + 0.15 >= mpLyrics[i].time) { idx = i; break; } }
       if (idx === mpActiveLrcIdx && !forceScroll) return;
       mpActiveLrcIdx = idx;
 
@@ -76133,20 +76358,18 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const nextLine = idx >= 0 && mpLyrics[idx + 1] ? mpLyrics[idx + 1] : null;
       const mainTxt = curLine ? curLine.text : (mpCurrent ? `${mpCurrent.name} - ${mpCurrent.artist}` : '在音乐播放器中搜歌或播放歌单');
       const subTxt = curLine ? (curLine.trans || nextLine?.text || '') : '';
-
       const fm = flEl.querySelector('#st-fl-main'); if (fm) fm.textContent = mainTxt;
       const fs = flEl.querySelector('#st-fl-sub'); if (fs) fs.textContent = subTxt;
 
-      [deskLrcEl, mobLrcEl].forEach(container => {
-        if (!container) return;
-        container.querySelectorAll('.st-mp-lrc-row.active').forEach(el => el.classList.remove('active'));
+      [deskLrcEl, mobLrcEl].forEach(c => {
+        if (!c) return;
+        c.querySelectorAll('.st-mp-lrc-row.active').forEach(el => el.classList.remove('active'));
         if (idx >= 0) {
-          const act = container.querySelector(`.st-mp-lrc-row[data-lrc-idx="${idx}"]`);
+          const act = c.querySelector(`.st-mp-lrc-row[data-lrc-idx="${idx}"]`);
           if (act) {
             act.classList.add('active');
             if (forceScroll || Date.now() > mpUserScrollingUntil) {
-              const targetTop = act.offsetTop - container.clientHeight * 0.34;
-              container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+              c.scrollTo({ top: Math.max(0, act.offsetTop - c.clientHeight * 0.34), behavior: 'smooth' });
             }
           }
         }
@@ -76155,46 +76378,30 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
     const setPlayVisualState = (playing) => {
       const ico = playing ? ICO.pause : ICO.play;
-      const p1 = mpPanel.querySelector('#st-mp-play-btn'); if (p1) p1.innerHTML = ico;
-      const p2 = mpPanel.querySelector('#st-mp-dock-play'); if (p2) p2.innerHTML = ico;
-      const p3 = flEl.querySelector('#st-fl-mini-play'); if (p3) p3.innerHTML = ico;
+      ['#st-mp-play-btn', '#st-mp-dock-play'].forEach(s => { const e = mpPanel.querySelector(s); if (e) e.innerHTML = ico; });
+      const f3 = flEl.querySelector('#st-fl-mini-play'); if (f3) f3.innerHTML = ico;
       mpPanel.querySelector('#st-mp-art-card')?.classList.toggle('paused', !playing);
       mpPanel.querySelector('#st-mp-vinyl-disc')?.classList.toggle('playing', playing);
       mpPanel.querySelector('#st-mp-tonearm')?.classList.toggle('playing', playing);
     };
 
     const updateCoverArt = (url) => {
+      ['#st-mp-art-card', '#st-mp-vinyl-cover', '#st-mp-mob-mini-cov', '#st-mp-dock-cov'].forEach(s => { const e = mpPanel.querySelector(s); if (e) e.src = url || ''; });
       const bgImg = mpPanel.querySelector('#st-mp-bg-img');
-      ['#st-mp-art-card', '#st-mp-vinyl-cover', '#st-mp-mob-mini-cov', '#st-mp-dock-cov'].forEach(sel => {
-        const el = mpPanel.querySelector(sel);
-        if (el) el.src = url || '';
-      });
-      if (bgImg) {
-        if (url) { bgImg.src = url; bgImg.classList.add('ready'); }
-        else { bgImg.classList.remove('ready'); bgImg.removeAttribute('src'); }
-      }
+      if (bgImg) { if (url) { bgImg.src = url; bgImg.classList.add('ready'); } else { bgImg.classList.remove('ready'); bgImg.removeAttribute('src'); } }
     };
 
     const playTrackAt = async (index) => {
       if (!mpQueue.length) return;
-      const safeIdx = ((index % mpQueue.length) + mpQueue.length) % mpQueue.length;
-      mpIndex = safeIdx;
-      const tr = mpQueue[safeIdx];
-      mpCurrent = tr;
-      mpLyrics = [];
-      mpActiveLrcIdx = -1;
-
-      const tName = tr.name || '未知歌曲';
-      const tArt = `${tr.artist || '未知歌手'}${tr.album ? ' — ' + tr.album : ''}`;
+      mpIndex = ((index % mpQueue.length) + mpQueue.length) % mpQueue.length;
+      const tr = mpQueue[mpIndex];
+      mpCurrent = tr; mpLyrics = []; mpActiveLrcIdx = -1;
+      const tName = tr.name || '未知歌曲', tArt = `${tr.artist || '未知歌手'}${tr.album ? ' — ' + tr.album : ''}`;
       ['#st-mp-cur-name', '#st-mp-mob-title', '#st-mp-dock-name'].forEach(s => { const e = mpPanel.querySelector(s); if (e) e.textContent = tName; });
       ['#st-mp-cur-artist', '#st-mp-mob-artist', '#st-mp-dock-art'].forEach(s => { const e = mpPanel.querySelector(s); if (e) e.textContent = tArt; });
       updateCoverArt(tr.cover || '');
       const stEl = mpPanel.querySelector('#st-mp-status-tip'); if (stEl) stEl.textContent = '解析完整版...';
-      syncFavStarUI();
-      renderLyricDOM();
-      updateActiveLyric(true);
-      renderPlaylistTracks();
-      renderSearchResults();
+      syncFavStarUI(); renderLyricDOM(); updateActiveLyric(true); renderPlaylistTracks(); renderSearchResults();
 
       const res = await resolveFullTrackUrlAndLrc(tr);
       if (mpCurrent !== tr) return;
@@ -76202,14 +76409,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (res.lrc) { mpLyrics = parseLrc(res.lrc, res.trans || ''); renderLyricDOM(); }
       if (!res.url) {
         if (stEl) stEl.textContent = '解析失败';
-        showImmNotice(`「${tName}」暂未解析到完整版，可登录个人账号或换音源搜索`);
-        setPlayVisualState(false);
-        return;
+        showImmNotice(`「${tName}」暂未解析到完整版，可登录账号或换音源重试`);
+        setPlayVisualState(false); return;
       }
       if (stEl) stEl.textContent = res.badge || '完整版';
       mpAudio.src = res.url;
-      try { await mpAudio.play(); setPlayVisualState(true); }
-      catch (_) { if (stEl) stEl.textContent = '点播放开始'; setPlayVisualState(false); }
+      try { await mpAudio.play(); setPlayVisualState(true); } catch (_) { if (stEl) stEl.textContent = '点击播放'; setPlayVisualState(false); }
       updateActiveLyric(true);
     };
 
@@ -76219,20 +76424,15 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         let r = mpIndex;
         for (let i = 0; i < 6 && r === mpIndex; i++) r = Math.floor(Math.random() * mpQueue.length);
         playTrackAt(r);
-      } else {
-        playTrackAt(mpIndex + step);
-      }
+      } else playTrackAt(mpIndex + step);
     };
 
     mpAudio.addEventListener('timeupdate', () => {
-      const cur = mpAudio.currentTime || 0;
-      const dur = mpAudio.duration || 0;
-      const tc = mpPanel.querySelector('#st-mp-time-cur');
-      const trm = mpPanel.querySelector('#st-mp-time-rem');
-      const sk = mpPanel.querySelector('#st-mp-seek');
+      const cur = mpAudio.currentTime || 0, dur = mpAudio.duration || 0;
+      const tc = mpPanel.querySelector('#st-mp-time-cur'), trm = mpPanel.querySelector('#st-mp-time-rem'), sf = mpPanel.querySelector('#st-mp-seek-fill');
       if (tc) tc.textContent = fmtSec(cur);
       if (trm) trm.textContent = dur > 0 ? '-' + fmtSec(Math.max(0, dur - cur)) : '-0:00';
-      if (sk && dur > 0 && !sk.matches(':active')) sk.value = String(Math.round((cur / dur) * 1000) / 10);
+      if (sf && dur > 0 && !mpScrubbing) sf.style.width = clamp(cur / dur * 100, 0, 100).toFixed(2) + '%';
       updateActiveLyric(false);
     });
     mpAudio.addEventListener('ended', () => {
@@ -76242,38 +76442,45 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpAudio.addEventListener('play', () => setPlayVisualState(true));
     mpAudio.addEventListener('pause', () => setPlayVisualState(false));
 
-    // 渲染歌单下拉选项（包含主歌单、搜歌批量目标歌单、歌单批量复制目标）
-    const renderPlaylistSelects = () => {
-      ['#st-mp-pl-select', '#st-mp-search-target-pl', '#st-mp-pl-copy-target'].forEach(selId => {
-        const sel = mpPanel.querySelector(selId);
-        if (!sel) return;
-        const prev = sel.value;
-        sel.innerHTML = '';
-        config.musicPlaylists.forEach(pl => {
-          const opt = doc.createElement('option');
-          opt.value = pl.id;
-          opt.textContent = `${pl.name} (${pl.tracks.length})`;
-          sel.appendChild(opt);
-        });
-        if (selId === '#st-mp-pl-select') sel.value = config.musicActivePlId;
-        else if (prev && config.musicPlaylists.some(p => p.id === prev)) sel.value = prev;
-        else sel.value = config.musicActivePlId;
+    // 渲染歌单横向胶囊（零 select！）
+    const renderPlaylistChipRow = (containerSel, activeId, onPick, showNewBtn = false) => {
+      const box = mpPanel.querySelector(containerSel);
+      if (!box) return;
+      box.innerHTML = '';
+      config.musicPlaylists.forEach(pl => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.className = 'st-mp-pl-chip' + (pl.id === activeId ? ' active' : '');
+        b.textContent = `${pl.name} (${pl.tracks.length})`;
+        b.addEventListener('click', () => onPick(pl.id));
+        box.appendChild(b);
       });
+      if (showNewBtn) {
+        const nb = doc.createElement('button');
+        nb.type = 'button'; nb.className = 'st-mp-pl-chip'; nb.textContent = '+ 新建歌单';
+        nb.addEventListener('click', () => {
+          const id = 'pl_' + Date.now();
+          config.musicPlaylists.push({ id, name: `自建歌单 ${config.musicPlaylists.length + 1}`, source: 'local', tracks: [] });
+          config.musicActivePlId = id; saveConfig(); renderPlaylistTracks(); renderSearchResults();
+          showImmNotice('已新建歌单');
+        });
+        box.appendChild(nb);
+      }
     };
 
-    // 渲染搜索结果（含多选加入歌单）
-    const syncSearchBatchBar = () => {
+    const renderSearchResults = () => {
       const bar = mpPanel.querySelector('#st-mp-search-batch');
       const cnt = mpPanel.querySelector('#st-mp-search-batch-cnt');
       const mBtn = mpPanel.querySelector('#st-mp-search-multi-btn');
       if (bar) bar.classList.toggle('open', mpSearchMulti);
       if (cnt) cnt.textContent = `已选 ${mpSearchSelected.size} 首`;
       if (mBtn) { mBtn.textContent = mpSearchMulti ? '完成' : '多选'; mBtn.classList.toggle('accent', mpSearchMulti); }
-    };
+      if (!config.musicPlaylists.some(p => p.id === mpSearchTargetPlId)) mpSearchTargetPlId = config.musicActivePlId;
+      renderPlaylistChipRow('#st-mp-search-target-chips', mpSearchTargetPlId, (id) => { mpSearchTargetPlId = id; renderSearchResults(); }, false);
 
-    const renderSearchResults = () => {
-      renderPlaylistSelects();
-      syncSearchBatchBar();
+      const gGrid = mpPanel.querySelector('#st-mp-genre-grid');
+      if (gGrid) gGrid.style.display = mpSearchResults.length ? 'none' : 'grid';
+
       const box = mpPanel.querySelector('#st-mp-search-list');
       if (!box) return;
       box.innerHTML = '';
@@ -76291,45 +76498,41 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           ${mpSearchMulti ? '' : `<button class="st-mp-icon-btn soft" data-act="add" type="button" title="加入当前歌单">${ICO.plus}</button>`}
         `;
         row.addEventListener('click', (e) => {
-          if (mpSearchMulti) {
-            if (mpSearchSelected.has(tr.id)) mpSearchSelected.delete(tr.id); else mpSearchSelected.add(tr.id);
-            renderSearchResults();
-            return;
-          }
+          if (mpSearchMulti) { if (mpSearchSelected.has(tr.id)) mpSearchSelected.delete(tr.id); else mpSearchSelected.add(tr.id); renderSearchResults(); return; }
           if (e.target.closest('[data-act="add"]')) {
             const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
-            if (pl && !pl.tracks.some(x => x.id === tr.id)) {
-              pl.tracks.push({ ...tr }); saveConfig(); renderPlaylistTracks(); syncFavStarUI();
-              showImmNotice(`已加入歌单「${pl.name}」`);
-            } else { showImmNotice('已在当前歌单中'); }
+            if (pl && !pl.tracks.some(x => x.id === tr.id)) { pl.tracks.push({ ...tr }); saveConfig(); renderPlaylistTracks(); syncFavStarUI(); showImmNotice(`已加入「${pl.name}」`); }
+            else showImmNotice('已在当前歌单中');
             return;
           }
-          mpQueue = mpSearchResults.slice();
-          playTrackAt(i);
+          mpQueue = mpSearchResults.slice(); playTrackAt(i);
         });
         box.appendChild(row);
       });
     };
 
-    // 渲染歌单曲目（含多选删除 / 多选复制到其他歌单）
-    const syncPlBatchBar = () => {
-      const bar = mpPanel.querySelector('#st-mp-pl-batch');
-      const cnt = mpPanel.querySelector('#st-mp-pl-batch-cnt');
-      const mBtn = mpPanel.querySelector('#st-mp-pl-multi-btn');
+    const renderPlaylistTracks = () => {
+      renderPlaylistChipRow('#st-mp-pl-chips', config.musicActivePlId, (id) => { config.musicActivePlId = id; mpPlSelected.clear(); saveConfig(); renderPlaylistTracks(); syncFavStarUI(); }, true);
+      if (!config.musicPlaylists.some(p => p.id === mpPlCopyTargetId)) mpPlCopyTargetId = config.musicActivePlId;
+      renderPlaylistChipRow('#st-mp-pl-copy-chips', mpPlCopyTargetId, (id) => { mpPlCopyTargetId = id; renderPlaylistTracks(); }, false);
+
+      const bar = mpPanel.querySelector('#st-mp-pl-batch'), cnt = mpPanel.querySelector('#st-mp-pl-batch-cnt'), mBtn = mpPanel.querySelector('#st-mp-pl-multi-btn');
       if (bar) bar.classList.toggle('open', mpPlMulti);
       if (cnt) cnt.textContent = `已选 ${mpPlSelected.size} 首`;
       if (mBtn) { mBtn.textContent = mpPlMulti ? '完成' : '多选'; mBtn.classList.toggle('accent', mpPlMulti); }
-    };
 
-    const renderPlaylistTracks = () => {
-      renderPlaylistSelects();
-      syncPlBatchBar();
+      const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
+      const hc = mpPanel.querySelector('#st-mp-pl-hero-cov'), hn = mpPanel.querySelector('#st-mp-pl-hero-name'), hs = mpPanel.querySelector('#st-mp-pl-hero-sub');
+      if (hn) hn.textContent = pl ? pl.name : '歌单';
+      if (hs) hs.textContent = `${pl ? pl.tracks.length : 0} 首歌曲`;
+      const firstCov = pl?.tracks?.find(t => t.cover)?.cover || '';
+      if (hc) hc.src = firstCov;
+
       const box = mpPanel.querySelector('#st-mp-pl-tracks');
       if (!box) return;
       box.innerHTML = '';
-      const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
       if (!pl || !pl.tracks.length) {
-        box.innerHTML = '<div style="padding:24px 8px;text-align:center;color:var(--mp-sub);font-size:12px;">当前歌单还没有歌曲，去搜歌多选加入、粘贴歌单链接或导入本地音频吧</div>';
+        box.innerHTML = '<div style="padding:26px 8px;text-align:center;color:var(--mp-sub);font-size:12px;">这个歌单还是空的，去「搜索」多选加入或点右上角导入歌单吧</div>';
         return;
       }
       pl.tracks.forEach((tr, i) => {
@@ -76343,70 +76546,47 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             <div class="st-mp-song-t">${escapeHtmlSimple(tr.name)}</div>
             <div class="st-mp-song-a">${escapeHtmlSimple(tr.artist || '未知歌手')}</div>
           </div>
-          ${mpPlMulti ? '' : `<button class="st-mp-icon-btn" data-act="del" type="button" title="从歌单移除">${ICO.trash}</button>`}
+          ${mpPlMulti ? '' : `<button class="st-mp-icon-btn" data-act="del" type="button" title="移除">${ICO.trash}</button>`}
         `;
         row.addEventListener('click', (e) => {
-          if (mpPlMulti) {
-            if (mpPlSelected.has(tr.id)) mpPlSelected.delete(tr.id); else mpPlSelected.add(tr.id);
-            renderPlaylistTracks();
-            return;
-          }
-          if (e.target.closest('[data-act="del"]')) {
-            pl.tracks.splice(i, 1); saveConfig(); renderPlaylistTracks(); syncFavStarUI();
-            return;
-          }
-          mpQueue = pl.tracks.slice();
-          playTrackAt(i);
+          if (mpPlMulti) { if (mpPlSelected.has(tr.id)) mpPlSelected.delete(tr.id); else mpPlSelected.add(tr.id); renderPlaylistTracks(); return; }
+          if (e.target.closest('[data-act="del"]')) { pl.tracks.splice(i, 1); saveConfig(); renderPlaylistTracks(); syncFavStarUI(); return; }
+          mpQueue = pl.tracks.slice(); playTrackAt(i);
         });
         box.appendChild(row);
       });
     };
 
-    // 外部歌单导入（网易云 / QQ音乐）
     const importExternalPlaylist = async (srcType, rawInput) => {
       const txt = String(rawInput || '').trim();
       if (!txt) { showImmNotice('请先输入歌单链接或纯数字 ID'); return; }
       const mId = txt.match(/(?:id=|playlist\/|disstid=)(\d{4,})/i) || txt.match(/\b(\d{5,})\b/);
-      if (!mId) { showImmNotice('没有识别到有效的歌单数字 ID'); return; }
+      if (!mId) { showImmNotice('未识别到有效的歌单数字 ID'); return; }
       const plId = mId[1];
-      showImmNotice('正在导入歌单，请稍候...');
-      let plName = `${srcType === 'tencent' ? 'QQ歌单' : '网易云歌单'} ${plId}`;
-      let tracks = [];
-
+      showImmNotice('正在导入歌单...');
+      let plName = `${srcType === 'tencent' ? 'QQ歌单' : '网易云歌单'} ${plId}`, tracks = [];
       if (srcType === 'netease') {
         try {
           const d = await callNeteaseApi('/playlist/detail', { id: plId }, Boolean(mCfg.neteaseCookie));
           if (d?.playlist?.name) plName = d.playlist.name;
           const allD = await callNeteaseApi('/playlist/track/all', { id: plId, limit: 150 }, Boolean(mCfg.neteaseCookie));
-          (allD?.songs || d?.playlist?.tracks || []).forEach(s => {
-            tracks.push({
-              id: 'ne_' + s.id, rawId: String(s.id), source: 'netease',
-              name: s.name || '未知歌曲',
-              artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
-              album: s.al?.name || '', cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
-            });
-          });
+          (allD?.songs || d?.playlist?.tracks || []).forEach(s => tracks.push({
+            id: 'ne_' + s.id, rawId: String(s.id), source: 'netease', name: s.name || '未知歌曲',
+            artist: (s.ar || s.artists || []).map(a => a.name).join(' / ') || '未知歌手',
+            album: s.al?.name || '', cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
+          }));
         } catch (_) {}
       } else if (srcType === 'tencent' && getQqBase()) {
         try {
-          const qs = new URLSearchParams({ id: plId });
-          if (mCfg.qqCookie) qs.set('cookie', mCfg.qqCookie);
+          const qs = new URLSearchParams({ id: plId }); if (mCfg.qqCookie) qs.set('cookie', mCfg.qqCookie);
           const d = await mpFetchJson(`${getQqBase()}/songlist?${qs.toString()}`);
-          const info = d?.data || d?.cdlist?.[0];
-          if (info?.dissname) plName = info.dissname;
+          const info = d?.data || d?.cdlist?.[0]; if (info?.dissname) plName = info.dissname;
           (info?.songlist || []).slice(0, 150).forEach(s => {
-            const mid = s.songmid || s.mid || s.id;
-            const albMid = s.albummid || s.album?.mid || '';
-            tracks.push({
-              id: 'qq_' + mid, rawId: String(mid), source: 'tencent',
-              name: s.songname || s.name || '未知歌曲',
-              artist: (s.singer || []).map(a => a.name).join(' / ') || '未知歌手',
-              album: s.albumname || '', cover: albMid ? `https://y.gtimg.cn/music/photo_new/T002R500x500M000${albMid}.jpg` : '',
-            });
+            const mid = s.songmid || s.mid || s.id, albMid = s.albummid || s.album?.mid || '';
+            tracks.push({ id: 'qq_' + mid, rawId: String(mid), source: 'tencent', name: s.songname || s.name || '未知歌曲', artist: (s.singer || []).map(a => a.name).join(' / ') || '未知歌手', album: s.albumname || '', cover: albMid ? `https://y.gtimg.cn/music/photo_new/T002R500x500M000${albMid}.jpg` : '' });
           });
         } catch (_) {}
       }
-
       if (!tracks.length) {
         for (const mir of METING_MIRRORS) {
           try {
@@ -76422,23 +76602,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           } catch (_) {}
         }
       }
-      if (!tracks.length) { showImmNotice('导入失败：请确认歌单为公开状态，或在「账号」页查看 API 配置教程'); return; }
+      if (!tracks.length) { showImmNotice('导入失败：请确认歌单为公开状态，或在「账号」页查看教程'); return; }
       const newId = `pl_${srcType}_${plId}`;
-      const exist = config.musicPlaylists.find(p => p.id === newId);
-      if (exist) { exist.name = plName; exist.tracks = tracks; }
-      else config.musicPlaylists.push({ id: newId, name: plName, source: srcType, tracks });
-      config.musicActivePlId = newId;
-      saveConfig();
-      renderPlaylistTracks();
+      const ex = config.musicPlaylists.find(p => p.id === newId);
+      if (ex) { ex.name = plName; ex.tracks = tracks; } else config.musicPlaylists.push({ id: newId, name: plName, source: srcType, tracks });
+      config.musicActivePlId = newId; saveConfig(); renderPlaylistTracks(); renderSearchResults();
       showImmNotice(`成功导入「${plName}」（共 ${tracks.length} 首）`);
     };
 
-    // ========== 交互事件绑定 ==========
-    const openDrawerTo = (tab) => {
-      mpDrawerTab = tab || mpDrawerTab;
-      mpDrawerOpen = true;
-      syncLayoutUI();
-    };
+    // ========== 绑定所有交互 ==========
+    const openDrawerTo = (tab) => { mpDrawerTab = tab || mpDrawerTab; mpDrawerOpen = true; syncLayoutUI(); };
     const toggleFavCurrent = () => {
       if (!mpCurrent) { showImmNotice('当前没有正在播放的歌曲'); return; }
       const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
@@ -76450,12 +76623,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
     mpPanel.querySelector('#st-mp-close-btn').addEventListener('click', () => toggleMusicPlayer(false));
     mpPanel.querySelector('#st-mp-layout-btn').addEventListener('click', () => {
-      config.musicLayout = getResolvedLayout() === 'desktop' ? 'mobile' : 'desktop';
-      saveConfig(); syncLayoutUI();
+      const ord = ['auto', 'desktop', 'mobile'];
+      const names = { auto: '自动按窗口宽度适配', desktop: '电脑左右分屏', mobile: '手机竖版' };
+      config.musicLayout = ord[(ord.indexOf(config.musicLayout || 'auto') + 1) % ord.length];
+      saveConfig(); syncPlayerThemeUI(); syncLayoutUI();
+      showImmNotice(`排版已切换为：${names[config.musicLayout]}`);
     });
     mpPanel.querySelector('#st-mp-style-quick-btn').addEventListener('click', () => {
-      if (mpDrawerOpen && mpDrawerTab === 'style') { mpDrawerOpen = false; syncLayoutUI(); }
-      else openDrawerTo('style');
+      if (mpDrawerOpen && mpDrawerTab === 'style') { mpDrawerOpen = false; syncLayoutUI(); } else openDrawerTo('style');
     });
     mpPanel.querySelector('#st-mp-fl-top-btn').addEventListener('click', () => toggleFloatLyrics());
     mpPanel.querySelector('#st-mp-mob-fl-btn').addEventListener('click', () => toggleFloatLyrics());
@@ -76469,19 +76644,17 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpPanel.querySelector('#st-mp-mob-fav-btn').addEventListener('click', toggleFavCurrent);
     mpPanel.querySelector('#st-mp-cover-cycle-btn').addEventListener('click', () => {
       const ord = ['card', 'full', 'vinyl'];
+      const names = { card: '圆角专辑封面', full: '沉浸全幅渐隐', vinyl: '旋转黑胶唱片' };
       mTheme.coverStyle = ord[(ord.indexOf(mTheme.coverStyle || 'card') + 1) % ord.length];
       saveConfig(); syncPlayerThemeUI();
+      showImmNotice(`封面样式：${names[mTheme.coverStyle]}`);
     });
-
-    mpPanel.querySelectorAll('[data-mp-tab]').forEach(btn => {
-      btn.addEventListener('click', () => { mpDrawerTab = btn.dataset.mpTab; syncLayoutUI(); });
-    });
+    mpPanel.querySelectorAll('[data-mp-tab]').forEach(b => b.addEventListener('click', () => { mpDrawerTab = b.dataset.mpTab; syncLayoutUI(); }));
 
     const doPlayPause = () => {
       if (!mpCurrent) {
         const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
-        if (pl?.tracks?.length) { mpQueue = pl.tracks.slice(); playTrackAt(0); }
-        else openDrawerTo('search');
+        if (pl?.tracks?.length) { mpQueue = pl.tracks.slice(); playTrackAt(0); } else openDrawerTo('search');
         return;
       }
       if (mpAudio.paused) mpAudio.play().catch(() => {}); else mpAudio.pause();
@@ -76492,143 +76665,141 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpPanel.querySelector('#st-mp-shuf-btn').addEventListener('click', () => {
       config.musicPlayMode = config.musicPlayMode === 'random' ? 'order' : 'random';
       saveConfig(); syncPlayModeUI();
+      showImmNotice(config.musicPlayMode === 'random' ? '已切换为：随机播放' : '已切换为：顺序播放');
     });
     mpPanel.querySelector('#st-mp-rep-btn').addEventListener('click', () => {
       config.musicPlayMode = config.musicPlayMode === 'single' ? 'order' : 'single';
       saveConfig(); syncPlayModeUI();
+      showImmNotice(config.musicPlayMode === 'single' ? '已切换为：单曲循环' : '已切换为：列表顺序播放');
     });
-    mpPanel.querySelector('#st-mp-seek').addEventListener('input', (e) => {
-      if (mpAudio.duration) mpAudio.currentTime = mpAudio.duration * (Number(e.target.value) / 100);
-    });
-    const setVol = (pct) => {
-      const v = clamp(Number(pct) / 100, 0, 1);
-      mpAudio.volume = v; config.musicVolume = v; saveConfig();
-      const v1 = mpPanel.querySelector('#st-mp-vol-top'); if (v1) v1.value = String(Math.round(v * 100));
-      const v2 = mpPanel.querySelector('#st-mp-vol-mob'); if (v2) v2.value = String(Math.round(v * 100));
-    };
-    mpPanel.querySelector('#st-mp-vol-top').addEventListener('input', (e) => setVol(e.target.value));
-    mpPanel.querySelector('#st-mp-vol-mob').addEventListener('input', (e) => setVol(e.target.value));
 
-    // 手机底部迷你播放条
+    // 无圆球进度条 & 音量条绑定
+    bindPillBar(mpPanel.querySelector('#st-mp-seek-bar'), mpPanel.querySelector('#st-mp-seek-fill'), (ratio, done) => {
+      if (mpAudio.duration && done) mpAudio.currentTime = mpAudio.duration * ratio;
+      else if (mpAudio.duration) {
+        const t = mpAudio.duration * ratio;
+        const tc = mpPanel.querySelector('#st-mp-time-cur'); if (tc) tc.textContent = fmtSec(t);
+      }
+    }, () => { mpScrubbing = true; }, () => { mpScrubbing = false; });
+
+    const setVolRatio = (r) => {
+      const v = clamp(Number(r), 0, 1);
+      mpAudio.volume = v; config.musicVolume = v; saveConfig();
+      const pct = (v * 100).toFixed(1) + '%';
+      const f1 = mpPanel.querySelector('#st-mp-vol-top-fill'); if (f1) f1.style.width = pct;
+      const f2 = mpPanel.querySelector('#st-mp-vol-mob-fill'); if (f2) f2.style.width = pct;
+    };
+    bindPillBar(mpPanel.querySelector('#st-mp-vol-top-bar'), mpPanel.querySelector('#st-mp-vol-top-fill'), (r) => setVolRatio(r));
+    bindPillBar(mpPanel.querySelector('#st-mp-vol-mob-bar'), mpPanel.querySelector('#st-mp-vol-mob-fill'), (r) => setVolRatio(r));
+
     mpPanel.querySelector('#st-mp-mini-dock').addEventListener('click', (e) => {
       if (e.target.closest('#st-mp-dock-play')) { doPlayPause(); return; }
       if (e.target.closest('#st-mp-dock-next')) { playNextTrack(1); return; }
       mpDrawerOpen = false; syncLayoutUI();
     });
 
-    // 搜索与多选加入歌单
-    const doSearch = async () => {
-      const kw = mpPanel.querySelector('#st-mp-search-inp').value.trim();
-      const srcType = mpPanel.querySelector('#st-mp-search-src').value;
+    // 搜索交互
+    const searchInp = mpPanel.querySelector('#st-mp-search-inp');
+    const searchClr = mpPanel.querySelector('#st-mp-search-clear');
+    const doSearch = async (overrideKw) => {
+      const kw = (typeof overrideKw === 'string' ? overrideKw : searchInp.value).trim();
       if (!kw) return;
+      searchInp.value = kw;
+      if (searchClr) searchClr.style.display = 'inline-flex';
       const st = mpPanel.querySelector('#st-mp-search-status');
       st.textContent = '正在搜索完整版音源...';
       mpSearchSelected.clear();
-      mpSearchResults = await searchTracks(kw, srcType);
-      st.textContent = mpSearchResults.length ? `找到 ${mpSearchResults.length} 首歌曲，点击播放或点「多选」批量加入歌单` : '未搜到结果，可换一个音源重试';
+      mpSearchResults = await searchTracks(kw, mpSearchSrc);
+      st.textContent = mpSearchResults.length ? `找到 ${mpSearchResults.length} 首歌曲，点击播放或点「多选」批量加入歌单` : '未搜到结果，可切换音源再试';
       renderSearchResults();
     };
-    mpPanel.querySelector('#st-mp-search-btn').addEventListener('click', doSearch);
-    mpPanel.querySelector('#st-mp-search-inp').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
-    mpPanel.querySelector('#st-mp-search-multi-btn').addEventListener('click', () => {
-      mpSearchMulti = !mpSearchMulti;
-      if (!mpSearchMulti) mpSearchSelected.clear();
-      renderSearchResults();
-    });
+    searchInp.addEventListener('input', () => { if (searchClr) searchClr.style.display = searchInp.value ? 'inline-flex' : 'none'; });
+    searchInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+    searchClr.addEventListener('click', () => { searchInp.value = ''; searchClr.style.display = 'none'; mpSearchResults = []; renderSearchResults(); });
+    mpPanel.querySelector('#st-mp-search-btn').addEventListener('click', () => doSearch());
+    mpPanel.querySelectorAll('#st-mp-search-src-seg [data-src]').forEach(b => b.addEventListener('click', () => {
+      mpSearchSrc = b.dataset.src; mCfg.source = mpSearchSrc; saveConfig();
+      mpPanel.querySelectorAll('#st-mp-search-src-seg [data-src]').forEach(x => x.classList.toggle('active', x.dataset.src === mpSearchSrc));
+      if (searchInp.value.trim()) doSearch();
+    }));
+    mpPanel.querySelectorAll('#st-mp-genre-grid [data-q]').forEach(c => c.addEventListener('click', () => doSearch(c.dataset.q)));
+    mpPanel.querySelector('#st-mp-search-multi-btn').addEventListener('click', () => { mpSearchMulti = !mpSearchMulti; if (!mpSearchMulti) mpSearchSelected.clear(); renderSearchResults(); });
     mpPanel.querySelector('#st-mp-search-selall').addEventListener('click', () => {
       if (mpSearchSelected.size === mpSearchResults.length) mpSearchSelected.clear();
       else mpSearchResults.forEach(tr => mpSearchSelected.add(tr.id));
       renderSearchResults();
     });
     mpPanel.querySelector('#st-mp-search-add-batch').addEventListener('click', () => {
-      if (!mpSearchSelected.size) { showImmNotice('请先勾选要加入的歌曲'); return; }
-      const targetId = mpPanel.querySelector('#st-mp-search-target-pl').value || config.musicActivePlId;
-      const pl = config.musicPlaylists.find(p => p.id === targetId) || config.musicPlaylists[0];
+      if (!mpSearchSelected.size) { showImmNotice('请先勾选歌曲'); return; }
+      const pl = config.musicPlaylists.find(p => p.id === mpSearchTargetPlId) || config.musicPlaylists[0];
       let added = 0;
-      mpSearchResults.forEach(tr => {
-        if (mpSearchSelected.has(tr.id) && !pl.tracks.some(x => x.id === tr.id)) {
-          pl.tracks.push({ ...tr }); added++;
-        }
-      });
+      mpSearchResults.forEach(tr => { if (mpSearchSelected.has(tr.id) && !pl.tracks.some(x => x.id === tr.id)) { pl.tracks.push({ ...tr }); added++; } });
       mpSearchSelected.clear(); mpSearchMulti = false;
       saveConfig(); renderSearchResults(); renderPlaylistTracks(); syncFavStarUI();
       showImmNotice(`已批量加入 ${added} 首到「${pl.name}」`);
     });
 
-    // 歌单多选删除 & 批量加入其他歌单
-    mpPanel.querySelector('#st-mp-pl-select').addEventListener('change', (e) => {
-      config.musicActivePlId = e.target.value; mpPlSelected.clear(); saveConfig(); renderPlaylistTracks(); syncFavStarUI();
+    // 歌单交互
+    mpPanel.querySelector('#st-mp-pl-imp-toggle').addEventListener('click', () => {
+      mpImpOpen = !mpImpOpen;
+      mpPanel.querySelector('#st-mp-imp-box').style.display = mpImpOpen ? 'flex' : 'none';
     });
+    mpPanel.querySelectorAll('#st-mp-imp-src-seg [data-isrc]').forEach(b => b.addEventListener('click', () => {
+      mpImpSrc = b.dataset.isrc;
+      mpPanel.querySelectorAll('#st-mp-imp-src-seg [data-isrc]').forEach(x => x.classList.toggle('active', x.dataset.isrc === mpImpSrc));
+    }));
+    mpPanel.querySelector('#st-mp-imp-btn').addEventListener('click', () => importExternalPlaylist(mpImpSrc, mpPanel.querySelector('#st-mp-imp-inp').value));
     mpPanel.querySelector('#st-mp-pl-playall-btn').addEventListener('click', () => {
       const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
       if (!pl?.tracks?.length) { showImmNotice('当前歌单为空'); return; }
+      config.musicPlayMode = 'order'; syncPlayModeUI();
       mpQueue = pl.tracks.slice(); playTrackAt(0);
     });
-    mpPanel.querySelector('#st-mp-pl-new-btn').addEventListener('click', () => {
-      const id = 'pl_' + Date.now();
-      config.musicPlaylists.push({ id, name: `自建歌单 ${config.musicPlaylists.length + 1}`, source: 'local', tracks: [] });
-      config.musicActivePlId = id; saveConfig(); renderPlaylistTracks();
+    mpPanel.querySelector('#st-mp-pl-shufall-btn').addEventListener('click', () => {
+      const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
+      if (!pl?.tracks?.length) { showImmNotice('当前歌单为空'); return; }
+      config.musicPlayMode = 'random'; saveConfig(); syncPlayModeUI();
+      mpQueue = pl.tracks.slice(); playTrackAt(Math.floor(Math.random() * mpQueue.length));
+      showImmNotice('已开始随机播放当前歌单');
     });
-    mpPanel.querySelector('#st-mp-pl-multi-btn').addEventListener('click', () => {
-      mpPlMulti = !mpPlMulti;
-      if (!mpPlMulti) mpPlSelected.clear();
-      renderPlaylistTracks();
-    });
+    mpPanel.querySelector('#st-mp-pl-multi-btn').addEventListener('click', () => { mpPlMulti = !mpPlMulti; if (!mpPlMulti) mpPlSelected.clear(); renderPlaylistTracks(); });
     mpPanel.querySelector('#st-mp-pl-selall').addEventListener('click', () => {
       const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
       if (!pl) return;
-      if (mpPlSelected.size === pl.tracks.length) mpPlSelected.clear();
-      else pl.tracks.forEach(tr => mpPlSelected.add(tr.id));
+      if (mpPlSelected.size === pl.tracks.length) mpPlSelected.clear(); else pl.tracks.forEach(tr => mpPlSelected.add(tr.id));
       renderPlaylistTracks();
     });
     mpPanel.querySelector('#st-mp-pl-copy-batch').addEventListener('click', () => {
       if (!mpPlSelected.size) { showImmNotice('请先勾选歌曲'); return; }
       const curPl = config.musicPlaylists.find(p => p.id === config.musicActivePlId);
-      const tgtId = mpPanel.querySelector('#st-mp-pl-copy-target').value;
-      const tgtPl = config.musicPlaylists.find(p => p.id === tgtId);
+      const tgtPl = config.musicPlaylists.find(p => p.id === mpPlCopyTargetId);
       if (!curPl || !tgtPl) return;
       let added = 0;
-      curPl.tracks.forEach(tr => {
-        if (mpPlSelected.has(tr.id) && !tgtPl.tracks.some(x => x.id === tr.id)) { tgtPl.tracks.push({ ...tr }); added++; }
-      });
-      mpPlSelected.clear(); mpPlMulti = false;
-      saveConfig(); renderPlaylistTracks();
-      showImmNotice(`已批量加入 ${added} 首到「${tgtPl.name}」`);
+      curPl.tracks.forEach(tr => { if (mpPlSelected.has(tr.id) && !tgtPl.tracks.some(x => x.id === tr.id)) { tgtPl.tracks.push({ ...tr }); added++; } });
+      mpPlSelected.clear(); mpPlMulti = false; saveConfig(); renderPlaylistTracks();
+      showImmNotice(`已复制 ${added} 首到「${tgtPl.name}」`);
     });
     mpPanel.querySelector('#st-mp-pl-del-batch').addEventListener('click', () => {
       if (!mpPlSelected.size) { showImmNotice('请先勾选要删除的歌曲'); return; }
       const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId);
       if (!pl) return;
-      const delCnt = mpPlSelected.size;
+      const cnt = mpPlSelected.size;
       openGuardConfirm({
-        title: '批量删除歌曲',
-        body: `确定要从「${pl.name}」里删除选中的 ${delCnt} 首歌曲吗？`,
-        confirmText: '确认删除',
-        onConfirm: () => {
-          pl.tracks = pl.tracks.filter(tr => !mpPlSelected.has(tr.id));
-          mpPlSelected.clear(); mpPlMulti = false;
-          saveConfig(); renderPlaylistTracks(); syncFavStarUI();
-          showImmNotice(`已删除 ${delCnt} 首歌曲`);
-        },
+        title: '批量删除歌曲', body: `确定要从「${pl.name}」中移除选中的 ${cnt} 首歌曲吗？`, confirmText: '确认删除',
+        onConfirm: () => { pl.tracks = pl.tracks.filter(tr => !mpPlSelected.has(tr.id)); mpPlSelected.clear(); mpPlMulti = false; saveConfig(); renderPlaylistTracks(); syncFavStarUI(); showImmNotice(`已删除 ${cnt} 首歌曲`); },
       });
-    });
-    mpPanel.querySelector('#st-mp-imp-btn').addEventListener('click', () => {
-      importExternalPlaylist(mpPanel.querySelector('#st-mp-imp-src').value, mpPanel.querySelector('#st-mp-imp-inp').value);
     });
     mpPanel.querySelector('#st-mp-pl-local-btn').addEventListener('click', () => mpPanel.querySelector('#st-mp-local-file').click());
     mpPanel.querySelector('#st-mp-local-file').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
       const lrcFiles = new Map();
-      for (const f of files) {
-        if (/\.lrc$/i.test(f.name)) { try { lrcFiles.set(f.name.replace(/\.lrc$/i, '').toLowerCase(), await f.text()); } catch (_) {} }
-      }
+      for (const f of files) { if (/\.lrc$/i.test(f.name)) { try { lrcFiles.set(f.name.replace(/\.lrc$/i, '').toLowerCase(), await f.text()); } catch (_) {} } }
       const pl = config.musicPlaylists.find(p => p.id === config.musicActivePlId) || config.musicPlaylists[0];
       let added = 0;
       files.forEach(f => {
         if (/\.lrc$/i.test(f.name)) return;
-        const base = f.name.replace(/\.[^.]+$/, '');
-        const id = 'loc_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
+        const base = f.name.replace(/\.[^.]+$/, ''), id = 'loc_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
         mpLocalBlobMap.set(id, { url: URL.createObjectURL(f), lrcText: lrcFiles.get(base.toLowerCase()) || '' });
         pl.tracks.push({ id, rawId: id, source: 'local', name: base, artist: '本地音频', album: '', cover: '' });
         added++;
@@ -76637,29 +76808,24 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (added) { saveConfig(); renderPlaylistTracks(); showImmNotice(`已导入 ${added} 首本地音频`); }
     });
 
-    // 账号 & 教程折叠
+    // 账号交互
     const stopQrPoll = () => { if (mpQrTimer) { clearInterval(mpQrTimer); mpQrTimer = null; } };
     mpPanel.querySelector('#st-mp-ne-guide-btn').addEventListener('click', () => mpPanel.querySelector('#st-mp-ne-guide').classList.toggle('open'));
     mpPanel.querySelector('#st-mp-qq-guide-btn').addEventListener('click', () => mpPanel.querySelector('#st-mp-qq-guide').classList.toggle('open'));
     mpPanel.querySelector('#st-mp-ne-api').addEventListener('change', (e) => { mCfg.neteaseApi = e.target.value.trim().replace(/\/+$/, ''); saveConfig(); });
     mpPanel.querySelector('#st-mp-ne-qr-btn').addEventListener('click', async () => {
       stopQrPoll();
-      const box = mpPanel.querySelector('#st-mp-ne-qr-box');
-      const img = mpPanel.querySelector('#st-mp-ne-qr-img');
-      const tip = mpPanel.querySelector('#st-mp-ne-qr-tip');
-      box.style.display = 'flex';
-      tip.textContent = '正在生成网易云二维码...';
+      const box = mpPanel.querySelector('#st-mp-ne-qr-box'), img = mpPanel.querySelector('#st-mp-ne-qr-img'), tip = mpPanel.querySelector('#st-mp-ne-qr-tip');
+      box.style.display = 'flex'; tip.textContent = '正在生成网易云二维码...';
       try {
-        const kData = await callNeteaseApi('/login/qr/key', {}, false);
-        const unikey = kData?.data?.unikey;
-        if (!unikey) throw new Error('no key');
-        const cData = await callNeteaseApi('/login/qr/create', { key: unikey, qrimg: 'true' }, false);
-        img.src = cData?.data?.qrimg || '';
-        tip.textContent = '请用网易云音乐 App 扫码确认登录';
+        const kd = await callNeteaseApi('/login/qr/key', {}, false);
+        const uk = kd?.data?.unikey; if (!uk) throw new Error('no key');
+        const cd = await callNeteaseApi('/login/qr/create', { key: uk, qrimg: 'true' }, false);
+        img.src = cd?.data?.qrimg || ''; tip.textContent = '请用网易云音乐 App 扫码确认';
         mpQrTimer = setInterval(async () => {
           try {
-            const st = await callNeteaseApi('/login/qr/check', { key: unikey }, false);
-            if (st?.code === 800) { tip.textContent = '二维码已过期，请重新点击扫码登录'; stopQrPoll(); }
+            const st = await callNeteaseApi('/login/qr/check', { key: uk }, false);
+            if (st?.code === 800) { tip.textContent = '二维码已过期，请重新点击扫码'; stopQrPoll(); }
             else if (st?.code === 802) { tip.textContent = '已扫码，请在手机上点击确认'; }
             else if (st?.code === 803 && st.cookie) {
               stopQrPoll(); mCfg.neteaseCookie = st.cookie;
@@ -76669,7 +76835,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             }
           } catch (_) {}
         }, 2500);
-      } catch (_) { tip.textContent = '公共节点繁忙，请点「获取教程」复制 MUSIC_U 登录或填自建 API 地址'; }
+      } catch (_) { tip.textContent = '公共节点繁忙，点「教程」复制 MUSIC_U 登录或填自建 API'; }
     });
     mpPanel.querySelector('#st-mp-ne-ck-save').addEventListener('click', async () => {
       const ck = mpPanel.querySelector('#st-mp-ne-cookie').value.trim();
@@ -76690,13 +76856,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         for (const p of (plData?.playlist || []).slice(0, 8)) {
           try {
             const trD = await callNeteaseApi('/playlist/track/all', { id: p.id, limit: 100 }, true);
-            const tracks = (trD?.songs || []).map(s => ({
-              id: 'ne_' + s.id, rawId: String(s.id), source: 'netease',
-              name: s.name || '未知歌曲', artist: (s.ar || []).map(a => a.name).join(' / ') || '未知歌手',
-              album: s.al?.name || '', cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '',
-            }));
-            const pid = 'pl_netease_' + p.id;
-            const ex = config.musicPlaylists.find(x => x.id === pid);
+            const tracks = (trD?.songs || []).map(s => ({ id: 'ne_' + s.id, rawId: String(s.id), source: 'netease', name: s.name || '未知歌曲', artist: (s.ar || []).map(a => a.name).join(' / ') || '未知歌手', album: s.al?.name || '', cover: s.al?.picUrl ? `${s.al.picUrl}?param=400y400` : '' }));
+            const pid = 'pl_netease_' + p.id, ex = config.musicPlaylists.find(x => x.id === pid);
             if (ex) { ex.name = p.name; ex.tracks = tracks; } else config.musicPlaylists.push({ id: pid, name: p.name, source: 'netease', tracks });
             synced++;
           } catch (_) {}
@@ -76705,71 +76866,72 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       } catch (_) { showImmNotice('同步失败：请检查 Cookie 或更换 API 节点'); }
     });
     mpPanel.querySelector('#st-mp-ne-logout-btn').addEventListener('click', () => {
-      openGuardConfirm({ title: '退出网易云账号', body: '确定清除已保存的网易云登录状态吗？', confirmText: '确认退出', onConfirm: () => { stopQrPoll(); mCfg.neteaseCookie = ''; mCfg.neteaseUser = null; saveConfig(); syncAccountUI(); showImmNotice('已退出网易云账号'); } });
+      openGuardConfirm({ title: '退出网易云账号', body: '确定清除已保存的网易云登录信息吗？', confirmText: '确认退出', onConfirm: () => { stopQrPoll(); mCfg.neteaseCookie = ''; mCfg.neteaseUser = null; saveConfig(); syncAccountUI(); showImmNotice('已退出网易云账号'); } });
     });
-
     mpPanel.querySelector('#st-mp-qq-save').addEventListener('click', () => {
       mCfg.qqApi = mpPanel.querySelector('#st-mp-qq-api').value.trim().replace(/\/+$/, '');
-      const ck = mpPanel.querySelector('#st-mp-qq-cookie').value.trim();
-      if (ck) mCfg.qqCookie = ck;
+      const ck = mpPanel.querySelector('#st-mp-qq-cookie').value.trim(); if (ck) mCfg.qqCookie = ck;
       const uinM = String(mCfg.qqCookie || '').match(/(?:^|;\s*)uin=o?(\d+)/i);
       if (uinM) mCfg.qqUser = { uin: uinM[1], nickname: 'QQ ' + uinM[1] };
       saveConfig(); syncAccountUI(); showImmNotice('QQ 音乐配置已保存');
     });
     mpPanel.querySelector('#st-mp-qq-sync-btn').addEventListener('click', async () => {
-      if (!getQqBase() || !mCfg.qqCookie) { showImmNotice('同步 QQ 个人歌单需填写 QQ API 与 Cookie；免登录可直接在「歌单」页粘贴链接导入'); return; }
+      if (!getQqBase() || !mCfg.qqCookie) { showImmNotice('同步 QQ 个人歌单需填 QQ API 与 Cookie；免登录可在歌单页粘贴链接导入'); return; }
       const uin = mCfg.qqUser?.uin || (String(mCfg.qqCookie).match(/(?:^|;\s*)uin=o?(\d+)/i)?.[1] || '');
-      if (!uin) { showImmNotice('Cookie 中未找到 uin'); return; }
+      if (!uin) { showImmNotice('Cookie 中未识别到 uin'); return; }
       try {
         const d = await mpFetchJson(`${getQqBase()}/user/songlist?id=${encodeURIComponent(uin)}&cookie=${encodeURIComponent(mCfg.qqCookie)}`);
-        let cnt = 0;
-        for (const item of (d?.data?.list || []).slice(0, 6)) { if (item.tid) { await importExternalPlaylist('tencent', String(item.tid)); cnt++; } }
-        showImmNotice(cnt ? `已同步 ${cnt} 个 QQ 音乐歌单` : '未拉取到公开歌单');
-      } catch (_) { showImmNotice('QQ API 连接失败，可直接去「歌单」页粘贴链接导入'); }
+        let cnt = 0; for (const it of (d?.data?.list || []).slice(0, 6)) { if (it.tid) { await importExternalPlaylist('tencent', String(it.tid)); cnt++; } }
+        showImmNotice(cnt ? `已同步 ${cnt} 个 QQ 歌单` : '未拉取到公开歌单');
+      } catch (_) { showImmNotice('QQ API 连接失败，可在歌单页粘贴链接导入'); }
     });
     mpPanel.querySelector('#st-mp-qq-logout-btn').addEventListener('click', () => {
       openGuardConfirm({ title: '清除 QQ 音乐配置', body: '确定清除已保存的 QQ 音乐 Cookie 与 API 地址吗？', confirmText: '确认清除', onConfirm: () => { mCfg.qqCookie = ''; mCfg.qqUser = null; mCfg.qqApi = ''; saveConfig(); syncAccountUI(); showImmNotice('已清除 QQ 音乐配置'); } });
     });
     mpPanel.querySelector('#st-mp-unblock-btn').addEventListener('click', () => { mCfg.autoUnblock = !(mCfg.autoUnblock !== false); saveConfig(); syncAccountUI(); });
 
-    // 外观与悬浮歌词设置事件
-    mpPanel.querySelector('#st-mp-theme-mode').addEventListener('change', (e) => { mTheme.mode = e.target.value; saveConfig(); syncPlayerThemeUI(); });
-    mpPanel.querySelector('#st-mp-cover-style').addEventListener('change', (e) => { mTheme.coverStyle = e.target.value; saveConfig(); syncPlayerThemeUI(); });
-    mpPanel.querySelector('#st-mp-font-sel').addEventListener('change', (e) => { mTheme.font = e.target.value; saveConfig(); syncPlayerThemeUI(); });
+    // 外观与浮词设置交互（全药丸与无圆球滑条）
+    mpPanel.querySelectorAll('#st-mp-theme-seg [data-th]').forEach(b => b.addEventListener('click', () => { mTheme.mode = b.dataset.th; saveConfig(); syncPlayerThemeUI(); }));
+    mpPanel.querySelectorAll('#st-mp-lay-seg [data-lay]').forEach(b => b.addEventListener('click', () => { config.musicLayout = b.dataset.lay; saveConfig(); syncPlayerThemeUI(); syncLayoutUI(); }));
+    mpPanel.querySelectorAll('#st-mp-cov-seg [data-cov]').forEach(b => b.addEventListener('click', () => { mTheme.coverStyle = b.dataset.cov; saveConfig(); syncPlayerThemeUI(); }));
+    mpPanel.querySelectorAll('#st-mp-font-seg [data-fnt]').forEach(b => b.addEventListener('click', () => { mTheme.font = b.dataset.fnt; saveConfig(); syncPlayerThemeUI(); }));
     mpPanel.querySelector('#st-mp-th-bg').addEventListener('input', (e) => { mTheme.bgColor = e.target.value; saveConfig(); syncPlayerThemeUI(); });
     mpPanel.querySelector('#st-mp-th-fg').addEventListener('input', (e) => { mTheme.textColor = e.target.value; saveConfig(); syncPlayerThemeUI(); });
     mpPanel.querySelector('#st-mp-th-sub').addEventListener('input', (e) => { mTheme.subColor = e.target.value; saveConfig(); syncPlayerThemeUI(); });
     mpPanel.querySelector('#st-mp-th-acc').addEventListener('input', (e) => { mTheme.accentColor = e.target.value; saveConfig(); syncPlayerThemeUI(); });
-    mpPanel.querySelector('#st-mp-th-alpha').addEventListener('input', (e) => { mTheme.bgAlpha = (Number(e.target.value) || 92) / 100; saveConfig(); syncPlayerThemeUI(); });
+    bindPillBar(mpPanel.querySelector('#st-mp-th-alpha-bar'), mpPanel.querySelector('#st-mp-th-alpha-fill'), (r) => { mTheme.bgAlpha = (35 + Math.round(r * 65)) / 100; saveConfig(); syncPlayerThemeUI(); });
 
-    mpPanel.querySelector('#st-mp-fl-on-btn').addEventListener('click', () => toggleFloatLyrics());
-    mpPanel.querySelector('#st-mp-fl-lock-btn').addEventListener('click', () => {
+    mpPanel.querySelector('#st-mp-fl-on-sw').addEventListener('click', () => toggleFloatLyrics());
+    mpPanel.querySelector('#st-mp-fl-lock-sw').addEventListener('click', () => {
       flCfg.locked = !Boolean(flCfg.locked); saveConfig(); syncFloatLrcUI();
-      showImmNotice(flCfg.locked ? '悬浮歌词已固定位置（点击穿透不挡聊天）' : '悬浮歌词已解锁，可直接拖动');
+      showImmNotice(flCfg.locked ? '悬浮歌词已固定（双击歌词可弹出解锁键）' : '悬浮歌词已解锁，可直接拖动位置');
     });
-    mpPanel.querySelector('#st-mp-fl-reset-btn').addEventListener('click', () => { flCfg.left = null; flCfg.top = 76; flCfg.locked = false; saveConfig(); syncFloatLrcUI(); });
-    mpPanel.querySelector('#st-mp-fl-style').addEventListener('change', (e) => { flCfg.style = e.target.value; saveConfig(); syncFloatLrcUI(); });
-    mpPanel.querySelector('#st-mp-fl-theme').addEventListener('change', (e) => { flCfg.themeMode = e.target.value; saveConfig(); syncFloatLrcUI(); });
-    mpPanel.querySelector('#st-mp-fl-font').addEventListener('change', (e) => { flCfg.font = e.target.value; saveConfig(); syncFloatLrcUI(); });
-    mpPanel.querySelector('#st-mp-fl-lines-btn').addEventListener('click', () => { flCfg.twoLines = flCfg.twoLines === false; saveConfig(); syncFloatLrcUI(); });
+    mpPanel.querySelector('#st-mp-fl-bg-sw').addEventListener('click', () => { flCfg.showBg = !Boolean(flCfg.showBg); saveConfig(); syncFloatLrcUI(); });
+    mpPanel.querySelector('#st-mp-fl-lines-sw').addEventListener('click', () => { flCfg.twoLines = flCfg.twoLines === false; saveConfig(); syncFloatLrcUI(); });
+    mpPanel.querySelector('#st-mp-fl-reset-btn').addEventListener('click', () => { flCfg.left = null; flCfg.top = 76; flCfg.locked = false; saveConfig(); syncFloatLrcUI(); showImmNotice('悬浮歌词已归位'); });
+    mpPanel.querySelectorAll('#st-mp-fl-style-seg [data-fls]').forEach(b => b.addEventListener('click', () => { flCfg.style = b.dataset.fls; saveConfig(); syncFloatLrcUI(); }));
+    mpPanel.querySelectorAll('#st-mp-fl-theme-seg [data-flth]').forEach(b => b.addEventListener('click', () => { flCfg.themeMode = b.dataset.flth; saveConfig(); syncFloatLrcUI(); }));
+    mpPanel.querySelectorAll('#st-mp-fl-font-seg [data-flf]').forEach(b => b.addEventListener('click', () => { flCfg.font = b.dataset.flf; saveConfig(); syncFloatLrcUI(); }));
     mpPanel.querySelector('#st-mp-fl-col').addEventListener('input', (e) => { flCfg.color = e.target.value; saveConfig(); syncFloatLrcUI(); });
     mpPanel.querySelector('#st-mp-fl-subcol').addEventListener('input', (e) => { flCfg.subColor = e.target.value; saveConfig(); syncFloatLrcUI(); });
     mpPanel.querySelector('#st-mp-fl-bgcol').addEventListener('input', (e) => { flCfg.bgColor = e.target.value; saveConfig(); syncFloatLrcUI(); });
-    mpPanel.querySelector('#st-mp-fl-size').addEventListener('input', (e) => { flCfg.fontSize = Number(e.target.value) || 16; saveConfig(); syncFloatLrcUI(); });
-    mpPanel.querySelector('#st-mp-fl-width').addEventListener('input', (e) => { flCfg.width = Number(e.target.value) || 340; saveConfig(); syncFloatLrcUI(); });
-    mpPanel.querySelector('#st-mp-fl-alpha').addEventListener('input', (e) => { flCfg.bgAlpha = (Number(e.target.value) || 0) / 100; saveConfig(); syncFloatLrcUI(); });
 
-    // 悬浮歌词迷你操作条
+    bindPillBar(mpPanel.querySelector('#st-mp-fl-size-bar'), mpPanel.querySelector('#st-mp-fl-size-fill'), (r) => { flCfg.fontSize = 12 + Math.round(r * 24); saveConfig(); syncFloatLrcUI(); });
+    bindPillBar(mpPanel.querySelector('#st-mp-fl-width-bar'), mpPanel.querySelector('#st-mp-fl-width-fill'), (r) => { flCfg.width = 200 + Math.round(r * 480); saveConfig(); syncFloatLrcUI(); });
+    bindPillBar(mpPanel.querySelector('#st-mp-fl-alpha-bar'), mpPanel.querySelector('#st-mp-fl-alpha-fill'), (r) => { flCfg.bgAlpha = Math.round(r * 95) / 100; saveConfig(); syncFloatLrcUI(); });
+    bindPillBar(mpPanel.querySelector('#st-mp-fl-rad-bar'), mpPanel.querySelector('#st-mp-fl-rad-fill'), (r) => { flCfg.radius = Math.round(r * 32); saveConfig(); syncFloatLrcUI(); });
+
+    // 悬浮歌词迷你条
     flEl.querySelector('#st-fl-mini-prev').addEventListener('click', () => playNextTrack(-1));
     flEl.querySelector('#st-fl-mini-play').addEventListener('click', doPlayPause);
     flEl.querySelector('#st-fl-mini-next').addEventListener('click', () => playNextTrack(1));
-    flEl.querySelector('#st-fl-mini-lock').addEventListener('click', () => { flCfg.locked = true; saveConfig(); syncFloatLrcUI(); showImmNotice('悬浮歌词已固定，可在播放器外观页解锁'); });
+    flEl.querySelector('#st-fl-mini-lock').addEventListener('click', () => { flCfg.locked = true; saveConfig(); syncFloatLrcUI(); showImmNotice('悬浮歌词已固定，双击歌词可随时解锁'); });
     flEl.querySelector('#st-fl-mini-close').addEventListener('click', () => toggleFloatLyrics(false));
 
     const toggleMusicPlayer = (force) => {
       mpPanelOpen = typeof force === 'boolean' ? force : !mpPanelOpen;
       mpPanel.classList.toggle('open', mpPanelOpen);
-      if (mpPanelOpen) { syncPlayerThemeUI(); syncLayoutUI(); syncAccountUI(); syncFloatLrcUI(); syncPlayModeUI(); renderPlaylistTracks(); }
+      if (mpPanelOpen) { syncPlayerThemeUI(); syncLayoutUI(); syncAccountUI(); syncFloatLrcUI(); syncPlayModeUI(); renderPlaylistTracks(); renderSearchResults(); }
       syncMusicGlobalButtons();
     };
     const toggleFloatLyrics = (force) => {
@@ -76782,6 +76944,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     win.__stToggleFloatLyrics = toggleFloatLyrics;
     win.__stMusicCleanup = () => {
       stopQrPoll();
+      clearTimeout(flUnlockHideTimer);
+      if (mpResizeObs) try { mpResizeObs.disconnect(); } catch (_) {}
+      doc.removeEventListener('dblclick', onDocDblClickFl);
+      doc.removeEventListener('touchend', onDocTouchEndFl);
       try { mpAudio.pause(); mpAudio.src = ''; } catch (_) {}
       mpLocalBlobMap.forEach(v => { try { URL.revokeObjectURL(v.url); } catch (_) {} });
       mpLocalBlobMap.clear();
@@ -76790,13 +76956,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const tbMusicBtn = root.querySelector('#st-tb-music-toggle-btn');
     if (tbMusicBtn) tbMusicBtn.addEventListener('click', () => toggleMusicPlayer());
 
-    setVol(Math.round(clamp(Number(config.musicVolume ?? 0.8), 0, 1) * 100));
+    setVolRatio(clamp(Number(config.musicVolume ?? 0.8), 0, 1));
     syncPlayerThemeUI();
     syncLayoutUI();
     syncAccountUI();
     syncFloatLrcUI();
     syncPlayModeUI();
     renderPlaylistTracks();
+    renderSearchResults();
     syncMusicGlobalButtons();
   })();
 
