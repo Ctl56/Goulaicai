@@ -14235,7 +14235,10 @@
     });
   }
 
-  // 判断右滑是否真的会调用 API（自动放行第 0 层切换开场白，以及浏览已有分支如 1/3 -> 2/3）
+  // 判断右滑是否真的会调用 API：
+  // 只有当前已经停在最后一条、下一条没有任何已有内容时才返回 true；
+  // 如果下一条还有已有分支（例如 2/3 滑向 3/3），绝不弹窗！
+  let lastNonGenSwipeAt = 0;
   const willSwipeRightGenerate = (mesEl) => {
     if (!mesEl) return false;
     const isLast = mesEl.classList.contains('last_mes') || mesEl === doc.querySelector('#chat .mes:last-of-type');
@@ -14245,24 +14248,34 @@
     const mesid = Number(mesEl.getAttribute('mesid'));
     if (mesid === 0) return false; // 第 0 层是开场白，右滑只是切换备用开场白，绝不会调用 API
 
-    // 优先以页面实时可见的 .swipes-counter (如 2/3、3/3) 为准：非最后一条已有分支绝不弹窗，最后一条必弹窗！
+    // 1. 检查聊天数据：只要下一条索引 (sid + 1) 在 swipes 范围内，说明下一条已有内容，直接放行
+    let dataHasNext = null;
+    try {
+      const ctx = getContext();
+      const msg = Number.isFinite(mesid) ? ctx?.chat?.[mesid] : null;
+      if (msg && Array.isArray(msg.swipes) && msg.swipes.length > 0) {
+        const rawSid = msg.swipe_id ?? mesEl.getAttribute('swipeid') ?? 0;
+        const sid = Number.isFinite(Number(rawSid)) ? Number(rawSid) : 0;
+        dataHasNext = (sid + 1) < msg.swipes.length;
+      }
+    } catch (_) {}
+
+    // 2. 检查页面实时计数器 .swipes-counter (如 2/3 -> curN=2 < totN=3 说明下一条已有内容)
+    let domHasNext = null;
     const counter = mesEl.querySelector('.swipes-counter');
     if (counter) {
       const m = String(counter.textContent || '').trim().match(/(\d+)\s*\/\s*(\d+)/);
       if (m) {
         const curN = Number(m[1]), totN = Number(m[2]);
         if (Number.isFinite(curN) && Number.isFinite(totN) && totN > 0) {
-          return curN >= totN;
+          domHasNext = curN < totN;
         }
       }
     }
 
-    const ctx = getContext();
-    const msg = Number.isFinite(mesid) ? ctx?.chat?.[mesid] : null;
-    if (msg && Array.isArray(msg.swipes) && msg.swipes.length > 0) {
-      const sid = Number.isFinite(msg.swipe_id) ? msg.swipe_id : 0;
-      return sid >= msg.swipes.length - 1;
-    }
+    // 只要数据或计数器任一明确表明「下一条还有已有内容」，一律不弹窗
+    if (dataHasNext === true || domHasNext === true) return false;
+    if (dataHasNext === false || domHasNext === false) return true;
     return true;
   };
 
@@ -14736,8 +14749,11 @@
 
     const swipeRightBtn = target.closest('.swipe_right');
     if (swipeRightBtn) {
+      if (Date.now() - lastNonGenSwipeAt < 380) return;
       const mesEl = swipeRightBtn.closest('.mes');
-      if (willSwipeRightGenerate(mesEl)) {
+      if (!willSwipeRightGenerate(mesEl)) {
+        lastNonGenSwipeAt = Date.now();
+      } else {
         e.preventDefault();
         e.stopImmediatePropagation();
         e.stopPropagation();
@@ -14780,6 +14796,7 @@
     }
     const bottomMes = getBottomSwipeMes();
     if (!bottomMes || !willSwipeRightGenerate(bottomMes)) {
+      if (bottomMes) lastNonGenSwipeAt = Date.now();
       guardTouchStart = null;
       return;
     }
