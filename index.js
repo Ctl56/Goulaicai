@@ -140,11 +140,11 @@
     { id: 'outfit_trad_cloud_mamian', name: '云锦马面裙', price: 15, cat: 'trad' },
     { id: 'outfit_onesie_duckling', name: '奶牛斑点睡衣', price: 13, cat: 'onesie' },
     { id: 'outfit_onesie_shark', name: '蓝鲸睡袋衣', price: 14, cat: 'onesie' },
-    { id: 'outfit_onesie_milk_seal', name: '奶油海豹连体', price: 14, cat: 'onesie' },
-    { id: 'outfit_onesie_snow_alpaca', name: '雪团羊驼连体', price: 15, cat: 'onesie' },
-    { id: 'outfit_onesie_cloud_cat', name: '云朵白猫连体', price: 14, cat: 'onesie' },
-    { id: 'outfit_onesie_oat_bear', name: '燕麦焦糖熊连体', price: 14, cat: 'onesie' },
-    { id: 'outfit_onesie_sage_dino', name: '鼠尾草小恐龙连体', price: 15, cat: 'onesie' },
+    { id: 'outfit_onesie_milk_seal', name: '海豹连体', price: 14, cat: 'onesie' },
+    { id: 'outfit_onesie_snow_alpaca', name: '羊驼连体', price: 15, cat: 'onesie' },
+    { id: 'outfit_onesie_cloud_cat', name: '白猫连体', price: 14, cat: 'onesie' },
+    { id: 'outfit_onesie_oat_bear', name: '燕麦熊衣', price: 14, cat: 'onesie' },
+    { id: 'outfit_onesie_sage_dino', name: '灰绿恐龙', price: 15, cat: 'onesie' },
   ];
 
   // 商城 53 款付费配饰（分为 头饰 head 20 / 颈部 neck 11 / 翅膀 wing 11 / 光环周边 aura 11，每类均 >= 10 款，最多同戴 3 个）
@@ -359,22 +359,22 @@
     { id: 'cape_forest_elf', name: '绿叶披风', price: 17, cat: 'cape' },
     { id: 'cape_snow_crystal', name: '雪绒披风', price: 18, cat: 'cape' },
     { id: 'cape_sunset_gold', name: '晚霞披风', price: 19, cat: 'cape' },
-    { id: 'acc_hood_white_bunny', name: '白团垂耳头套', price: 12, cat: 'head' },
-    { id: 'acc_hood_milk_bear', name: '奶白小熊头套', price: 12, cat: 'head' },
-    { id: 'acc_hood_tofu_cat', name: '豆腐白猫头套', price: 13, cat: 'head' },
-    { id: 'acc_hood_cloud_sheep', name: '软绵云羊头套', price: 13, cat: 'head' },
-    { id: 'acc_head_sauna_towel', name: '温泉羊角毛巾帽', price: 10, cat: 'head' },
-    { id: 'acc_head_bubble_foam', name: '泡泡浴绵密泡沫', price: 11, cat: 'head' },
-    { id: 'acc_head_paper_plane', name: '折纸小飞机发卡', price: 10, cat: 'head' },
-    { id: 'acc_head_plush_earmuff', name: '白绒保暖耳罩', price: 12, cat: 'head' },
-    { id: 'acc_hood_cocoa_pup', name: '可可垂耳犬头套', price: 12, cat: 'head' },
-    { id: 'acc_hood_taro_bunny', name: '芋泥垂耳兔头套', price: 13, cat: 'head' },
-    { id: 'acc_head_film_clapper', name: '电影场记板头饰', price: 11, cat: 'head' },
-    { id: 'acc_head_retro_antenna', name: '复古天线发箍', price: 10, cat: 'head' },
-    { id: 'acc_head_wax_seal', name: '火漆印章发卡', price: 12, cat: 'head' },
-    { id: 'bag_woven_basket', name: '藤编野餐小篮', price: 10, cat: 'bag' },
-    { id: 'bag_envelope_leather', name: '复古信封邮差包', price: 11, cat: 'bag' },
-    { id: 'bag_knitted_knot', name: '针织手腕云朵包', price: 10, cat: 'bag' },
+    { id: 'acc_hood_white_bunny', name: '垂耳头套', price: 12, cat: 'head' },
+    { id: 'acc_hood_milk_bear', name: '奶熊头套', price: 12, cat: 'head' },
+    { id: 'acc_hood_tofu_cat', name: '白猫头套', price: 13, cat: 'head' },
+    { id: 'acc_hood_cloud_sheep', name: '云羊头套', price: 13, cat: 'head' },
+    { id: 'acc_head_sauna_towel', name: '羊角毛巾', price: 10, cat: 'head' },
+    { id: 'acc_head_bubble_foam', name: '泡泡泡沫', price: 11, cat: 'head' },
+    { id: 'acc_head_paper_plane', name: '纸飞机卡', price: 10, cat: 'head' },
+    { id: 'acc_head_plush_earmuff', name: '白绒耳罩', price: 12, cat: 'head' },
+    { id: 'acc_hood_cocoa_pup', name: '可可头套', price: 12, cat: 'head' },
+    { id: 'acc_hood_taro_bunny', name: '芋泥头套', price: 13, cat: 'head' },
+    { id: 'acc_head_film_clapper', name: '场记板', price: 11, cat: 'head' },
+    { id: 'acc_head_retro_antenna', name: '复古天线', price: 10, cat: 'head' },
+    { id: 'acc_head_wax_seal', name: '火漆发卡', price: 12, cat: 'head' },
+    { id: 'bag_woven_basket', name: '藤编小篮', price: 10, cat: 'bag' },
+    { id: 'bag_envelope_leather', name: '信封邮差', price: 11, cat: 'bag' },
+    { id: 'bag_knitted_knot', name: '针织云包', price: 10, cat: 'bag' },
   ];
 
   // 独立分类：24 款漂浮像素小跟班
@@ -423,9 +423,9 @@
     { id: 'comp_mini_shiba', name: '圆滚小柴犬', price: 12 },
     { id: 'comp_mini_frog', name: '睡帽小考拉', price: 11 },
     { id: 'comp_mini_penguin', name: '奶酪小刺猬', price: 12 },
-    { id: 'comp_pearl_oyster', name: '害羞珍珠贝', price: 11 },
-    { id: 'comp_oat_squirrel', name: '抱松果小松鼠', price: 11 },
-    { id: 'comp_cream_seal_pup', name: '奶油小海豹', price: 11 },
+    { id: 'comp_pearl_oyster', name: '珍珠贝', price: 11 },
+    { id: 'comp_oat_squirrel', name: '松果松鼠', price: 11 },
+    { id: 'comp_cream_seal_pup', name: '奶油海豹', price: 11 },
   ];
 
   // 挖宝隐藏限定款（9 款，商城买不到，只能小狗刨地找宝随机小概率挖出）
@@ -1719,14 +1719,14 @@
     { id: 'gacha_bunny_onesie', name: '垂耳兔连体', tier: 'SR' },
     { id: 'gacha_sheep_onesie', name: '软绵羊连体', tier: 'SR' },
     { id: 'gacha_penguin_onesie', name: '小企鹅连体', tier: 'SR' },
-    { id: 'gacha_samoyed_onesie', name: '棉花萨摩耶连体', tier: 'SR' },
-    { id: 'gacha_swan_onesie', name: '白天鹅羽绒连体', tier: 'SSR' },
-    { id: 'gacha_mochi_bunny_onesie', name: '雪媚娘兔连体', tier: 'SR' },
-    { id: 'gacha_dress_silk_slip', name: '香槟丝绸吊带裙', tier: 'SSR' },
-    { id: 'gacha_dress_trench_skirt', name: '燕麦风衣百褶裙', tier: 'SR' },
-    { id: 'gacha_dress_black_velvet', name: '黑天鹅丝绒礼裙', tier: 'SSR' },
-    { id: 'gacha_dress_sage_linen', name: '森系亚麻茶歇裙', tier: 'SR' },
-    { id: 'gacha_dress_slate_pleat', name: '雾蓝学院百褶裙', tier: 'SR' },
+    { id: 'gacha_samoyed_onesie', name: '萨摩耶衣', tier: 'SR' },
+    { id: 'gacha_swan_onesie', name: '白天鹅衣', tier: 'SSR' },
+    { id: 'gacha_mochi_bunny_onesie', name: '雪媚娘兔', tier: 'SR' },
+    { id: 'gacha_dress_silk_slip', name: '香槟吊带', tier: 'SSR' },
+    { id: 'gacha_dress_trench_skirt', name: '燕麦风衣', tier: 'SR' },
+    { id: 'gacha_dress_black_velvet', name: '黑丝绒裙', tier: 'SSR' },
+    { id: 'gacha_dress_sage_linen', name: '亚麻茶歇', tier: 'SR' },
+    { id: 'gacha_dress_slate_pleat', name: '焦糖针织裙', tier: 'SR' },
   ];
   const GACHA_ACCS = [
     { id: 'gacha_crystal_wings', name: '彩虹糖纸翅', tier: 'SSR' },
@@ -1798,19 +1798,32 @@
     { id: 'gacha_cape_wisteria_train', name: '紫藤长披风', tier: 'SSR' },
     { id: 'gacha_cape_snowqueen_train', name: '雪花长披风', tier: 'SR' },
     { id: 'gacha_cape_golden_phoenix', name: '暖金长披风', tier: 'SR' },
-    { id: 'gacha_hood_snow_fox', name: '雪狐绒绒头套', tier: 'SR' },
-    { id: 'gacha_hood_polar_cub', name: '北极熊团子头套', tier: 'SR' },
-    { id: 'gacha_hood_angel_lamb', name: '圣洁天使羊头套', tier: 'SSR' },
-    { id: 'gacha_head_snow_globe', name: '微缩雪景水晶球', tier: 'SSR' },
-    { id: 'gacha_head_origami_crane', name: '千纸鹤折纸冠', tier: 'SR' },
-    { id: 'gacha_head_milk_cap', name: '复古牛奶瓶盖帽', tier: 'SR' },
-    { id: 'gacha_hood_matcha_frog', name: '抹茶绒绒蛙头套', tier: 'SR' },
-    { id: 'gacha_hood_berry_bear', name: '灰粉泰迪头套', tier: 'SR' },
-    { id: 'gacha_head_hourglass', name: '微缩流沙漏斗冠', tier: 'SSR' },
-    { id: 'gacha_head_music_box', name: '发条八音盒钥匙', tier: 'SR' },
-    { id: 'gacha_head_stained_moon', name: '琉璃月牙发梳', tier: 'SSR' },
-    { id: 'gacha_bag_violin_case', name: '迷你小提琴琴盒', tier: 'SSR' },
-    { id: 'gacha_bag_shell_pearl', name: '珍珠贝壳手提包', tier: 'SR' },
+    { id: 'gacha_hood_snow_fox', name: '雪狐头套', tier: 'SR' },
+    { id: 'gacha_hood_polar_cub', name: '北极熊帽', tier: 'SR' },
+    { id: 'gacha_hood_angel_lamb', name: '天使羊帽', tier: 'SSR' },
+    { id: 'gacha_head_snow_globe', name: '雪景球', tier: 'SSR' },
+    { id: 'gacha_head_origami_crane', name: '纸鹤冠', tier: 'SR' },
+    { id: 'gacha_head_milk_cap', name: '牛奶瓶盖', tier: 'SR' },
+    { id: 'gacha_hood_matcha_frog', name: '抹茶蛙帽', tier: 'SR' },
+    { id: 'gacha_hood_berry_bear', name: '灰粉熊帽', tier: 'SR' },
+    { id: 'gacha_head_hourglass', name: '流沙漏斗', tier: 'SSR' },
+    { id: 'gacha_head_music_box', name: '八音盒匙', tier: 'SR' },
+    { id: 'gacha_head_stained_moon', name: '月牙发梳', tier: 'SSR' },
+    { id: 'gacha_bag_violin_case', name: '小提琴盒', tier: 'SSR' },
+    { id: 'gacha_bag_shell_pearl', name: '贝壳手包', tier: 'SR' },
+    { id: 'gacha_aura_rain_ripple', name: '雨滴涟漪', tier: 'SSR' },
+    { id: 'gacha_aura_dandelion', name: '蒲公英絮', tier: 'SR' },
+    { id: 'gacha_aura_music_ring', name: '音符光圈', tier: 'SR' },
+    { id: 'gacha_wing_glass_moth', name: '冰璃蛾翼', tier: 'SSR' },
+    { id: 'gacha_wing_paper_fold', name: '折纸白翼', tier: 'SR' },
+    { id: 'gacha_wing_lace_swan', name: '蕾丝鹅翼', tier: 'SSR' },
+    { id: 'gacha_cape_oat_check', name: '燕麦毛呢披', tier: 'SR' },
+    { id: 'gacha_cape_mist_veil', name: '雾蓝轻纱披', tier: 'SSR' },
+    { id: 'gacha_cape_sage_hood', name: '苔绿旅人披', tier: 'SR' },
+    { id: 'gacha_neck_headphones', name: '挂脖耳机', tier: 'SR' },
+    { id: 'gacha_neck_stethoscope', name: '迷你听诊器', tier: 'SR' },
+    { id: 'gacha_neck_ruff_collar', name: '宫廷荷叶领', tier: 'SSR' },
+    { id: 'gacha_neck_whistle_cord', name: '银哨挂绳', tier: 'SR' },
   ];
   const GACHA_COMPANIONS = [
     { id: 'gacha_mini_angel', name: '小天使灵', tier: 'SSR' },
@@ -1835,9 +1848,9 @@
     { id: 'gacha_mini_riceball', name: '海苔饭团君', tier: 'SR' },
     { id: 'gacha_mini_otter', name: '星星小羊羔', tier: 'SSR' },
     { id: 'gacha_mini_pudding_cat', name: '软糖小恐龙', tier: 'SR' },
-    { id: 'gacha_comp_cloud_whale', name: '雾蓝云朵鲸', tier: 'SSR' },
-    { id: 'gacha_comp_silver_moth', name: '月白缎带蛾', tier: 'SSR' },
-    { id: 'gacha_comp_cream_fawn', name: '奶杏梅花小鹿', tier: 'SR' },
+    { id: 'gacha_comp_cloud_whale', name: '云朵鲸', tier: 'SSR' },
+    { id: 'gacha_comp_silver_moth', name: '月白飞蛾', tier: 'SSR' },
+    { id: 'gacha_comp_cream_fawn', name: '奶杏小鹿', tier: 'SR' },
   ];
   const GACHA_BUBBLES = [
     { id: 'bub_gacha_crystal', name: '[扭蛋] 糖晶梦境框', tier: 'SSR', dyn: 'gdyn_prism_refract', charms: [], desc: '扭蛋机 SSR 传说动态限定：斜向棱镜糖彩折射光束与跃动糖晶微粒' },
@@ -16478,12 +16491,11 @@
       pxBody(bx + 5, by + 2, '#f26b8a');
       if (!isFlatPose) pxBody(bx + 8, by + 1, '#f26b8a');
     } else if (outfit === 'plaid_academy_skirt') {
-      // 格子学院裙（精修）：奶白水手小衬衫 + 藏青领结 + 柔粉蓝奶白细格百褶裙
-      for (let x = 0; x <= topMax; x++) pxBody(bx + x, by, x === 4 ? '#3c5280' : '#fffdf8');
-      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 1, x % 2 === 0 ? '#f29eb3' : '#fff0f5');
-      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 2, x % 3 === 0 ? '#5c78b3' : (x % 2 === 0 ? '#ffd9e6' : '#f29eb3'));
-      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 3, x % 2 === 0 ? '#ffffff' : '#ffbfd4');
-      pxBody(bx + 4, by + 1, '#3c5280');
+      // 格子学院裙（重绘）：纯白衬衫翻领 + 燕麦针织小背心 + 经典英伦咖米格纹百褶裙
+      for (let x = 0; x <= topMax; x++) pxBody(bx + x, by, x === 4 ? '#5c4234' : '#faf8f5');
+      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 1, x === 4 ? '#5c4234' : '#ebe2d4');
+      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 2, x % 2 === 0 ? '#b89878' : '#7a5a44');
+      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 3, x % 2 === 0 ? '#7a5a44' : '#dccab2');
     } else if (outfit === 'polka_retro_dress') {
       // 复古波点裙：暖珊瑚红白波点伞裙 + 白色娃娃领与腰带
       for (let x = 0; x <= topMax; x++) pxBody(bx + x, by, x <= 2 || x >= topMax - 1 ? '#ffffff' : '#f2746b');
@@ -17363,11 +17375,11 @@
       for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 2, x === 4 ? '#f7f3e8' : '#7b9683');
       for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 3, x % 2 === 0 ? '#9ab3a2' : '#85a18e');
     } else if (outfit === 'gacha_dress_slate_pleat') {
-      // [扭蛋SR 极简学院裙] 雾蓝学院百褶裙：素净雾霾蓝百褶 + 奶白针织领 + 藏青领结
-      for (let x = 0; x <= topMax; x++) pxBody(bx + x, by, x === 4 ? '#394b63' : '#f5f4f0');
-      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 1, '#7a92ad');
-      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 2, '#69819c');
-      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 3, x % 2 === 0 ? '#7a92ad' : '#5e7691');
+      // [扭蛋SR 针织连衣裙] 焦糖针织裙：暖焦糖竖坑条针织 + 奶白花边领 + 木质小纽扣
+      for (let x = 0; x <= topMax; x++) pxBody(bx + x, by, x % 2 === 0 ? '#faf5ea' : '#efe6d5');
+      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 1, x === 4 ? '#5e402c' : (x % 2 === 0 ? '#b88358' : '#a87349'));
+      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 2, x === 4 ? '#5e402c' : (x % 2 === 0 ? '#b88358' : '#a87349'));
+      for (let x = xMin; x <= xMax; x++) pxBody(bx + x, by + 3, x % 2 === 0 ? '#9e6a42' : '#b88358');
     }
   };
 
@@ -19788,6 +19800,99 @@
       for (let x = -1; x <= 2; x++) px(bx2 + x, by2 + 1, x % 2 === 0 ? '#ffffff' : '#f2e8eb');
       for (let x = -1; x <= 2; x++) px(bx2 + x, by2 + 2, x % 2 === 0 ? '#f2e8eb' : '#e6d8de');
       px(bx2, by2 + 3, '#e6d8de'); px(bx2 + 1, by2 + 3, '#e6d8de');
+    } else if (acc === 'gacha_aura_rain_ripple') {
+      // [扭蛋SSR 光环] 雨滴涟漪：雾蓝同心水纹 + 轻落银白雨滴
+      const rt = Math.floor(pup.tick / 10) % 3;
+      for (let x = -2; x <= 3; x++) px(ox + 4 + x, oy + 13, x % 2 === 0 ? '#a8c2d9' : '#d8e7f5');
+      px(ox + 1, oy + 1 + rt, '#cfe0f0'); px(ox + 14, oy + 2 + ((rt + 1) % 3), '#a8c2d9');
+      px(ox + 12, oy - 1 + ((rt + 2) % 3), '#eef6fc');
+    } else if (acc === 'gacha_aura_dandelion') {
+      // [扭蛋SR 光环] 蒲公英絮：纯白绒絮随风轻飘
+      const dt = Math.floor(pup.tick / 14) % 2;
+      px(ox, oy + 2 - dt, '#ffffff'); px(ox + 1, oy + 3 - dt, '#dfe6dd');
+      px(ox + 14, oy + 1 + dt, '#ffffff'); px(ox + 13, oy + 2 + dt, '#dfe6dd');
+      px(hc + 4, hy - 3 - dt, '#ffffff'); px(hc - 4, hy - 2 + dt, '#ffffff');
+    } else if (acc === 'gacha_aura_music_ring') {
+      // [扭蛋SR 光环] 音符光圈：香槟淡金悬浮小音符
+      const mt = Math.floor(pup.tick / 12) % 2;
+      px(ox, oy + 3 - mt, '#dfc27c'); px(ox, oy + 2 - mt, '#dfc27c'); px(ox + 1, oy + 2 - mt, '#f2dfa8');
+      px(ox + 14, oy + 2 + mt, '#dfc27c'); px(ox + 14, oy + 1 + mt, '#dfc27c'); px(ox + 15, oy + 1 + mt, '#f2dfa8');
+      px(hc + 4, hy - 4 - mt, '#f2dfa8');
+    } else if (acc === 'gacha_wing_glass_moth') {
+      // [扭蛋SSR 翅膀] 冰璃蛾翼：半透冰蓝银白琉璃蛾翅
+      if (isFlatPose) return;
+      const wx = ox + 1, wy = oy + 6;
+      px(wx - 2, wy - 2, '#dcecf7'); px(wx - 1, wy - 2, '#b6d2e8'); px(wx, wy - 1, '#94b8d6');
+      px(wx - 3, wy - 1, '#eef7fc'); px(wx - 2, wy - 1, '#c9e0f2'); px(wx - 1, wy - 1, '#94b8d6');
+      px(wx - 2, wy, '#b6d2e8'); px(wx - 1, wy, '#dcecf7'); px(wx - 2, wy + 1, '#eef7fc');
+      px(wx - 1, wy + 2, '#b6d2e8');
+    } else if (acc === 'gacha_wing_paper_fold') {
+      // [扭蛋SR 翅膀] 折纸白翼：几何折面象牙白纸翼
+      if (isFlatPose) return;
+      const wx = ox + 1, wy = oy + 6;
+      px(wx - 2, wy - 2, '#ffffff'); px(wx - 1, wy - 1, '#ffffff'); px(wx, wy, '#e6e2da');
+      px(wx - 3, wy - 1, '#f7f4ee'); px(wx - 2, wy - 1, '#e6e2da'); px(wx - 2, wy, '#ffffff');
+      px(wx - 1, wy, '#d6d0c5'); px(wx - 1, wy + 1, '#f7f4ee');
+    } else if (acc === 'gacha_wing_lace_swan') {
+      // [扭蛋SSR 翅膀] 蕾丝鹅翼：细腻奶白层叠蕾丝羽翼
+      if (isFlatPose) return;
+      const wx = ox + 1, wy = oy + 6;
+      px(wx - 2, wy - 2, '#ffffff'); px(wx - 1, wy - 2, '#ffffff'); px(wx, wy - 1, '#f5f0e8');
+      px(wx - 3, wy - 1, '#ffffff'); px(wx - 2, wy - 1, '#f5f0e8'); px(wx - 1, wy - 1, '#ffffff');
+      px(wx - 3, wy, '#ebe3d5'); px(wx - 2, wy, '#ffffff'); px(wx - 1, wy, '#f5f0e8');
+      px(wx - 2, wy + 1, '#ebe3d5'); px(wx - 1, wy + 1, '#ffffff');
+    } else if (acc === 'gacha_cape_oat_check') {
+      // [扭蛋SR 披风] 燕麦毛呢披：暖燕麦毛呢斗篷 + 深咖滚边
+      if (isFlatPose) return;
+      const cx = ox + 1, cy = oy + 7;
+      for (let x = 0; x <= 4; x++) px(cx + x, cy, '#5e4536');
+      for (let y = 1; y <= 4; y++) {
+        for (let x = -1; x <= 3; x++) px(cx + x, cy + y, (x === -1 || y === 4) ? '#6e5240' : ((x + y) % 2 === 0 ? '#dfd3c3' : '#cfc0ac'));
+      }
+    } else if (acc === 'gacha_cape_mist_veil') {
+      // [扭蛋SSR 披风] 雾蓝轻纱披：素净雾霾蓝薄纱长披 + 珍珠扣
+      if (isFlatPose) return;
+      const cx = ox + 1, cy = oy + 7;
+      px(cx + 3, cy, '#ffffff');
+      for (let x = 0; x <= 2; x++) px(cx + x, cy, '#8aa5bf');
+      for (let y = 1; y <= 5; y++) {
+        for (let x = -2; x <= 2; x++) px(cx + x, cy + y, y === 5 ? '#d8e5f2' : (x % 2 === 0 ? '#9fb8d1' : '#8aa5bf'));
+      }
+    } else if (acc === 'gacha_cape_sage_hood') {
+      // [扭蛋SR 披风] 苔绿旅人披：低饱和苔绿披风 + 奶白内衬
+      if (isFlatPose) return;
+      const cx = ox + 1, cy = oy + 7;
+      for (let x = 0; x <= 4; x++) px(cx + x, cy, '#f4efe2');
+      for (let y = 1; y <= 4; y++) {
+        for (let x = -1; x <= 3; x++) px(cx + x, cy + y, x === 3 ? '#f4efe2' : (y === 4 ? '#6d8774' : '#849e8b'));
+      }
+    } else if (acc === 'gacha_neck_headphones') {
+      // [扭蛋SR 全新颈部] 挂脖耳机：奶白炭黑极简头戴式耳机随性挂脖
+      if (isFlatPose) return;
+      const nx = hx - 2, ny = oy + 7;
+      px(nx - 1, ny, '#383840'); px(nx, ny, '#f5f2eb'); px(nx + 1, ny, '#d8d4cc'); px(nx + 2, ny, '#f5f2eb'); px(nx + 3, ny, '#383840');
+      px(nx - 1, ny + 1, '#f5f2eb'); px(nx, ny + 1, '#383840'); px(nx + 2, ny + 1, '#383840'); px(nx + 3, ny + 1, '#f5f2eb');
+    } else if (acc === 'gacha_neck_stethoscope') {
+      // [扭蛋SR 全新颈部] 迷你听诊器：银灰极简小听诊器挂在胸前
+      if (isFlatPose) return;
+      const nx = hx - 1, ny = oy + 7;
+      px(nx - 1, ny, '#546070'); px(nx + 2, ny, '#546070');
+      px(nx - 1, ny + 1, '#546070'); px(nx, ny + 1, '#546070'); px(nx + 1, ny + 1, '#546070'); px(nx + 2, ny + 1, '#546070');
+      px(nx + 1, ny + 2, '#9ba6b5'); px(nx + 1, ny + 3, '#e8edf2');
+    } else if (acc === 'gacha_neck_ruff_collar') {
+      // [扭蛋SSR 全新颈部] 宫廷荷叶领：立体象牙白细褶荷叶拉夫领 + 珍珠坠
+      if (isFlatPose) return;
+      const nx = hx - 2, ny = oy + 7;
+      for (let x = -1; x <= 4; x++) px(nx + x, ny, x % 2 === 0 ? '#ffffff' : '#ede6da');
+      for (let x = -1; x <= 4; x++) px(nx + x, ny + 1, x % 2 === 0 ? '#ede6da' : '#ffffff');
+      px(nx + 1, ny + 2, '#f5ead6'); px(nx + 2, ny + 2, '#ffffff');
+    } else if (acc === 'gacha_neck_whistle_cord') {
+      // [扭蛋SR 全新颈部] 银哨挂绳：藏青细挂绳 + 胸前银色迷你口哨
+      if (isFlatPose) return;
+      const nx = hx - 1, ny = oy + 7;
+      px(nx - 1, ny, '#465873'); px(nx + 2, ny, '#465873');
+      px(nx, ny + 1, '#465873'); px(nx + 1, ny + 1, '#465873');
+      px(nx, ny + 2, '#cfd6df'); px(nx + 1, ny + 2, '#eef2f7'); px(nx + 2, ny + 2, '#9aa5b5');
     }
     } finally {
       if (_hasSubPxOff && activePxCtx) {
@@ -25885,6 +25990,11 @@
         gacha_acc_paper_umbrella: 'wing', gacha_acc_clockwork_key: 'wing',
         gacha_cat_bag: 'bag', gacha_berry_pack: 'bag', gacha_bag_dumpling: 'bag', gacha_bag_cat_cloud: 'bag', gacha_mini_camera_bag: 'bag',
         gacha_acc_mini_skateboard: 'bag',
+      gacha_bag_violin_case: 'bag', gacha_bag_shell_pearl: 'bag',
+      gacha_aura_rain_ripple: 'aura', gacha_aura_dandelion: 'aura', gacha_aura_music_ring: 'aura',
+      gacha_wing_glass_moth: 'wing', gacha_wing_paper_fold: 'wing', gacha_wing_lace_swan: 'wing',
+      gacha_cape_oat_check: 'cape', gacha_cape_mist_veil: 'cape', gacha_cape_sage_hood: 'cape',
+      gacha_neck_headphones: 'neck', gacha_neck_stethoscope: 'neck', gacha_neck_ruff_collar: 'neck', gacha_neck_whistle_cord: 'neck',
       };
       const allAccOwned = [
         ...FREE_PUP_ACCS.map(i => ({ ...i, _wcats: i.id === 'none' ? ['all'] : ['head'] })),
@@ -34265,7 +34375,7 @@
       }
       const u8 = fromB64Any(body);
       const ver = u8[0];
-      if (u8.length < 25 || (ver < 2 || ver > 8)) return null;
+      if (u8.length < 25 || (ver < 2 || ver > 9)) return null;
       const cat = getVisitCatalogs();
       const persIds = PUP_PERSONALITIES.map(p => p.id);
       let pos = 1;
