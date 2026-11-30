@@ -5397,7 +5397,7 @@
     }
 
     #st-tb-puppy.active { display: block; }
-    #st-tb-puppy.desk-hidden { display: none !important; pointer-events: none !important; }
+    #st-tb-puppy.desk-hidden, .st-tb-guest-puppy.desk-hidden { display: none !important; pointer-events: none !important; }
     #st-tb-puppy.dragging { cursor: grabbing; }
 
     #st-tb-puppy-canvas {
@@ -19059,6 +19059,21 @@
         drawOpenCapeBase('#d9f2eb', '#f5fffc', '#a8d9cc', '#ffffff', '#b8e6d9'); if (isFlatPose) return;
         px(ox - 1, cy + 3, '#d9f2eb'); px(ox - 1, cy + 4, '#ffffff'); px(ox - 1, cy + 5, '#a8d9cc');
         px(ox + 15, cy + 3, '#d9f2eb'); px(ox + 15, cy + 4, '#ffffff'); px(ox + 15, cy + 5, '#a8d9cc');
+      } else if (acc === 'gacha_cape_oat_check') {
+        // [扭蛋SR] 燕麦毛呢披：暖燕麦毛呢斗篷 + 深咖滚边 + 金扣
+        drawOpenCapeBase('#d8cbb8', '#ebe1d1', '#6e5240', '#bfa98e', '#e3c478'); if (isFlatPose) return;
+        px(ox - 1, cy + 3, '#c7b69f'); px(ox - 2, cy + 4, '#6e5240'); px(ox - 1, cy + 4, '#d8cbb8');
+        px(ox + 15, cy + 3, '#c7b69f'); px(ox + 16, cy + 4, '#6e5240'); px(ox + 15, cy + 4, '#d8cbb8');
+      } else if (acc === 'gacha_cape_mist_veil') {
+        // [扭蛋SSR] 雾蓝轻纱披：素净雾霾蓝长纱披 + 银白珠边 + 珍珠领扣
+        drawOpenCapeBase('#8aa5bf', '#adc5db', '#dce7f2', '#8aa5bf', '#ffffff'); if (isFlatPose) return;
+        px(ox - 1, cy + 3, '#9db7cf'); px(ox - 2, cy + 4, '#dce7f2'); px(ox - 1, cy + 4, '#8aa5bf');
+        px(ox + 15, cy + 3, '#9db7cf'); px(ox + 16, cy + 4, '#dce7f2'); px(ox + 15, cy + 4, '#8aa5bf');
+      } else if (acc === 'gacha_cape_sage_hood') {
+        // [扭蛋SR] 苔绿旅人披：低饱和苔绿旅人斗篷 + 奶白滚边 + 木扣
+        drawOpenCapeBase('#849e8b', '#9db5a3', '#f4efe2', '#6d8774', '#b58e65'); if (isFlatPose) return;
+        px(ox - 1, cy + 3, '#748e7b'); px(ox - 2, cy + 4, '#f4efe2'); px(ox - 1, cy + 4, '#849e8b');
+        px(ox + 15, cy + 3, '#748e7b'); px(ox + 16, cy + 4, '#f4efe2'); px(ox + 15, cy + 4, '#849e8b');
       }
     } else if (acc === 'gacha_neck_star_cape') {
       // [扭蛋SSR 好看] 星纱小披风：暮蓝金星透明流光小披风
@@ -19601,17 +19616,17 @@
     ) {
       // 全包脑袋连体帽风格头套（沿额头、后脑勺、双颊与下巴完整包裹）
       const drawWrapHood = (outerC, innerC, trimC, chinC, earsFn) => {
-        for (let x = -3; x <= 4; x++) px(hc + x, hy - 2, outerC);
-        for (let x = -3; x <= 4; x++) px(hc + x, hy - 1, innerC);
-        for (let x = -3; x <= 4; x++) px(hc + x, hy, innerC);
+        for (let x = -3; x <= 5; x++) px(hc + x, hy - 2, outerC);
+        for (let x = -3; x <= 5; x++) px(hc + x, hy - 1, innerC);
+        for (let x = -3; x <= 5; x++) px(hc + x, hy, innerC);
         if (!isFlatPose) {
           for (let y = hy - 1; y <= hy + 4; y++) px(hc - 4, y, outerC);
           for (let y = hy; y <= hy + 4; y++) px(hc - 3, y, innerC);
-          for (let y = hy + 1; y <= hy + 4; y++) px(hc + 4, y, outerC);
-          for (let x = -3; x <= 3; x++) px(hc + x, hy + 5, trimC || outerC);
+          for (let y = hy + 1; y <= hy + 4; y++) px(hc + 5, y, outerC);
+          for (let x = -3; x <= 4; x++) px(hc + x, hy + 5, trimC || outerC);
           if (chinC) { px(hc, hy + 5, chinC); px(hc + 1, hy + 5, chinC); }
         } else {
-          px(hc - 3, hy + 1, outerC); px(hc + 4, hy + 1, outerC);
+          px(hc - 3, hy + 1, outerC); px(hc + 5, hy + 1, outerC);
         }
         if (earsFn) earsFn();
       };
@@ -19654,12 +19669,12 @@
       } else if (acc === 'acc_hood_cocoa_pup') {
         drawWrapHood('#9e7b62', '#b39178', '#7d5e48', '#f5ede0', () => {
           px(hc - 4, hy - 2, '#694d3b'); px(hc - 4, hy - 1, '#694d3b'); px(hc - 4, hy, '#7d5e48');
-          px(hc + 4, hy - 2, '#694d3b'); px(hc + 4, hy - 1, '#694d3b'); px(hc + 4, hy, '#7d5e48');
+          px(hc + 5, hy - 2, '#694d3b'); px(hc + 5, hy - 1, '#694d3b'); px(hc + 5, hy, '#7d5e48');
         });
       } else if (acc === 'acc_hood_taro_bunny') {
         drawWrapHood('#cfc2db', '#dfd5e8', '#b9a8c9', '#f7f2fa', () => {
           px(hc - 3, hy - 3, '#cfc2db'); px(hc - 4, hy - 2, '#cfc2db'); px(hc - 4, hy - 1, '#f2e6f5'); px(hc - 4, hy, '#cfc2db');
-          px(hc + 3, hy - 3, '#cfc2db'); px(hc + 4, hy - 2, '#cfc2db'); px(hc + 4, hy - 1, '#f2e6f5'); px(hc + 4, hy, '#cfc2db');
+          px(hc + 4, hy - 3, '#cfc2db'); px(hc + 5, hy - 2, '#cfc2db'); px(hc + 5, hy - 1, '#f2e6f5'); px(hc + 5, hy, '#cfc2db');
         });
       } else if (acc === 'gacha_hood_matcha_frog') {
         drawWrapHood('#9db392', '#b2c7a7', '#829977', '#f4f0e4', () => {
@@ -19841,31 +19856,7 @@
       px(wx - 3, wy - 1, '#ffffff'); px(wx - 2, wy - 1, '#f5f0e8'); px(wx - 1, wy - 1, '#ffffff');
       px(wx - 3, wy, '#ebe3d5'); px(wx - 2, wy, '#ffffff'); px(wx - 1, wy, '#f5f0e8');
       px(wx - 2, wy + 1, '#ebe3d5'); px(wx - 1, wy + 1, '#ffffff');
-    } else if (acc === 'gacha_cape_oat_check') {
-      // [扭蛋SR 披风] 燕麦毛呢披：暖燕麦毛呢斗篷 + 深咖滚边
-      if (isFlatPose) return;
-      const cx = ox + 1, cy = oy + 7;
-      for (let x = 0; x <= 4; x++) px(cx + x, cy, '#5e4536');
-      for (let y = 1; y <= 4; y++) {
-        for (let x = -1; x <= 3; x++) px(cx + x, cy + y, (x === -1 || y === 4) ? '#6e5240' : ((x + y) % 2 === 0 ? '#dfd3c3' : '#cfc0ac'));
-      }
-    } else if (acc === 'gacha_cape_mist_veil') {
-      // [扭蛋SSR 披风] 雾蓝轻纱披：素净雾霾蓝薄纱长披 + 珍珠扣
-      if (isFlatPose) return;
-      const cx = ox + 1, cy = oy + 7;
-      px(cx + 3, cy, '#ffffff');
-      for (let x = 0; x <= 2; x++) px(cx + x, cy, '#8aa5bf');
-      for (let y = 1; y <= 5; y++) {
-        for (let x = -2; x <= 2; x++) px(cx + x, cy + y, y === 5 ? '#d8e5f2' : (x % 2 === 0 ? '#9fb8d1' : '#8aa5bf'));
-      }
-    } else if (acc === 'gacha_cape_sage_hood') {
-      // [扭蛋SR 披风] 苔绿旅人披：低饱和苔绿披风 + 奶白内衬
-      if (isFlatPose) return;
-      const cx = ox + 1, cy = oy + 7;
-      for (let x = 0; x <= 4; x++) px(cx + x, cy, '#f4efe2');
-      for (let y = 1; y <= 4; y++) {
-        for (let x = -1; x <= 3; x++) px(cx + x, cy + y, x === 3 ? '#f4efe2' : (y === 4 ? '#6d8774' : '#849e8b'));
-      }
+
     } else if (acc === 'gacha_neck_headphones') {
       // [扭蛋SR 全新颈部] 挂脖耳机：奶白炭黑极简头戴式耳机随性挂脖
       if (isFlatPose) return;
@@ -26181,6 +26172,9 @@
         gacha_cloud_pajama: 'onesie', gacha_frog_raincoat: 'onesie', gacha_bread_toast: 'onesie',
         gacha_banana_suit: 'onesie', gacha_milk_cow_onesie: 'onesie', gacha_star_raincoat: 'onesie', gacha_mushroom_poncho: 'onesie',
         gacha_bunny_onesie: 'onesie', gacha_sheep_onesie: 'onesie', gacha_penguin_onesie: 'onesie',
+        gacha_samoyed_onesie: 'onesie', gacha_swan_onesie: 'onesie', gacha_mochi_bunny_onesie: 'onesie',
+        gacha_dress_silk_slip: 'skirt', gacha_dress_trench_skirt: 'skirt', gacha_dress_black_velvet: 'skirt',
+        gacha_dress_sage_linen: 'skirt', gacha_dress_slate_pleat: 'skirt',
         treasure_clover_cloak: 'daily', game_crown_cape: 'daily',
         ck_outfit_knit_cardigan: 'daily', ck_outfit_century_cloak: 'daily',
         gacha_peach_preppy: 'daily', gacha_sailor_cream: 'daily', gacha_honey_bear_coat: 'daily',
@@ -34567,6 +34561,7 @@
     el.innerHTML = `<div class="st-tb-guest-bubble"><span class="st-tb-guest-bubble-txt"></span><canvas class="st-tb-guest-bub-fx" width="160" height="44"></canvas></div>
       <canvas class="st-tb-guest-puppy-canvas" width="24" height="24"></canvas>
       <div class="st-tb-guest-puppy-tag"></div>`;
+    if (!config.puppyEnabled || config.puppyDesktopHidden) el.classList.add('desk-hidden');
     guestLayerEl.appendChild(el);
     const canvas = el.querySelector('.st-tb-guest-puppy-canvas');
     const maxX = Math.max(16, win.innerWidth - 90);
@@ -38596,7 +38591,7 @@
                   dir: 'them',
                   text: String(meta.text || '').slice(0, 300),
                   sticker: String(meta.sticker || ''),
-                  img: (typeof meta.img === 'string' && meta.img.startsWith('data:image/')) ? meta.img.slice(0, 95000) : '',
+                  img: (typeof meta.img === 'string' && meta.img.startsWith('data:image/')) ? meta.img.slice(0, 420000) : '',
                   quote: (meta.quote && typeof meta.quote === 'object') ? { sender: String(meta.quote.sender || '').slice(0, 32), fromSelf: typeof meta.quote.fromSelf === 'boolean' ? meta.quote.fromSelf : undefined, text: String(meta.quote.text || '').slice(0, 90), ts: Number(meta.quote.ts) || 0 } : null,
                   stickerLook: (meta.stickerLook && typeof meta.stickerLook === 'object') ? meta.stickerLook : null,
                   bubbleId: String(meta.bubbleId || 'bub_default'),
@@ -43372,11 +43367,14 @@
       bodyEl.style.cssText = 'position:relative;z-index:1;';
       if (m.img) {
         const imgWrap = doc.createElement('div');
-        imgWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
+        imgWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:128px;max-width:172px;';
         const im = doc.createElement('img');
         im.src = m.img;
         im.alt = '图片';
-        im.style.cssText = 'max-width:152px;max-height:152px;border-radius:6px;object-fit:cover;display:block;cursor:zoom-in;';
+        im.style.cssText = 'width:168px;max-width:100%;height:auto;max-height:210px;border-radius:6px;object-fit:contain;display:block;cursor:zoom-in;background:rgba(128,128,128,0.08);';
+        im.addEventListener('load', () => {
+          if (listEl) listEl.scrollTop = listEl.scrollHeight;
+        });
         im.addEventListener('click', (e2) => {
           e2.stopPropagation();
           let lb = root.querySelector('#st-dm-img-lightbox');
@@ -43576,7 +43574,7 @@
 
   const sendFriendDmMessage = async (fid, fname, text, sticker = '', stickerLook = null, quote = null, img = '') => {
     const cleanTxt = String(text || '').trim().slice(0, 300);
-    const cleanImg = (typeof img === 'string' && img.startsWith('data:image/')) ? img.slice(0, 95000) : '';
+    const cleanImg = (typeof img === 'string' && img.startsWith('data:image/')) ? img.slice(0, 420000) : '';
     if (!cleanTxt && !sticker && !cleanImg) return;
     const nowTs = Date.now();
     const msgId = `dm_${nowTs}_${Math.floor(Math.random() * 9999)}`;
@@ -44302,25 +44300,27 @@
         const imgObj = new Image();
         imgObj.onload = () => {
           try {
-            const maxSide = 420;
-            let w = imgObj.naturalWidth || imgObj.width || 300;
-            let h = imgObj.naturalHeight || imgObj.height || 300;
-            if (w > maxSide || h > maxSide) {
-              if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
-              else { w = Math.round(w * maxSide / h); h = maxSide; }
-            }
-            const cv = doc.createElement('canvas');
-            cv.width = Math.max(1, w); cv.height = Math.max(1, h);
-            const c2 = cv.getContext('2d');
-            c2.drawImage(imgObj, 0, 0, cv.width, cv.height);
-            let dataUrl = cv.toDataURL('image/jpeg', 0.74);
-            if (dataUrl.length > 88000) dataUrl = cv.toDataURL('image/jpeg', 0.55);
-            if (dataUrl.length > 92000) {
-              const cv2 = doc.createElement('canvas');
-              cv2.width = Math.round(cv.width * 0.72); cv2.height = Math.round(cv.height * 0.72);
-              cv2.getContext('2d').drawImage(cv, 0, 0, cv2.width, cv2.height);
-              dataUrl = cv2.toDataURL('image/jpeg', 0.58);
-            }
+            // 高清截图模式：最高保留 1280px 边长与 WebP/JPEG 高画质，文字清晰可读
+            const encodeCrisp = (maxS, q) => {
+              let w = imgObj.naturalWidth || imgObj.width || 300;
+              let h = imgObj.naturalHeight || imgObj.height || 300;
+              if (w > maxS || h > maxS) {
+                if (w >= h) { h = Math.round(h * maxS / w); w = maxS; }
+                else { w = Math.round(w * maxS / h); h = maxS; }
+              }
+              const cv = doc.createElement('canvas');
+              cv.width = Math.max(1, w); cv.height = Math.max(1, h);
+              const c2 = cv.getContext('2d');
+              c2.imageSmoothingEnabled = true;
+              c2.imageSmoothingQuality = 'high';
+              c2.drawImage(imgObj, 0, 0, cv.width, cv.height);
+              let u = cv.toDataURL('image/webp', q);
+              if (!u.startsWith('data:image/webp')) u = cv.toDataURL('image/jpeg', q);
+              return u;
+            };
+            let dataUrl = encodeCrisp(1280, 0.90);
+            if (dataUrl.length > 360000) dataUrl = encodeCrisp(1080, 0.82);
+            if (dataUrl.length > 360000) dataUrl = encodeCrisp(860, 0.76);
             const qObj = panel._consumeDmQuoteTarget ? panel._consumeDmQuoteTarget() : null;
             sendFriendDmMessage(fid, fname, '', '', null, qObj, dataUrl);
           } catch (_) { showImmNotice('图片处理失败，请换一张图片试试'); }
@@ -65272,6 +65272,13 @@
     const hidden = Boolean(config.puppyDesktopHidden);
     const enabled = Boolean(config.puppyEnabled);
     if (puppyEl) puppyEl.classList.toggle('desk-hidden', enabled && hidden);
+    try {
+      if (typeof guestRuntimes !== 'undefined' && guestRuntimes) {
+        guestRuntimes.forEach(rt => {
+          if (rt && rt.el) rt.el.classList.toggle('desk-hidden', !enabled || hidden);
+        });
+      }
+    } catch (_) {}
     if (pupHideToggleBtn) {
       pupHideToggleBtn.style.display = enabled ? 'inline-flex' : 'none';
       pupHideToggleBtn.textContent = hidden ? '召回小狗' : '隐藏桌面';
@@ -74111,7 +74118,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   const persistRescueDraftNow = (force = false) => {
     if (config.streamDraftRescue === false) return;
     const now = Date.now();
-    if (!force && now - drLastSaveTs < 900) return;
+    if (!force && now - drLastSaveTs < 280) return;
     let txt = String(drLiveText || '');
     const meta = getDraftRescueChatMeta();
     if (!txt && meta.ctx && Array.isArray(meta.ctx.chat) && meta.ctx.chat.length) {
@@ -74172,13 +74179,24 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     }
   };
 
+  let drTailTimer = null;
   var onDraftRescueStreamToken = (streamText) => {
     if (config.streamDraftRescue === false) return;
     drGenerating = true;
     if (typeof streamText === 'string' && streamText.length >= drLiveText.length) {
       drLiveText = streamText;
     }
+    try {
+      const ctx = getContext();
+      const ch = Array.isArray(ctx?.chat) ? ctx.chat : [];
+      const curM = (drTargetMesIdx >= 0 && drTargetMesIdx < ch.length) ? ch[drTargetMesIdx] : ch[ch.length - 1];
+      if (curM && !curM.is_user && typeof curM.mes === 'string' && curM.mes.length > drLiveText.length) {
+        drLiveText = curM.mes;
+      }
+    } catch (_) {}
     persistRescueDraftNow(false);
+    clearTimeout(drTailTimer);
+    drTailTimer = setTimeout(() => { persistRescueDraftNow(true); }, 320);
   };
 
   var onDraftRescueGenDone = () => {
@@ -76675,7 +76693,20 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
         /* 主区域 */
         .st-mp-main { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
-        #st-tb-music-panel.layout-desktop .st-mp-main { flex-direction: row; padding: 6px 18px 18px; gap: 20px; align-items: stretch; }
+        #st-tb-music-panel.layout-desktop .st-mp-main { flex-direction: row; padding: 6px 20px 16px; gap: 22px; align-items: stretch; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-main { padding: 2px 14px 10px; gap: 14px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-now-col { width: clamp(160px, 34%, 220px); gap: 5px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-art-box { padding: 2px 0; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-art-card { width: clamp(76px, 30vh, 132px); border-radius: 10px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-vinyl-wrap { width: clamp(76px, 30vh, 128px); height: clamp(76px, 30vh, 128px); }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-title { font-size: 13px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-artist { font-size: 11px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-tr-btn.lg { width: 34px; height: 34px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-tr-btn.md { width: 28px; height: 28px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-tr-btn.sm { width: 22px; height: 22px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-lrc-row { font-size: 14px; padding: 5px 6px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-right-col { border-left: 1px solid var(--mp-border); padding-left: 14px; }
+        #st-tb-music-panel.layout-desktop .st-mp-right-col { border-left: 1px solid var(--mp-border); padding-left: 18px; }
         #st-tb-music-panel.layout-mobile .st-mp-main { flex-direction: column; padding: 4px 16px 16px; }
 
         #st-tb-music-panel.layout-desktop.desk-compact .st-mp-main { padding: 4px 10px 16px; gap: 10px; }
@@ -78730,14 +78761,15 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     };
     const applySavedModeRect = (modeStr) => {
       const minTop = typeof getBadgeMinTop === 'function' ? getBadgeMinTop() : 52;
-      const maxW = Math.max(310, win.innerWidth - 16), maxH = Math.max(380, win.innerHeight - minTop - 14);
+      const minAllowH = modeStr === 'desktop' ? 250 : 340;
+      const maxW = Math.max(310, win.innerWidth - 16), maxH = Math.max(minAllowH, win.innerHeight - minTop - 14);
       let rect = modeStr === 'desktop' ? config.musicRectDesktop : config.musicRectMobile;
       if (!rect || !rect.w || !rect.h) {
         rect = modeStr === 'desktop'
-          ? { w: Math.min(760, Math.round(win.innerWidth * 0.92)), h: Math.min(510, Math.round(win.innerHeight * 0.78)) }
+          ? { w: Math.min(760, Math.round(win.innerWidth * 0.92)), h: Math.min(480, Math.round(win.innerHeight * 0.74)) }
           : { w: Math.min(372, Math.round(win.innerWidth * 0.94)), h: Math.min(610, Math.round(win.innerHeight * 0.82)) };
       }
-      const nw = clamp(Math.round(rect.w), 310, maxW), nh = clamp(Math.round(rect.h), 380, maxH);
+      const nw = clamp(Math.round(rect.w), 310, maxW), nh = clamp(Math.round(rect.h), minAllowH, maxH);
       mpPanel.style.width = nw + 'px'; mpPanel.style.height = nh + 'px';
       const curL = parseInt(mpPanel.style.left, 10), curT = parseInt(mpPanel.style.top, 10);
       if (Number.isFinite(curL)) mpPanel.style.left = clamp(curL, 6, Math.max(6, win.innerWidth - nw - 6)) + 'px';
@@ -78748,7 +78780,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     if (typeof makeToolboxBoxMovableResizable === 'function' && mpHead) {
       const isDesk = win.innerWidth >= 720;
       makeToolboxBoxMovableResizable(mpPanel, mpHead, {
-        minW: 310, minH: 380,
+        minW: 310, minH: 250,
         lockOnKeyboard: true,
         defW: isDesk ? Math.min(760, Math.round(win.innerWidth * 0.88)) : Math.min(372, Math.round(win.innerWidth * 0.94)),
         defH: isDesk ? Math.min(510, Math.round(win.innerHeight * 0.8)) : Math.min(610, Math.round(win.innerHeight * 0.82)),
@@ -79004,6 +79036,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mpPanel.classList.toggle('layout-desktop', lay === 'desktop');
       mpPanel.classList.toggle('layout-mobile', lay === 'mobile');
       mpPanel.classList.toggle('desk-compact', lay === 'desktop' && pw < 580);
+      mpPanel.classList.toggle('desk-short', lay === 'desktop' && (mpPanel.offsetHeight || 500) < 395);
       mpPanel.classList.toggle('mob-view-lyrics', lay === 'mobile' && mpMobShowLyrics);
       mpPanel.classList.toggle('mob-drawer-open', lay === 'mobile' && mpDrawerOpen);
 
