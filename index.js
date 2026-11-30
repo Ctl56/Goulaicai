@@ -10465,7 +10465,10 @@
           <div class="st-tb-section">
             <div class="st-tb-label">
               <span>正文阅读微调</span>
-              <button class="st-tb-mini-btn" id="st-tb-read-reset" type="button">重置</button>
+              <div style="display:flex;align-items:center;gap:5px;">
+                <button class="st-tb-mini-btn" id="st-tb-read-preset-open" type="button">保存配方</button>
+                <button class="st-tb-mini-btn" id="st-tb-read-reset" type="button">重置</button>
+              </div>
             </div>
             <div class="st-tb-grid-2">
               <div class="st-tb-field-box">
@@ -10493,20 +10496,21 @@
               <input type="checkbox" id="st-tb-textindent" />
               <span>首行缩进</span>
             </label>
-            <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;padding-top:6px;border-top:1px dashed var(--tb-border);">
-              <div style="display:flex;align-items:center;gap:4px;">
-                <select class="st-tb-input" id="st-tb-read-preset-sel" style="flex:1;min-width:0;height:26px;padding:0 6px;font-size:11px;"></select>
-                <button class="st-tb-mini-btn" id="st-tb-read-preset-ren" type="button" style="flex-shrink:0;">重命名</button>
-                <button class="st-tb-mini-btn" id="st-tb-read-preset-del" type="button" style="flex-shrink:0;">删除</button>
+            <div id="st-tb-read-preset-wrap" style="display:none;flex-direction:column;gap:6px;margin-top:7px;">
+              <div id="st-tb-read-preset-sel-row" style="display:none;align-items:center;gap:5px;">
+                <select class="st-tb-select" id="st-tb-read-preset-sel" style="flex:1;min-width:0;height:28px;margin:0;padding:0 8px;font-size:11.5px;box-sizing:border-box;"></select>
+                <button class="st-tb-mini-btn" id="st-tb-read-preset-ren" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;">改名</button>
+                <button class="st-tb-mini-btn" id="st-tb-read-preset-del" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;color:#c94c5a;">删除</button>
               </div>
-              <div id="st-tb-read-preset-ren-row" style="display:none;align-items:center;gap:4px;">
-                <input class="st-tb-input" id="st-tb-read-preset-ren-inp" type="text" maxlength="16" placeholder="输入新配方名" style="flex:1;min-width:0;height:26px;font-size:11px;" />
-                <button class="st-tb-mini-btn active" id="st-tb-read-preset-ren-ok" type="button">保存</button>
-                <button class="st-tb-mini-btn" id="st-tb-read-preset-ren-no" type="button">取消</button>
+              <div id="st-tb-read-preset-save-row" style="display:none;align-items:center;gap:5px;">
+                <input class="st-tb-input" id="st-tb-read-preset-name" type="text" maxlength="16" placeholder="输入配方名" style="flex:1;min-width:0;height:28px;margin:0;padding:0 8px;font-size:11.5px;box-sizing:border-box;" />
+                <button class="st-tb-mini-btn active" id="st-tb-read-preset-save" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;">确认</button>
+                <button class="st-tb-mini-btn" id="st-tb-read-preset-save-no" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;">取消</button>
               </div>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <input class="st-tb-input" id="st-tb-read-preset-name" type="text" maxlength="16" placeholder="输入正文配方名" style="flex:1;min-width:0;height:26px;font-size:11px;" />
-                <button class="st-tb-mini-btn active" id="st-tb-read-preset-save" type="button" style="flex-shrink:0;">保存配方</button>
+              <div id="st-tb-read-preset-ren-row" style="display:none;align-items:center;gap:5px;">
+                <input class="st-tb-input" id="st-tb-read-preset-ren-inp" type="text" maxlength="16" placeholder="输入新配方名" style="flex:1;min-width:0;height:28px;margin:0;padding:0 8px;font-size:11.5px;box-sizing:border-box;" />
+                <button class="st-tb-mini-btn active" id="st-tb-read-preset-ren-ok" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;">确认</button>
+                <button class="st-tb-mini-btn" id="st-tb-read-preset-ren-no" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;">取消</button>
               </div>
             </div>
           </div>
@@ -11645,54 +11649,66 @@
     readStyleEl.textContent = parts.join('\n');
   };
 
-  // 正文阅读微调配方（下拉选择、取名保存、重命名、删除）
-  (() => {
-    const sel = root.querySelector('#st-tb-read-preset-sel');
-    const renBtn = root.querySelector('#st-tb-read-preset-ren');
-    const delBtn = root.querySelector('#st-tb-read-preset-del');
-    const renRow = root.querySelector('#st-tb-read-preset-ren-row');
-    const renInp = root.querySelector('#st-tb-read-preset-ren-inp');
-    const renOk = root.querySelector('#st-tb-read-preset-ren-ok');
-    const renNo = root.querySelector('#st-tb-read-preset-ren-no');
-    const nameInp = root.querySelector('#st-tb-read-preset-name');
-    const saveBtn = root.querySelector('#st-tb-read-preset-save');
-    if (!sel) return;
+  // 正文阅读微调配方（主面板与快捷面板完全实时同步，不点保存时不露出输入框）
+  const readPresetSyncCallbacks = [];
+  const syncReadInputsFromConfig = () => {
+    if (fontSizeInput) fontSizeInput.value = config.fontSize ?? '';
+    if (lineHeightInput) lineHeightInput.value = config.lineHeight ?? '';
+    if (paraGapInput) paraGapInput.value = config.paraGap ?? '';
+    if (sidePadInput) sidePadInput.value = config.sidePadding ?? '';
+    if (letterSpacingInput) letterSpacingInput.value = config.letterSpacing ?? '';
+    if (textIndentCheck) textIndentCheck.checked = Boolean(config.textIndent);
+  };
+  const notifyReadPresetsUpdated = () => {
+    readPresetSyncCallbacks.forEach(fn => { try { fn(); } catch (_) {} });
+  };
+  const bindReadPresetWidget = (scopeEl, prefix) => {
+    const wrap = scopeEl.querySelector(`#${prefix}-wrap`);
+    const selRow = scopeEl.querySelector(`#${prefix}-sel-row`);
+    const sel = scopeEl.querySelector(`#${prefix}-sel`);
+    const openBtn = scopeEl.querySelector(`#${prefix}-open`);
+    const saveRow = scopeEl.querySelector(`#${prefix}-save-row`);
+    const nameInp = scopeEl.querySelector(`#${prefix}-name`);
+    const saveBtn = scopeEl.querySelector(`#${prefix}-save`);
+    const saveNo = scopeEl.querySelector(`#${prefix}-save-no`);
+    const renBtn = scopeEl.querySelector(`#${prefix}-ren`);
+    const delBtn = scopeEl.querySelector(`#${prefix}-del`);
+    const renRow = scopeEl.querySelector(`#${prefix}-ren-row`);
+    const renInp = scopeEl.querySelector(`#${prefix}-ren-inp`);
+    const renOk = scopeEl.querySelector(`#${prefix}-ren-ok`);
+    const renNo = scopeEl.querySelector(`#${prefix}-ren-no`);
+    if (!sel || !wrap) return;
     if (!Array.isArray(config.readPresets)) config.readPresets = [];
-    const renderReadPresets = () => {
+
+    const refreshVis = () => {
       const list = Array.isArray(config.readPresets) ? config.readPresets : [];
       const curId = config.readActivePresetId || '';
-      sel.innerHTML = `<option value="">选择正文微调配方（${list.length}）</option>` +
+      sel.innerHTML = `<option value="">选择已保存配方（${list.length}）</option>` +
         list.map(pr => `<option value="${escapeHtmlSimple(pr.id)}">${escapeHtmlSimple(pr.name)}</option>`).join('');
       if (curId && list.some(x => x.id === curId)) sel.value = curId;
+      const showSel = list.length > 0;
+      if (selRow) selRow.style.display = showSel ? 'flex' : 'none';
+      const showSave = saveRow && saveRow.style.display === 'flex';
+      const showRen = renRow && renRow.style.display === 'flex';
+      wrap.style.display = (showSel || showSave || showRen) ? 'flex' : 'none';
     };
-    const syncReadInputsFromConfig = () => {
-      if (fontSizeInput) fontSizeInput.value = config.fontSize ?? '';
-      if (lineHeightInput) lineHeightInput.value = config.lineHeight ?? '';
-      if (paraGapInput) paraGapInput.value = config.paraGap ?? '';
-      if (sidePadInput) sidePadInput.value = config.sidePadding ?? '';
-      if (letterSpacingInput) letterSpacingInput.value = config.letterSpacing ?? '';
-      if (textIndentCheck) textIndentCheck.checked = Boolean(config.textIndent);
-    };
-    sel.addEventListener('change', () => {
-      const pid = sel.value;
-      if (!pid) { config.readActivePresetId = ''; saveConfig(); return; }
-      const hit = (config.readPresets || []).find(x => x.id === pid);
-      if (!hit) return;
-      config.readActivePresetId = pid;
-      config.fontSize = hit.fontSize ?? '';
-      config.lineHeight = hit.lineHeight ?? '';
-      config.paraGap = hit.paraGap ?? '';
-      config.sidePadding = hit.sidePadding ?? '';
-      config.letterSpacing = hit.letterSpacing ?? '';
-      config.textIndent = Boolean(hit.textIndent);
-      syncReadInputsFromConfig();
-      applyReadingStyle();
-      saveConfig();
-      showImmNotice(`已套用正文配方「${hit.name}」`);
+    readPresetSyncCallbacks.push(refreshVis);
+
+    openBtn?.addEventListener('click', () => {
+      if (!saveRow) return;
+      const next = saveRow.style.display !== 'flex';
+      if (renRow) renRow.style.display = 'none';
+      saveRow.style.display = next ? 'flex' : 'none';
+      refreshVis();
+      if (next && nameInp) { nameInp.value = ''; nameInp.focus(); }
+    });
+    saveNo?.addEventListener('click', () => {
+      if (saveRow) saveRow.style.display = 'none';
+      refreshVis();
     });
     saveBtn?.addEventListener('click', () => {
       const nm = (nameInp?.value || '').trim().slice(0, 16);
-      if (!nm) { showImmNotice('请先输入正文配方名称'); return; }
+      if (!nm) { showImmNotice('请先输入配方名称'); return; }
       if (!Array.isArray(config.readPresets)) config.readPresets = [];
       const item = {
         id: 'rp_' + Date.now() + '_' + Math.floor(Math.random() * 999),
@@ -11713,27 +11729,49 @@
         config.readActivePresetId = item.id;
       }
       if (nameInp) nameInp.value = '';
+      if (saveRow) saveRow.style.display = 'none';
       saveConfig();
-      renderReadPresets();
+      notifyReadPresetsUpdated();
       showImmNotice(`已保存正文配方「${nm}」`);
+    });
+    sel.addEventListener('change', () => {
+      const pid = sel.value;
+      if (!pid) { config.readActivePresetId = ''; saveConfig(); notifyReadPresetsUpdated(); return; }
+      const hit = (config.readPresets || []).find(x => x.id === pid);
+      if (!hit) return;
+      config.readActivePresetId = pid;
+      config.fontSize = hit.fontSize ?? '';
+      config.lineHeight = hit.lineHeight ?? '';
+      config.paraGap = hit.paraGap ?? '';
+      config.sidePadding = hit.sidePadding ?? '';
+      config.letterSpacing = hit.letterSpacing ?? '';
+      config.textIndent = Boolean(hit.textIndent);
+      syncReadInputsFromConfig();
+      applyReadingStyle();
+      saveConfig();
+      notifyReadPresetsUpdated();
+      showImmNotice(`已套用正文配方「${hit.name}」`);
     });
     renBtn?.addEventListener('click', () => {
       const pid = sel.value;
       const hit = (config.readPresets || []).find(x => x.id === pid);
       if (!hit) { showImmNotice('请先在下拉框选择一个配方'); return; }
+      if (saveRow) saveRow.style.display = 'none';
       if (renInp) renInp.value = hit.name;
       if (renRow) renRow.style.display = 'flex';
+      refreshVis();
+      renInp?.focus();
     });
-    renNo?.addEventListener('click', () => { if (renRow) renRow.style.display = 'none'; });
+    renNo?.addEventListener('click', () => { if (renRow) renRow.style.display = 'none'; refreshVis(); });
     renOk?.addEventListener('click', () => {
       const pid = sel.value;
       const hit = (config.readPresets || []).find(x => x.id === pid);
       const nn = (renInp?.value || '').trim().slice(0, 16);
       if (!hit || !nn) return;
       hit.name = nn;
-      saveConfig();
-      renderReadPresets();
       if (renRow) renRow.style.display = 'none';
+      saveConfig();
+      notifyReadPresetsUpdated();
       showImmNotice(`已重命名为「${nn}」`);
     });
     delBtn?.addEventListener('click', () => {
@@ -11744,12 +11782,13 @@
         config.readPresets = (config.readPresets || []).filter(x => x.id !== pid);
         if (config.readActivePresetId === pid) config.readActivePresetId = '';
         saveConfig();
-        renderReadPresets();
+        notifyReadPresetsUpdated();
         showImmNotice(`已删除配方「${hit.name}」`);
       }, '确认删除', true);
     });
-    renderReadPresets();
-  })();
+    refreshVis();
+  };
+  bindReadPresetWidget(root, 'st-tb-read-preset');
 
   const applyImmersive = () => {
     doc.documentElement.classList.toggle('st-tb-immersive', Boolean(config.immersive));
@@ -75213,7 +75252,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           pop.className = 'st-tb-mini-pop';
           pop.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:13px;">
               <span>正文调整</span>
-              <div style="display:flex;gap:5px;">
+              <div style="display:flex;align-items:center;gap:5px;">
+                <button class="st-tb-mini-btn" id="st-qr-preset-open" type="button">保存</button>
                 <button class="st-tb-mini-btn" id="st-qr-reset" type="button">重置</button>
                 <button class="st-tb-mini-btn" id="st-qr-close" type="button">关闭</button>
               </div>
@@ -75228,7 +75268,24 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             <label class="st-tb-check" style="margin-top:2px;">
               <input type="checkbox" id="st-qr-indent" />
               <span>首行缩进</span>
-            </label>`;
+            </label>
+            <div id="st-qr-preset-wrap" style="display:none;flex-direction:column;gap:6px;margin-top:4px;">
+              <div id="st-qr-preset-sel-row" style="display:none;align-items:center;gap:5px;">
+                <select class="st-tb-select" id="st-qr-preset-sel" style="flex:1;min-width:0;height:28px;margin:0;padding:0 8px;font-size:11.5px;box-sizing:border-box;"></select>
+                <button class="st-tb-mini-btn" id="st-qr-preset-ren" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;">改名</button>
+                <button class="st-tb-mini-btn" id="st-qr-preset-del" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;color:#c94c5a;">删除</button>
+              </div>
+              <div id="st-qr-preset-save-row" style="display:none;align-items:center;gap:5px;">
+                <input class="st-tb-input" id="st-qr-preset-name" type="text" maxlength="16" placeholder="输入配方名" style="flex:1;min-width:0;height:28px;margin:0;padding:0 8px;font-size:11.5px;box-sizing:border-box;" />
+                <button class="st-tb-mini-btn active" id="st-qr-preset-save" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;">确认</button>
+                <button class="st-tb-mini-btn" id="st-qr-preset-save-no" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;">取消</button>
+              </div>
+              <div id="st-qr-preset-ren-row" style="display:none;align-items:center;gap:5px;">
+                <input class="st-tb-input" id="st-qr-preset-ren-inp" type="text" maxlength="16" placeholder="输入新配方名" style="flex:1;min-width:0;height:28px;margin:0;padding:0 8px;font-size:11.5px;box-sizing:border-box;" />
+                <button class="st-tb-mini-btn active" id="st-qr-preset-ren-ok" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;">确认</button>
+                <button class="st-tb-mini-btn" id="st-qr-preset-ren-no" type="button" style="height:28px;padding:0 8px;margin:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;">取消</button>
+              </div>
+            </div>`;
           root.appendChild(pop);
           makeToolboxBoxMovableResizable(pop, pop.firstElementChild, { minW: 230, minH: 150 });
           pop.querySelector('#st-qr-close')?.addEventListener('click', () => pop.classList.remove('open'));
@@ -75257,6 +75314,13 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           bindMirror('#st-qr-sp', '#st-tb-sidepad');
           bindMirror('#st-qr-ls', '#st-tb-letterspacing');
           bindMirror('#st-qr-indent', '#st-tb-textindent', true);
+          bindReadPresetWidget(pop, 'st-qr-preset');
+          readPresetSyncCallbacks.push(() => {
+            const mapP = [['#st-qr-fs', '#st-tb-fontsize'], ['#st-qr-lh', '#st-tb-lineheight'], ['#st-qr-pg', '#st-tb-paragap'], ['#st-qr-sp', '#st-tb-sidepad'], ['#st-qr-ls', '#st-tb-letterspacing']];
+            mapP.forEach(([a, b]) => { const ae = pop.querySelector(a), be = root.querySelector(b); if (ae && be) ae.value = be.value; });
+            const ai = pop.querySelector('#st-qr-indent'), bi = root.querySelector('#st-tb-textindent');
+            if (ai && bi) ai.checked = bi.checked;
+          });
         }
         const syncQuickReadPop = () => {
           const mapPairs = [['#st-qr-fs', '#st-tb-fontsize'], ['#st-qr-lh', '#st-tb-lineheight'], ['#st-qr-pg', '#st-tb-paragap'], ['#st-qr-sp', '#st-tb-sidepad'], ['#st-qr-ls', '#st-tb-letterspacing']];
