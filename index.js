@@ -14581,7 +14581,7 @@
     }
   };
 
-  const escapeHtmlSimple = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function escapeHtmlSimple(s) { return ((s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))(s); }
 
   const deleteFloorAndBelowReliably = async (fromMesId) => {
     const idx = Number(fromMesId);
