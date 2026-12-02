@@ -8456,7 +8456,7 @@
       padding-top: max(16px, env(safe-area-inset-top)) !important;
     }
     #st-tb-reader.kindle-mode.fullscreen.kd-borderless {
-      background: transparent !important;
+      background: var(--r-kd-bg, var(--tb-bg, #e8e7e2)) !important;
       border: none !important;
       padding: 0 !important;
       box-shadow: none !important;
@@ -65837,6 +65837,25 @@
     config.readerFull = !config.readerFull;
     saveConfig();
     applyReaderLayout();
+    if (config.readerFull && config.readerKindleMode && !config.readerKindleBorderlessPrompted) {
+      config.readerKindleBorderlessPrompted = true;
+      saveConfig();
+      setTimeout(() => {
+        if (typeof openConfirmModal === 'function') {
+          openConfirmModal({
+            title: 'Kindle 全屏外观',
+            message: '全屏阅读时，是否隐藏外部深色边框（只保留里面的纸张与文字）？之后可随时在阅读器设置中修改。',
+            cancelText: '保留边框',
+            okText: '隐藏边框',
+            onConfirm: () => {
+              config.readerKindleBorderless = true;
+              saveConfig();
+              applyReaderTypoSettings(false);
+            },
+          });
+        }
+      }, 60);
+    }
   });
   readerFsDownBtn.addEventListener('click', () => {
     config.readerFontSize = clamp((Number(config.readerFontSize) || 15) - 1, 11, 26);
@@ -73796,7 +73815,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     if (rsetBgCol && bgHex) rsetBgCol.value = bgHex;
     if (rsetFgCol && fgHex) rsetFgCol.value = fgHex;
     if (rsetKindleBtn) rsetKindleBtn.classList.toggle('accent', isKd);
-    if (readerEl) readerEl.classList.toggle('kd-borderless', Boolean(isKd && config.readerKindleBorderless));
+    if (readerEl) {
+      readerEl.classList.toggle('kd-borderless', Boolean(isKd && config.readerKindleBorderless));
+      if (bgHex) readerEl.style.setProperty('--r-kd-bg', bgHex);
+      else readerEl.style.removeProperty('--r-kd-bg');
+    }
     if (rsetKdBorderlessBtn) rsetKdBorderlessBtn.classList.toggle('accent', Boolean(config.readerKindleBorderless));
     if (rsetIndentBtn) rsetIndentBtn.classList.toggle('accent', ind);
     if (rsetDropCapBtn) rsetDropCapBtn.classList.toggle('accent', dropCap);
@@ -76715,11 +76738,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         }
         .st-mp-topbar {
           position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-          padding: 16px 14px 6px; cursor: grab; user-select: none; touch-action: none; flex-shrink: 0;
+          padding: 10px 14px 2px; cursor: grab; user-select: none; touch-action: none; flex-shrink: 0;
           transition: padding 0.18s ease;
         }
         #st-tb-music-panel:not(.top-acts-open) .st-mp-topbar {
-          padding: 14px 14px 2px; min-height: 22px;
+          padding: 7px 14px 0; min-height: 18px;
         }
         #st-tb-music-panel:not(.top-acts-open) .st-mp-top-acts-pill { display: none; }
         #st-tb-music-panel.top-acts-open .st-mp-top-acts-pill {
@@ -76809,7 +76832,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-icon-btn.soft { background: var(--mp-glass); }
         .st-mp-icon-btn.soft.active { background: var(--mp-accent); color: var(--mp-accent-fg, #ffffff) !important; }
         .st-mp-icon-btn svg { width: 15px; height: 15px; fill: currentColor; display: block; }
-        .st-mp-top-vol-pill { padding: 4px 10px; gap: 7px; }
+        .st-mp-top-vol-pill { padding: 2px 8px; gap: 6px; }
+        .st-mp-top-vol-pill .st-mp-icon-btn { width: 22px; height: 22px; }
+        .st-mp-top-vol-pill .st-mp-icon-btn svg { width: 13px; height: 13px; }
 
         /* 清晰高质感 Apple Music 无圆球细长药丸进度条 / 音量条 */
         .st-mp-bar-track {
@@ -76843,8 +76868,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-tr-btn.md { width: 28px; height: 28px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-tr-btn.sm { width: 22px; height: 22px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-lrc-row { font-size: 14px; padding: 5px 6px; }
-        #st-tb-music-panel.layout-desktop.desk-short .st-mp-right-col { border-left: 1px solid var(--mp-border); padding-left: 14px; }
-        #st-tb-music-panel.layout-desktop .st-mp-right-col { border-left: 1px solid var(--mp-border); padding-left: 18px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-right-col { border-left: none; padding-left: 14px; }
+        #st-tb-music-panel.layout-desktop .st-mp-right-col { border-left: none; padding-left: 18px; }
         #st-tb-music-panel.layout-mobile .st-mp-main { flex-direction: column; padding: 4px 16px 16px; }
 
         #st-tb-music-panel.layout-desktop.desk-compact .st-mp-main { padding: 4px 10px 16px; gap: 10px; }
@@ -76931,7 +76956,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
           mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
         }
-        #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-card { height: 240px; }
+        #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-card {
+          width: 100%; max-width: 264px; height: auto !important; max-height: none !important;
+          aspect-ratio: 1 / 1 !important; border-radius: 12px; box-shadow: none;
+        }
+        #st-tb-music-panel #st-mp-rep-btn { display: none !important; }
 
         .st-mp-vinyl-wrap {
           display: none; position: relative; width: 204px; height: 204px;
@@ -77049,7 +77078,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-lrc-row.active { opacity: 1 !important; filter: blur(0px) !important; }
         .st-mp-lrc-tr { font-size: 0.64em; font-weight: 500; opacity: 0.8; margin-top: 3px; line-height: 1.35; }
 
-        .st-mp-desk-corner { position: absolute; right: 10px; bottom: 8px; z-index: 5; display: flex; align-items: center; gap: 4px; }
+        .st-mp-desk-corner { position: absolute; right: 10px; bottom: 8px; z-index: 5; display: flex; align-items: center; }
+        .st-mp-desk-corner .st-mp-pill { padding: 2px; gap: 2px; }
+        .st-mp-desk-corner .st-mp-icon-btn { width: 24px; height: 24px; }
+        .st-mp-desk-corner .st-mp-icon-btn svg { width: 13px; height: 13px; }
+        #st-mp-desk-lrc-btn { display: none !important; }
         #st-tb-music-panel.layout-mobile .st-mp-desk-corner { display: none; }
 
         /* 抽屉：无任何外白边 */
