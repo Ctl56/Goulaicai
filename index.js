@@ -8331,7 +8331,7 @@
     .st-tb-kd-toast {
       position: absolute;
       left: 50%;
-      top: 24px;
+      top: max(52px, calc(env(safe-area-inset-top) + 14px));
       transform: translateX(-50%);
       padding: 6px 12px;
       border-radius: 999px;
@@ -8453,18 +8453,13 @@
     }
     #st-tb-reader.kindle-mode.fullscreen {
       border-radius: 0 !important;
-      padding-top: max(16px, env(safe-area-inset-top)) !important;
+      padding-top: max(52px, calc(env(safe-area-inset-top) + 18px)) !important;
     }
     #st-tb-reader.kindle-mode.fullscreen.kd-borderless {
       background: var(--r-kd-bg, var(--tb-bg, #e8e7e2)) !important;
       border: none !important;
       padding: 0 !important;
       box-shadow: none !important;
-    }
-    #st-tb-reader.kindle-mode.fullscreen.kd-borderless .st-tb-reader-content {
-      border-radius: 0 !important;
-      padding-top: max(50px, calc(env(safe-area-inset-top) + 16px)) !important;
-      padding-bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px)) !important;
     }
     #st-tb-reader.kindle-mode.fullscreen.kd-borderless .st-tb-kd-chin {
       display: none !important;
@@ -8542,6 +8537,11 @@
       touch-action: pan-y;
       box-shadow: none !important;
       border-bottom: none !important;
+    }
+    #st-tb-reader.kindle-mode.fullscreen.kd-borderless .st-tb-reader-content {
+      border-radius: 0 !important;
+      padding-top: max(54px, calc(env(safe-area-inset-top) + 20px)) !important;
+      padding-bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px)) !important;
     }
     #st-tb-reader.kindle-mode .st-tb-kd-page-view {
       width: 100%;
@@ -9597,7 +9597,6 @@
         <div class="st-tb-rset-toggles">
           <button class="st-tb-r-act" id="st-tb-rset-kindle" type="button">Kindle外观</button>
           <button class="st-tb-r-act" id="st-tb-rset-kd-borderless" type="button">全屏无边框</button>
-          <button class="st-tb-r-act" id="st-tb-rset-kd-exitfull" type="button">退出全屏</button>
           <button class="st-tb-r-act" id="st-tb-rset-indent" type="button">首行缩进</button>
           <button class="st-tb-r-act" id="st-tb-rset-dropcap" type="button">首字下沉</button>
         </div>
@@ -65837,24 +65836,27 @@
     config.readerFull = !config.readerFull;
     saveConfig();
     applyReaderLayout();
-    if (config.readerFull && config.readerKindleMode && !config.readerKindleBorderlessPrompted) {
-      config.readerKindleBorderlessPrompted = true;
-      saveConfig();
-      setTimeout(() => {
-        if (typeof openConfirmModal === 'function') {
-          openConfirmModal({
-            title: 'Kindle 全屏外观',
-            message: '全屏阅读时，是否隐藏外部深色边框（只保留里面的纸张与文字）？之后可随时在阅读器设置中修改。',
-            cancelText: '保留边框',
-            okText: '隐藏边框',
-            onConfirm: () => {
-              config.readerKindleBorderless = true;
-              saveConfig();
-              applyReaderTypoSettings(false);
-            },
-          });
-        }
-      }, 60);
+    if (config.readerFull) {
+      try { if (typeof showKdToast === 'function') showKdToast('双击屏幕即可退出全屏'); } catch (_) {}
+      if (config.readerKindleMode && !config.readerKindleBorderlessPrompted) {
+        config.readerKindleBorderlessPrompted = true;
+        saveConfig();
+        setTimeout(() => {
+          if (typeof openConfirmModal === 'function') {
+            openConfirmModal({
+              title: 'Kindle 全屏外观',
+              message: '全屏阅读时，是否隐藏外部深色边框（只保留里面的纸张与文字）？之后可随时在阅读器设置中修改。',
+              cancelText: '保留边框',
+              okText: '隐藏边框',
+              onConfirm: () => {
+                config.readerKindleBorderless = true;
+                saveConfig();
+                applyReaderTypoSettings(false);
+              },
+            });
+          }
+        }, 60);
+      }
     }
   });
   readerFsDownBtn.addEventListener('click', () => {
@@ -73966,16 +73968,15 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       applyReaderTypoSettings(false);
     });
   }
-  const rsetKdExitFullBtn = root.querySelector('#st-tb-rset-kd-exitfull');
-  if (rsetKdExitFullBtn) {
-    rsetKdExitFullBtn.addEventListener('click', () => {
-      if (config.readerFull) {
-        config.readerFull = false;
-        saveConfig();
-        applyReaderLayout();
-        if (kdFullBtn) kdFullBtn.textContent = '□';
-        if (config.readerKindleMode) setTimeout(() => syncKindlePagination(kdCurPage), 60);
-      }
+  if (readerEl) {
+    readerEl.addEventListener('dblclick', (e) => {
+      if (!config.readerFull) return;
+      if (e.target && e.target.closest('button, input, select, .st-tb-reader-set-bar, .st-tb-reader-bar, .st-tb-kd-side-btn')) return;
+      config.readerFull = false;
+      saveConfig();
+      applyReaderLayout();
+      if (kdFullBtn) kdFullBtn.textContent = '□';
+      if (config.readerKindleMode) setTimeout(() => syncKindlePagination(kdCurPage), 60);
     });
   }
   if (rsetKindleBtn) {
@@ -76868,7 +76869,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
         /* 主区域 */
         .st-mp-main { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
-        #st-tb-music-panel.layout-desktop .st-mp-main { flex-direction: row; padding: 4px 20px 8px; gap: 22px; align-items: stretch; }
+        #st-tb-music-panel.layout-desktop .st-mp-main { flex-direction: row; padding: 12px 20px 12px; gap: 22px; align-items: stretch; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-main { padding: 2px 14px 10px; gap: 14px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-now-col { width: clamp(160px, 34%, 220px); gap: 5px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-art-box { padding: 2px 0; }
@@ -76903,18 +76904,18 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         /* 关键：不裁切上方柔和阴影，彻底消除黑胶上方的截断分割线 */
         .st-mp-now-col { display: flex; flex-direction: column; min-height: 0; overflow: visible; }
         #st-tb-music-panel.layout-desktop .st-mp-now-col {
-          width: clamp(248px, 38%, 336px); padding: 2px 14px 2px;
-          justify-content: flex-end; align-items: center; flex-shrink: 0; gap: 11px;
+          width: clamp(276px, 42%, 372px); padding: 0 12px;
+          justify-content: center; align-items: center; flex-shrink: 0; gap: 10px;
         }
-        #st-tb-music-panel.layout-desktop .st-mp-art-box { width: min(264px, 100%); padding: 0; cursor: pointer; }
+        #st-tb-music-panel.layout-desktop .st-mp-art-box { width: min(286px, 100%); padding: 0; cursor: pointer; }
         #st-tb-music-panel.layout-desktop .st-mp-art-card {
-          width: 100%; max-width: 264px; border-radius: 12px;
+          width: 100%; max-width: 286px; border-radius: 12px;
           box-shadow: 0 18px 40px rgba(0,0,0,0.34);
         }
         #st-tb-music-panel.layout-desktop .st-mp-meta-row,
         #st-tb-music-panel.layout-desktop .st-mp-prog-block,
         #st-tb-music-panel.layout-desktop .st-mp-transport {
-          width: min(264px, 100%); margin-left: auto; margin-right: auto;
+          width: min(286px, 100%); margin-left: auto; margin-right: auto;
         }
         #st-tb-music-panel.layout-desktop .st-mp-title { font-size: 15px; font-weight: 700; }
         #st-tb-music-panel.layout-desktop .st-mp-artist { font-size: 12.5px; opacity: 0.72; }
@@ -76925,7 +76926,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           background: var(--mp-glass) !important; opacity: 1;
         }
         #st-tb-music-panel.layout-desktop .st-mp-transport {
-          justify-content: center; gap: 18px; margin-top: 2px;
+          justify-content: center; gap: 18px; margin-top: -6px;
         }
         #st-tb-music-panel.layout-desktop .st-mp-tr-btn.sm {
           width: 26px; height: 26px; opacity: 0.48;
@@ -76968,9 +76969,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
           mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
         }
+        #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-box { width: min(316px, 100%); }
         #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-card {
-          width: 100%; max-width: 264px; height: auto !important; max-height: none !important;
-          aspect-ratio: 1 / 1 !important; border-radius: 12px; box-shadow: none;
+          width: 100%; max-width: 316px; height: auto !important; max-height: none !important;
+          aspect-ratio: 1 / 1 !important; border-radius: 14px; box-shadow: none;
         }
         #st-tb-music-panel #st-mp-rep-btn,
         #st-tb-music-panel #st-mp-shuf-btn,
@@ -80765,6 +80767,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         }
       });
       mpHead.addEventListener('pointercancel', () => { _thTap = false; });
+      mpPanel.addEventListener('pointerdown', (e) => {
+        if (!mpPanel.classList.contains('top-acts-open')) return;
+        if (e.target && e.target.closest('#st-mp-drag-head') && !e.target.closest('.st-mp-top-acts-pill button')) return;
+        setTimeout(() => mpPanel.classList.remove('top-acts-open'), 0);
+      }, true);
     }
 
     // 账号页平台切换（网易云 / QQ 音乐）+ 极简折叠行
