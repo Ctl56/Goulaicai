@@ -8455,6 +8455,21 @@
       border-radius: 0 !important;
       padding-top: max(16px, env(safe-area-inset-top)) !important;
     }
+    #st-tb-reader.kindle-mode.fullscreen.kd-borderless {
+      background: transparent !important;
+      border: none !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+    }
+    #st-tb-reader.kindle-mode.fullscreen.kd-borderless .st-tb-reader-content {
+      border-radius: 0 !important;
+      padding-top: max(18px, env(safe-area-inset-top)) !important;
+    }
+    #st-tb-reader.kindle-mode.fullscreen.kd-borderless .st-tb-kd-chin {
+      background: transparent !important;
+      border-top: none !important;
+      padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    }
     #st-tb-reader.kindle-mode .st-tb-reader-head,
     #st-tb-reader.kindle-mode .st-tb-reader-foot {
       display: none !important;
@@ -9582,6 +9597,7 @@
       <div class="st-tb-reader-set-bar" id="st-tb-reader-set-bar">
         <div class="st-tb-rset-toggles">
           <button class="st-tb-r-act" id="st-tb-rset-kindle" type="button">Kindle外观</button>
+          <button class="st-tb-r-act" id="st-tb-rset-kd-borderless" type="button">全屏无边框</button>
           <button class="st-tb-r-act" id="st-tb-rset-indent" type="button">首行缩进</button>
           <button class="st-tb-r-act" id="st-tb-rset-dropcap" type="button">首字下沉</button>
         </div>
@@ -10203,6 +10219,7 @@
             <div class="st-tb-chat-meta">
               <span id="st-tb-chat-char-info">正在读取...</span>
               <div style="display:flex;gap:4px;align-items:center;">
+                <button class="st-tb-mini-btn" id="st-tb-chat-new" type="button">+新建</button>
                 <button class="st-tb-mini-btn" id="st-tb-chat-backups" type="button">备份找回</button>
                 <button class="st-tb-mini-btn" id="st-tb-chat-refresh" type="button">刷新</button>
               </div>
@@ -13232,6 +13249,26 @@
       chatListEl.innerHTML = `<div class="st-tb-empty">读取聊天列表失败，请点刷新重试</div>`;
     }
   };
+
+  const chatNewBtn = root.querySelector('#st-tb-chat-new');
+  if (chatNewBtn) {
+    chatNewBtn.addEventListener('click', async () => {
+      try {
+        const ctx = getContext();
+        if (ctx && typeof ctx.doNewChat === 'function') {
+          await ctx.doNewChat({ deleteCurrentChat: false });
+        } else {
+          const stNew = doc.querySelector('#option_start_new_chat');
+          if (stNew) stNew.click();
+        }
+        setTimeout(() => {
+          fetchCharacterChats();
+          updateStats();
+          renderBookmarks();
+        }, 380);
+      } catch (_) {}
+    });
+  }
 
   const switchChatFile = async (fileName) => {
     const ctx = getContext();
@@ -33751,7 +33788,7 @@
   const showGuestBubbleById = (guestId, txt, ms = 3000) => {
     const guest = getGuestList().find(g => g.id === guestId);
     const rt = guestRuntimes.get(guestId);
-    if (!guest || guest.onDesktop === false || !config.puppyEnabled || !rt || !rt.bubble) return;
+    if (!guest || guest.onDesktop === false || !config.puppyEnabled || config.puppyDesktopHidden || !rt || !rt.bubble) return;
     applyGuestBubbleSkinEl(rt, guest.look?.bubble || '');
     if (rt.bubbleTxt) rt.bubbleTxt.textContent = txt;
     liftNearbyBubbles(guestId, rt.x, rt.y || defaultPupY());
@@ -34733,7 +34770,7 @@
 
   const drawSingleGuestScene = (guest, rt) => {
     if (!rt || !rt.el || !rt.ctx) return;
-    if (!config.puppyEnabled || guest.onDesktop === false) {
+    if (!config.puppyEnabled || config.puppyDesktopHidden || guest.onDesktop === false) {
       if (rt._active !== false) { rt.el.classList.remove('active'); rt._active = false; }
       return;
     }
@@ -56137,8 +56174,10 @@
     const pushArr = (arr) => {
       if (!Array.isArray(arr)) return;
       arr.forEach(r => {
-        // 仅暂缓「仅影响显示(markdownOnly)」的正则，绝不跳过永久修改正文的正则，防止生成完 HTML 结构错乱
-        if (r && !r.disabled && r.markdownOnly && !seen.has(r)) {
+        // 仅暂缓「仅影响显示(markdownOnly)」且非 HTML/代码块渲染的正则，防止生成完 HTML 结构错乱或代码渲染漏掉
+        const repStr = String(r?.replaceString || '');
+        const hasHtmlOutput = /<[a-z!/]|```html|<style|<script/i.test(repStr);
+        if (r && !r.disabled && r.markdownOnly && !hasHtmlOutput && !seen.has(r)) {
           seen.add(r);
           list.push(r);
         }
@@ -56222,7 +56261,7 @@
     }
     if (refreshLastMsg && (hadPaused || win.__stTbNeedRegexReformat)) {
       // 双时机补刷（120ms + 460ms），覆盖 MESSAGE_RECEIVED 先于 GENERATION_ENDED 渲染完毕的竞态，并同时补刷最近 2 层 AI 消息，确保不再有楼层漏掉正则
-      const runReformatPass = (clearFlag) => {
+      const runReformatPass = async (clearFlag) => {
         try {
           if (clearFlag) win.__stTbNeedRegexReformat = false;
           const ctx = getContext();
@@ -56233,30 +56272,30 @@
             const m = chatArr[i];
             if (m && !m.is_user && !m.is_system) targets.push(i);
           }
-          targets.forEach((idx) => {
+          for (const idx of targets) {
             const mesObj = chatArr[idx];
-            if (!mesObj) return;
-            if (!doc.querySelector(`#chat .mes[mesid="${idx}"]`)) return;
+            if (!mesObj) continue;
+            if (!doc.querySelector(`#chat .mes[mesid="${idx}"]`)) continue;
             if (typeof ctx?.updateMessageBlock === 'function') {
-              ctx.updateMessageBlock(idx, mesObj);
+              await Promise.resolve(ctx.updateMessageBlock(idx, mesObj));
             } else if (typeof win.updateMessageBlock === 'function') {
-              win.updateMessageBlock(idx, mesObj);
+              await Promise.resolve(win.updateMessageBlock(idx, mesObj));
             } else if (typeof ctx?.messageFormatting === 'function') {
               const mesEl = doc.querySelector(`#chat .mes[mesid="${idx}"] .mes_text`);
               if (mesEl) {
                 mesEl.innerHTML = ctx.messageFormatting(mesObj.mes || '', mesObj.name || '', Boolean(mesObj.is_system), false, idx);
               }
             }
-            // 补发渲染完成事件，让酒馆助手 / 前端 HTML 状态栏脚本接管并正确渲染 HTML 界面（不再残留源码）
+            // 补发渲染完成事件，让酒馆助手 / Code Render 接管并正确渲染 HTML 界面
             try {
               if (ctx?.eventSource && ctx?.eventTypes?.CHARACTER_MESSAGE_RENDERED) {
-                ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, idx);
+                await Promise.resolve(ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, idx));
               }
               if (ctx?.eventSource && ctx?.eventTypes?.MESSAGE_UPDATED) {
-                ctx.eventSource.emit(ctx.eventTypes.MESSAGE_UPDATED, idx);
+                await Promise.resolve(ctx.eventSource.emit(ctx.eventTypes.MESSAGE_UPDATED, idx));
               }
             } catch (_) {}
-          });
+          }
         } catch (_) {}
       };
       clearTimeout(win.__stTbRegexRefreshTimer);
@@ -56402,11 +56441,27 @@
         setTimeout(snapChatToGenBottom, 240);
         setTimeout(snapChatToGenBottom, 520);
       };
+      const scheduleStatsSync = () => {
+        clearTimeout(win.__stTbStatsSyncTimer);
+        win.__stTbStatsSyncTimer = setTimeout(() => {
+          try { updateStats(); } catch (_) {}
+        }, 90);
+      };
       if (ctxEv.eventTypes.MESSAGE_SENT) {
         ctxEv.eventSource.on(ctxEv.eventTypes.MESSAGE_SENT, () => {
           _genFirstTokenScrolled = false;
           scheduleSendBottomLock();
+          scheduleStatsSync();
         });
+      }
+      if (ctxEv.eventTypes.MESSAGE_DELETED) {
+        ctxEv.eventSource.on(ctxEv.eventTypes.MESSAGE_DELETED, scheduleStatsSync);
+      }
+      if (ctxEv.eventTypes.MESSAGE_SWIPED) {
+        ctxEv.eventSource.on(ctxEv.eventTypes.MESSAGE_SWIPED, scheduleStatsSync);
+      }
+      if (ctxEv.eventTypes.MESSAGE_EDITED) {
+        ctxEv.eventSource.on(ctxEv.eventTypes.MESSAGE_EDITED, scheduleStatsSync);
       }
       if (ctxEv.eventTypes.GENERATION_STARTED) {
         ctxEv.eventSource.on(ctxEv.eventTypes.GENERATION_STARTED, (type, options, dryRun) => {
@@ -56437,6 +56492,7 @@
         ctxEv.eventSource.on(ctxEv.eventTypes.MESSAGE_RECEIVED, () => {
           if (stWasGenerating) stGenGotMessage = true;
           restoreStRegexAfterStream(true);
+          scheduleStatsSync();
           setTimeout(applyLazyChatImages, 200);
           try { if (typeof onDraftRescueGenDone === 'function') onDraftRescueGenDone(); } catch (_) {}
         });
@@ -56444,6 +56500,7 @@
       if (ctxEv.eventTypes.GENERATION_ENDED) {
         ctxEv.eventSource.on(ctxEv.eventTypes.GENERATION_ENDED, async () => {
           restoreStRegexAfterStream(true);
+          scheduleStatsSync();
           try { if (typeof onDraftRescueGenDone === 'function') onDraftRescueGenDone(); } catch (_) {}
           if (typeof finalizePendingSingleSwipeReroll === 'function') {
             await finalizePendingSingleSwipeReroll();
@@ -56478,15 +56535,24 @@
         ctxEv.eventSource.on(ctxEv.eventTypes.GENERATION_STOPPED, () => {
           resetReplyTrack();
           restoreStRegexAfterStream(true);
+          scheduleStatsSync();
         });
       }
       if (ctxEv.eventTypes.CHAT_CHANGED) {
         ctxEv.eventSource.on(ctxEv.eventTypes.CHAT_CHANGED, () => {
           resetReplyTrack();
           restoreStRegexAfterStream(false);
-          setTimeout(() => { applyLazyChatImages(); applyChatFold(); }, 260);
+          scheduleStatsSync();
+          setTimeout(() => { applyLazyChatImages(); applyChatFold(); scheduleStatsSync(); }, 260);
         });
       }
+      try {
+        const chatBoxObsTarget = doc.getElementById('chat');
+        if (chatBoxObsTarget && typeof MutationObserver !== 'undefined') {
+          const floorObs = new MutationObserver(() => scheduleStatsSync());
+          floorObs.observe(chatBoxObsTarget, { childList: true });
+        }
+      } catch (_) {}
     }
   } catch (_) {}
   const stopBtnForObs = cachedStopBtn();
@@ -59528,7 +59594,7 @@
   };
 
   const showPupSignboard = (mode, title, msg) => {
-    if (!signboardEl || !config.puppyEnabled) return;
+    if (!signboardEl || !config.puppyEnabled || config.puppyDesktopHidden) return;
     drawSignCanvas(mode);
     if (signTitleEl) signTitleEl.textContent = title;
     if (signMsgEl) signMsgEl.textContent = msg;
@@ -61226,7 +61292,7 @@
   let lastAskIdx = -1;
 
   const openPupAskCard = (manual) => {
-    if (!askEl || !askOptsEl || !config.puppyEnabled) return;
+    if (!askEl || !askOptsEl || !config.puppyEnabled || config.puppyDesktopHidden) return;
     if (askEl.style.display === 'block') return;
     if (signboardEl && signboardEl.style.display === 'block') return;
     if (manual && Date.now() - lastAskAt < 25000) {
@@ -65299,6 +65365,17 @@
       clearTimeout(puppyBubbleTimer);
       clearTimeout(puppyBubbleQueueTimer);
       if (puppyBubble) puppyBubble.classList.remove('show');
+      if (askEl) askEl.style.display = 'none';
+      if (signboardEl) signboardEl.style.display = 'none';
+      try {
+        if (typeof guestRuntimes !== 'undefined' && guestRuntimes) {
+          guestRuntimes.forEach(rt => {
+            if (!rt) return;
+            clearTimeout(rt.bubbleTimer);
+            if (rt.bubble) rt.bubble.classList.remove('show', 'lifted');
+          });
+        }
+      } catch (_) {}
       if (typeof clearBubbleStack === 'function') clearBubbleStack();
       syncPuppyDesktopHiddenUI();
       if (typeof showKaPolicyNotice === 'function') {
@@ -73240,6 +73317,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   const rsetFgCol = root.querySelector('#st-tb-rset-fgcol');
   const rsetColReset = root.querySelector('#st-tb-rset-col-reset');
   const rsetKindleBtn = root.querySelector('#st-tb-rset-kindle');
+  const rsetKdBorderlessBtn = root.querySelector('#st-tb-rset-kd-borderless');
   const rsetIndentBtn = root.querySelector('#st-tb-rset-indent');
   const rsetDropCapBtn = root.querySelector('#st-tb-rset-dropcap');
   const rsetPaperBtns = Array.from(root.querySelectorAll('[data-rpaper]'));
@@ -73718,6 +73796,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     if (rsetBgCol && bgHex) rsetBgCol.value = bgHex;
     if (rsetFgCol && fgHex) rsetFgCol.value = fgHex;
     if (rsetKindleBtn) rsetKindleBtn.classList.toggle('accent', isKd);
+    if (readerEl) readerEl.classList.toggle('kd-borderless', Boolean(isKd && config.readerKindleBorderless));
+    if (rsetKdBorderlessBtn) rsetKdBorderlessBtn.classList.toggle('accent', Boolean(config.readerKindleBorderless));
     if (rsetIndentBtn) rsetIndentBtn.classList.toggle('accent', ind);
     if (rsetDropCapBtn) rsetDropCapBtn.classList.toggle('accent', dropCap);
     rsetPaperBtns.forEach(b => b.classList.toggle('accent', !config.readerBgColor && !config.readerCustomBgName && b.dataset.rpaper === presetKey));
@@ -73856,6 +73936,13 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     kdChinEl.addEventListener('pointercancel', endKdDrag);
   }
 
+  if (rsetKdBorderlessBtn) {
+    rsetKdBorderlessBtn.addEventListener('click', () => {
+      config.readerKindleBorderless = !Boolean(config.readerKindleBorderless);
+      saveConfig();
+      applyReaderTypoSettings(false);
+    });
+  }
   if (rsetKindleBtn) {
     rsetKindleBtn.addEventListener('click', () => {
       config.readerKindleMode = !config.readerKindleMode;
@@ -74228,6 +74315,28 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   win.addEventListener('beforeunload', flushRescueOnLeave);
   doc.addEventListener('visibilitychange', () => { if (doc.hidden) flushRescueOnLeave(); });
 
+  const splitDraftReasoning = (rawText) => {
+    let body = String(rawText || '');
+    const thoughts = [];
+    const tagRe = /<(think|thinking|thought|reasoning)>([\s\S]*?)<\/\1>/gi;
+    body = body.replace(tagRe, (_, _tag, inner) => {
+      const t = String(inner || '').trim();
+      if (t) thoughts.push(t);
+      return '';
+    });
+    const unclosedRe = /<(think|thinking|thought|reasoning)>([\s\S]*)$/i;
+    const mUnclosed = body.match(unclosedRe);
+    if (mUnclosed) {
+      const t = String(mUnclosed[2] || '').trim();
+      if (t) thoughts.push(t);
+      body = body.slice(0, mUnclosed.index);
+    }
+    return {
+      body: body.replace(/^\s+/, ''),
+      reasoning: thoughts.join('\n\n').trim(),
+    };
+  };
+
   const restoreDraftToChatEnd = async (draft) => {
     if (!draft || !draft.text) return false;
     try {
@@ -74237,6 +74346,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const nowStr = new Date().toLocaleString();
       const tIdx = Number.isFinite(Number(draft.targetMesIdx)) ? Number(draft.targetMesIdx) : -1;
       const isSwipe = Boolean(draft.isSwipe);
+      const parsed = splitDraftReasoning(draft.text);
+      const finalBody = parsed.body;
+      const finalReasoning = parsed.reasoning;
 
       // 情况 1：原位置是一条分支回复（swipe）-> 作为新分支追加到该楼层，绝不顶掉已有分支！
       if (isSwipe && tIdx >= 0 && tIdx < ctx.chat.length && ctx.chat[tIdx] && !ctx.chat[tIdx].is_user) {
@@ -74247,16 +74359,25 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         let newSwipeIdx;
         if (msg.swipes.length && String(msg.swipes[msg.swipes.length - 1] || '').trim() === '') {
           newSwipeIdx = msg.swipes.length - 1;
-          msg.swipes[newSwipeIdx] = draft.text;
+          msg.swipes[newSwipeIdx] = finalBody;
         } else {
-          msg.swipes.push(draft.text);
+          msg.swipes.push(finalBody);
           newSwipeIdx = msg.swipes.length - 1;
         }
-        if (Array.isArray(msg.swipe_info)) {
-          msg.swipe_info[newSwipeIdx] = msg.swipe_info[newSwipeIdx] || { send_date: nowStr };
+        if (!Array.isArray(msg.swipe_info)) msg.swipe_info = [];
+        const swExtra = Object.assign({}, msg.swipe_info[newSwipeIdx]?.extra || {});
+        if (finalReasoning) {
+          swExtra.reasoning = finalReasoning;
+          swExtra.reasoning_type = 'parsed';
         }
+        msg.swipe_info[newSwipeIdx] = Object.assign({}, msg.swipe_info[newSwipeIdx] || { send_date: nowStr }, { extra: swExtra });
         msg.swipe_id = newSwipeIdx;
-        msg.mes = draft.text;
+        msg.mes = finalBody;
+        msg.extra = Object.assign({}, msg.extra || {});
+        if (finalReasoning) {
+          msg.extra.reasoning = finalReasoning;
+          msg.extra.reasoning_type = 'parsed';
+        }
         if (typeof ctx.saveChat === 'function') await ctx.saveChat();
         else if (typeof win.saveChatConditional === 'function') await win.saveChatConditional();
         if (typeof ctx.reloadCurrentChat === 'function') await ctx.reloadCurrentChat();
@@ -74267,12 +74388,25 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       // 情况 2：原楼层已存在且是 AI 楼层（如重roll整层/续写/半截楼层）-> 直接恢复到该楼层当前分支，不破坏其他分支
       if (!isSwipe && tIdx >= 0 && tIdx < ctx.chat.length && ctx.chat[tIdx] && !ctx.chat[tIdx].is_user) {
         const msg = ctx.chat[tIdx];
-        msg.mes = draft.text;
+        msg.mes = finalBody;
+        msg.extra = Object.assign({}, msg.extra || {});
+        if (finalReasoning) {
+          msg.extra.reasoning = finalReasoning;
+          msg.extra.reasoning_type = 'parsed';
+        }
         if (Array.isArray(msg.swipes) && msg.swipes.length) {
           const curSw = clamp(Number.isFinite(Number(msg.swipe_id)) ? Number(msg.swipe_id) : 0, 0, msg.swipes.length - 1);
-          msg.swipes[curSw] = draft.text;
+          msg.swipes[curSw] = finalBody;
+          if (Array.isArray(msg.swipe_info)) {
+            const swExtra = Object.assign({}, msg.swipe_info[curSw]?.extra || {});
+            if (finalReasoning) {
+              swExtra.reasoning = finalReasoning;
+              swExtra.reasoning_type = 'parsed';
+            }
+            msg.swipe_info[curSw] = Object.assign({}, msg.swipe_info[curSw] || { send_date: nowStr }, { extra: swExtra });
+          }
         } else {
-          msg.swipes = [draft.text];
+          msg.swipes = [finalBody];
           msg.swipe_id = 0;
         }
         if (typeof ctx.saveChat === 'function') await ctx.saveChat();
@@ -74283,14 +74417,17 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       }
 
       // 情况 3：原楼层尚未落盘 -> 插入回原楼层位置（若超出则追加到末尾）
+      const msgExtra = finalReasoning ? { reasoning: finalReasoning, reasoning_type: 'parsed' } : {};
       const msgObj = {
         name: charName,
         is_user: false,
         is_system: false,
         send_date: nowStr,
-        mes: draft.text,
-        swipes: [draft.text],
+        mes: finalBody,
+        swipes: [finalBody],
         swipe_id: 0,
+        swipe_info: [{ send_date: nowStr, extra: Object.assign({}, msgExtra) }],
+        extra: Object.assign({}, msgExtra),
       };
       const insertAt = (tIdx >= 0 && tIdx <= ctx.chat.length) ? tIdx : ctx.chat.length;
       if (insertAt < ctx.chat.length) {
@@ -76443,7 +76580,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const p = _origGlcFetch.apply(this, args);
       try {
         const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? String(args[0].url) : '');
-        if (reqUrl.includes('/api/extensions/update')) {
+        const reqMethod = String((args[1] && args[1].method) || (args[0] && args[0].method) || 'GET').toUpperCase();
+        if (reqUrl.includes('/api/extensions/update') && reqMethod === 'POST' && hasOpenStModal()) {
           p.then((res) => {
             if (res && res.ok) scheduleReloadAfterManageClose();
           }).catch(() => {});
@@ -76727,7 +76865,39 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
         /* 关键：不裁切上方柔和阴影，彻底消除黑胶上方的截断分割线 */
         .st-mp-now-col { display: flex; flex-direction: column; min-height: 0; overflow: visible; }
-        #st-tb-music-panel.layout-desktop .st-mp-now-col { width: clamp(220px, 37%, 304px); justify-content: center; flex-shrink: 0; gap: 10px; }
+        #st-tb-music-panel.layout-desktop .st-mp-now-col {
+          width: clamp(248px, 38%, 336px); padding: 4px 14px 4px;
+          justify-content: center; align-items: center; flex-shrink: 0; gap: 14px;
+        }
+        #st-tb-music-panel.layout-desktop .st-mp-art-box { width: min(264px, 100%); padding: 0; }
+        #st-tb-music-panel.layout-desktop .st-mp-art-card {
+          width: 100%; max-width: 264px; border-radius: 12px;
+          box-shadow: 0 18px 40px rgba(0,0,0,0.34);
+        }
+        #st-tb-music-panel.layout-desktop .st-mp-meta-row,
+        #st-tb-music-panel.layout-desktop .st-mp-prog-block,
+        #st-tb-music-panel.layout-desktop .st-mp-transport {
+          width: min(264px, 100%); margin-left: auto; margin-right: auto;
+        }
+        #st-tb-music-panel.layout-desktop .st-mp-title { font-size: 15px; font-weight: 700; }
+        #st-tb-music-panel.layout-desktop .st-mp-artist { font-size: 12.5px; opacity: 0.72; }
+        #st-tb-music-panel.layout-desktop .st-mp-meta-acts .st-mp-icon-btn.soft {
+          background: transparent !important; width: 26px; height: 26px; opacity: 0.84;
+        }
+        #st-tb-music-panel.layout-desktop .st-mp-meta-acts .st-mp-icon-btn.soft:hover {
+          background: var(--mp-glass) !important; opacity: 1;
+        }
+        #st-tb-music-panel.layout-desktop .st-mp-transport {
+          justify-content: center; gap: 18px; margin-top: 2px;
+        }
+        #st-tb-music-panel.layout-desktop .st-mp-tr-btn.sm {
+          width: 26px; height: 26px; opacity: 0.48;
+        }
+        #st-tb-music-panel.layout-desktop .st-mp-tr-btn.sm svg { width: 14px; height: 14px; }
+        #st-tb-music-panel.layout-desktop .st-mp-tr-btn.md { width: 38px; height: 38px; }
+        #st-tb-music-panel.layout-desktop .st-mp-tr-btn.md svg { width: 22px; height: 22px; }
+        #st-tb-music-panel.layout-desktop .st-mp-tr-btn.lg { width: 46px; height: 46px; }
+        #st-tb-music-panel.layout-desktop .st-mp-tr-btn.lg svg { width: 28px; height: 28px; }
         #st-tb-music-panel.layout-mobile .st-mp-now-col { flex: 1; width: 100%; justify-content: space-between; gap: 8px; }
 
         .st-mp-mob-lrc-head { display: none; align-items: center; gap: 10px; flex-shrink: 0; padding: 2px 0; }
