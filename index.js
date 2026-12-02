@@ -12826,10 +12826,10 @@
   const updateStats = () => {
     const ctx = getContext();
     const chat = Array.isArray(ctx?.chat) ? ctx.chat : [];
-    const validMsgs = chat.filter(m => m && !m.is_system);
+    const allMsgs = chat.filter(Boolean);
     let totalChars = 0;
-    for (let i = 0; i < validMsgs.length; i++) {
-      const m = validMsgs[i];
+    for (let i = 0; i < allMsgs.length; i++) {
+      const m = allMsgs[i];
       if (typeof m.mes === 'string') {
         const rawLen = m.mes.length;
         if (m._stRawLen !== rawLen || typeof m._stCharLen !== 'number') {
@@ -12839,8 +12839,9 @@
         totalChars += m._stCharLen;
       }
     }
-    floorText.textContent = `${validMsgs.length} 层`;
-    statFloor.textContent = `${validMsgs.length}`;
+    const floorCount = allMsgs.length;
+    floorText.textContent = `${floorCount} 层`;
+    statFloor.textContent = `${floorCount}`;
     statWords.textContent = totalChars >= 10000
       ? `${(totalChars / 10000).toFixed(1)}万`
       : `${totalChars}`;
@@ -40202,16 +40203,21 @@
     if (typeof checkFinishedCoopAdventures === 'function') checkFinishedCoopAdventures();
   }, 2500);
   let _fgCloudSyncAt = 0;
+  let _fgCloudSyncTimer = null;
   const scheduleFgCloudSync = () => {
     if (doc.hidden) return;
     const now = Date.now();
-    if (now - _fgCloudSyncAt < 300) return;
+    if (now - _fgCloudSyncAt < 1500) return;
     _fgCloudSyncAt = now;
-    if (!lastCloudPushSig) pushMyCloudPupNow(true);
-    if (typeof pollCloudInbox === 'function') pollCloudInbox();
-    if (typeof syncDesktopGiftBox === 'function') syncDesktopGiftBox();
-    if (typeof syncDesktopNoteboard === 'function') syncDesktopNoteboard();
-    if (typeof flushPendingBondShows === 'function') flushPendingBondShows();
+    clearTimeout(_fgCloudSyncTimer);
+    _fgCloudSyncTimer = setTimeout(() => {
+      if (doc.hidden) return;
+      if (!lastCloudPushSig) pushMyCloudPupNow(true);
+      if (typeof pollCloudInbox === 'function') pollCloudInbox();
+      if (typeof syncDesktopGiftBox === 'function') syncDesktopGiftBox();
+      if (typeof syncDesktopNoteboard === 'function') syncDesktopNoteboard();
+      if (typeof flushPendingBondShows === 'function') flushPendingBondShows();
+    }, 900);
   };
   doc.addEventListener('visibilitychange', () => { if (!doc.hidden) scheduleFgCloudSync(); });
   win.addEventListener('focus', () => { scheduleFgCloudSync(); });
@@ -55671,11 +55677,14 @@
   doc.addEventListener('visibilitychange', () => {
     if (!doc.hidden) {
       stopTitleFlash();
-      if (typeof flushPendingRemotePokes === 'function') flushPendingRemotePokes();
-      if (typeof syncCloudGuestLooks === 'function') syncCloudGuestLooks(true);
-      if (typeof syncDeskDmNoticeStack === 'function') syncDeskDmNoticeStack();
-      if (typeof checkFinishedCoopAdventures === 'function') checkFinishedCoopAdventures();
-      if (typeof flushPendingBondShows === 'function') flushPendingBondShows();
+      setTimeout(() => {
+        if (doc.hidden) return;
+        if (typeof flushPendingRemotePokes === 'function') flushPendingRemotePokes();
+        if (typeof syncCloudGuestLooks === 'function') syncCloudGuestLooks(true);
+        if (typeof syncDeskDmNoticeStack === 'function') syncDeskDmNoticeStack();
+        if (typeof checkFinishedCoopAdventures === 'function') checkFinishedCoopAdventures();
+        if (typeof flushPendingBondShows === 'function') flushPendingBondShows();
+      }, 750);
       if (pendingJumpToReplyTopMesId !== null) {
         const jumpMid = pendingJumpToReplyTopMesId;
         pendingJumpToReplyTopMesId = null;
