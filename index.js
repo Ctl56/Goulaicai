@@ -14506,7 +14506,8 @@
     const fn = pendingConfirmAction;
     closeGuardConfirm();
     if (typeof fn === 'function') {
-      guardBypassUntil = Date.now() + 900;
+      guardTouchSuppressUntil = 0;
+      guardBypassUntil = Date.now() + 1200;
       fn();
     }
   });
@@ -14515,7 +14516,8 @@
       const fn = pendingAltAction;
       closeGuardConfirm();
       if (typeof fn === 'function') {
-        guardBypassUntil = Date.now() + 900;
+        guardTouchSuppressUntil = 0;
+        guardBypassUntil = Date.now() + 1200;
         fn();
       }
     });
@@ -14777,9 +14779,16 @@
   };
 
   const triggerFullFloorReroll = async (regenBtn, stayMesId = null) => {
-    guardBypassUntil = Date.now() + 1200;
+    guardTouchSuppressUntil = 0;
+    guardBypassUntil = Date.now() + 1400;
     const ctx = getContext();
     const targetMid = stayMesId !== null ? stayMesId : (Array.isArray(ctx?.chat) ? ctx.chat.length - 1 : null);
+    const liveBtn = (regenBtn && doc.contains(regenBtn)) ? regenBtn : (doc.querySelector('#option_regenerate, #regenerate_button, #chat .mes.last_mes .mes_regenerate'));
+    if (liveBtn && typeof liveBtn.click === 'function') {
+      liveBtn.click();
+      if (targetMid !== null) pinScrollToFloor(targetMid);
+      return;
+    }
     try {
       if (typeof ctx?.regenerate === 'function') {
         await ctx.regenerate();
@@ -14792,10 +14801,6 @@
         return;
       }
     } catch (_) {}
-    if (regenBtn && typeof regenBtn.click === 'function') {
-      regenBtn.click();
-      if (targetMid !== null) pinScrollToFloor(targetMid);
-    }
   };
 
   let pendingSingleSwipeReroll = null;
