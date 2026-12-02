@@ -76888,7 +76888,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         /* 主区域 */
         .st-mp-main { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
         #st-tb-music-panel.layout-desktop { --mp-bar-h: 4px; }
-        #st-tb-music-panel.layout-desktop .st-mp-main { flex-direction: row; padding: 8px 18px 2px; gap: 10px; align-items: stretch; }
+        #st-tb-music-panel.layout-desktop .st-mp-main { flex-direction: row; padding: 10px 18px 10px; gap: 10px; align-items: stretch; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-main { padding: 4px 14px 4px; gap: 8px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-now-col { width: clamp(160px, 34%, 220px); gap: 5px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-art-box { padding: 2px 0; }
@@ -76906,8 +76906,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         #st-tb-music-panel.layout-desktop .st-mp-lrc-stage { padding: 24px 8px 46px 4px; }
         #st-tb-music-panel.layout-mobile .st-mp-main { flex-direction: column; padding: 4px 16px 16px; }
 
-        #st-tb-music-panel.layout-desktop.desk-compact .st-mp-main { padding: 4px 10px 4px; gap: 8px; }
-        #st-tb-music-panel.layout-desktop.desk-compact .st-mp-now-col { width: 42%; min-width: 140px; max-width: 184px; gap: 6px; justify-content: flex-end; }
+        #st-tb-music-panel.layout-desktop.desk-compact .st-mp-main { padding: 8px 10px 10px; gap: 8px; }
+        #st-tb-music-panel.layout-desktop.desk-compact .st-mp-now-col { width: 42%; min-width: 140px; max-width: 184px; gap: 6px; justify-content: center; }
         #st-tb-music-panel.layout-desktop.desk-compact .st-mp-art-card { width: min(136px, 100%); border-radius: 10px; }
         #st-tb-music-panel.layout-desktop.desk-compact .st-mp-vinyl-wrap { width: 132px; height: 132px; }
         #st-tb-music-panel.layout-desktop.desk-compact .st-mp-title { font-size: 13px; }
@@ -76926,15 +76926,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-now-col { display: flex; flex-direction: column; min-height: 0; overflow: visible; }
         #st-tb-music-panel.layout-desktop:not(.desk-short):not(.desk-compact) .st-mp-now-col {
           width: clamp(244px, 38%, 328px); height: 100%; padding: 0 6px;
-          justify-content: flex-end; align-items: center; flex-shrink: 0; gap: 8px;
+          justify-content: center; align-items: center; flex-shrink: 0; gap: 8px;
         }
         #st-tb-music-panel.layout-desktop:not(.desk-short):not(.desk-compact) .st-mp-art-box {
-          flex: 1 1 0; min-height: 0; width: 100%; max-height: 280px; padding: 0; cursor: pointer;
-          display: flex; align-items: flex-end; justify-content: center;
-          container-type: size;
+          flex: 0 1 auto; min-height: 0; width: 100%; padding: 0; cursor: pointer;
+          display: flex; align-items: center; justify-content: center;
         }
         #st-tb-music-panel.layout-desktop:not(.desk-short):not(.desk-compact) .st-mp-art-card {
-          width: min(100cqw, 100cqh); height: min(100cqw, 100cqh);
+          width: min(100%, 268px); height: auto;
           max-width: 100%; max-height: 100%;
           aspect-ratio: 1 / 1; border-radius: 12px; object-fit: cover;
           box-shadow: 0 16px 36px rgba(0,0,0,0.32);
@@ -76961,7 +76960,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           background: var(--mp-glass) !important; opacity: 1;
         }
         #st-tb-music-panel.layout-desktop .st-mp-transport {
-          justify-content: center; gap: 18px; margin-top: -6px; margin-bottom: -4px;
+          justify-content: center; gap: 18px; margin-top: -4px; margin-bottom: 0;
         }
         #st-tb-music-panel.layout-desktop .st-mp-tr-btn.sm {
           width: 26px; height: 26px; opacity: 0.48;
@@ -77004,10 +77003,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
           mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
         }
-        #st-tb-music-panel.layout-desktop .st-mp-art-box { align-items: flex-end !important; }
-        #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-box { width: 100%; flex: 1 1 0; min-height: 0; max-height: 300px; container-type: size; align-items: flex-end !important; }
+        #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-box { width: 100%; flex: 0 1 auto; min-height: 0; }
         #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-card {
-          width: min(100cqw, 100cqh) !important; height: min(100cqw, 100cqh) !important;
+          width: min(100%, 290px) !important; height: auto !important;
           max-width: 100% !important; max-height: 100% !important;
           aspect-ratio: 1 / 1 !important; border-radius: 14px; box-shadow: none;
         }
