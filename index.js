@@ -8463,12 +8463,11 @@
     }
     #st-tb-reader.kindle-mode.fullscreen.kd-borderless .st-tb-reader-content {
       border-radius: 0 !important;
-      padding-top: max(18px, env(safe-area-inset-top)) !important;
+      padding-top: max(50px, calc(env(safe-area-inset-top) + 16px)) !important;
+      padding-bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px)) !important;
     }
     #st-tb-reader.kindle-mode.fullscreen.kd-borderless .st-tb-kd-chin {
-      background: transparent !important;
-      border-top: none !important;
-      padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+      display: none !important;
     }
     #st-tb-reader.kindle-mode .st-tb-reader-head,
     #st-tb-reader.kindle-mode .st-tb-reader-foot {
@@ -9598,6 +9597,7 @@
         <div class="st-tb-rset-toggles">
           <button class="st-tb-r-act" id="st-tb-rset-kindle" type="button">Kindle外观</button>
           <button class="st-tb-r-act" id="st-tb-rset-kd-borderless" type="button">全屏无边框</button>
+          <button class="st-tb-r-act" id="st-tb-rset-kd-exitfull" type="button">退出全屏</button>
           <button class="st-tb-r-act" id="st-tb-rset-indent" type="button">首行缩进</button>
           <button class="st-tb-r-act" id="st-tb-rset-dropcap" type="button">首字下沉</button>
         </div>
@@ -73966,6 +73966,18 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       applyReaderTypoSettings(false);
     });
   }
+  const rsetKdExitFullBtn = root.querySelector('#st-tb-rset-kd-exitfull');
+  if (rsetKdExitFullBtn) {
+    rsetKdExitFullBtn.addEventListener('click', () => {
+      if (config.readerFull) {
+        config.readerFull = false;
+        saveConfig();
+        applyReaderLayout();
+        if (kdFullBtn) kdFullBtn.textContent = '□';
+        if (config.readerKindleMode) setTimeout(() => syncKindlePagination(kdCurPage), 60);
+      }
+    });
+  }
   if (rsetKindleBtn) {
     rsetKindleBtn.addEventListener('click', () => {
       config.readerKindleMode = !config.readerKindleMode;
@@ -76856,7 +76868,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
         /* 主区域 */
         .st-mp-main { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
-        #st-tb-music-panel.layout-desktop .st-mp-main { flex-direction: row; padding: 6px 20px 16px; gap: 22px; align-items: stretch; }
+        #st-tb-music-panel.layout-desktop .st-mp-main { flex-direction: row; padding: 4px 20px 8px; gap: 22px; align-items: stretch; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-main { padding: 2px 14px 10px; gap: 14px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-now-col { width: clamp(160px, 34%, 220px); gap: 5px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-art-box { padding: 2px 0; }
@@ -76891,10 +76903,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         /* 关键：不裁切上方柔和阴影，彻底消除黑胶上方的截断分割线 */
         .st-mp-now-col { display: flex; flex-direction: column; min-height: 0; overflow: visible; }
         #st-tb-music-panel.layout-desktop .st-mp-now-col {
-          width: clamp(248px, 38%, 336px); padding: 4px 14px 4px;
-          justify-content: center; align-items: center; flex-shrink: 0; gap: 14px;
+          width: clamp(248px, 38%, 336px); padding: 2px 14px 2px;
+          justify-content: flex-end; align-items: center; flex-shrink: 0; gap: 11px;
         }
-        #st-tb-music-panel.layout-desktop .st-mp-art-box { width: min(264px, 100%); padding: 0; }
+        #st-tb-music-panel.layout-desktop .st-mp-art-box { width: min(264px, 100%); padding: 0; cursor: pointer; }
         #st-tb-music-panel.layout-desktop .st-mp-art-card {
           width: 100%; max-width: 264px; border-radius: 12px;
           box-shadow: 0 18px 40px rgba(0,0,0,0.34);
@@ -76960,7 +76972,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           width: 100%; max-width: 264px; height: auto !important; max-height: none !important;
           aspect-ratio: 1 / 1 !important; border-radius: 12px; box-shadow: none;
         }
-        #st-tb-music-panel #st-mp-rep-btn { display: none !important; }
+        #st-tb-music-panel #st-mp-rep-btn,
+        #st-tb-music-panel #st-mp-shuf-btn,
+        #st-tb-music-panel #st-mp-cover-cycle-btn,
+        #st-tb-music-panel .st-mp-top-vol-pill { display: none !important; }
 
         .st-mp-vinyl-wrap {
           display: none; position: relative; width: 204px; height: 204px;
@@ -77078,7 +77093,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-lrc-row.active { opacity: 1 !important; filter: blur(0px) !important; }
         .st-mp-lrc-tr { font-size: 0.64em; font-weight: 500; opacity: 0.8; margin-top: 3px; line-height: 1.35; }
 
-        .st-mp-desk-corner { position: absolute; right: 10px; bottom: 8px; z-index: 5; display: flex; align-items: center; }
+        .st-mp-desk-corner { position: absolute; right: 6px; bottom: 11px; z-index: 5; display: flex; align-items: center; }
         .st-mp-desk-corner .st-mp-pill { padding: 2px; gap: 2px; }
         .st-mp-desk-corner .st-mp-icon-btn { width: 24px; height: 24px; }
         .st-mp-desk-corner .st-mp-icon-btn svg { width: 13px; height: 13px; }
@@ -79925,6 +79940,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpPanel.querySelector('#st-mp-mob-more-btn').addEventListener('click', () => openDrawerTo('account'));
     mpPanel.querySelector('#st-mp-fav-btn').addEventListener('click', toggleFavCurrent);
     mpPanel.querySelector('#st-mp-mob-fav-btn').addEventListener('click', toggleFavCurrent);
+    mpPanel.querySelector('#st-mp-art-box')?.addEventListener('click', () => { mpPanel.querySelector('#st-mp-cover-cycle-btn')?.click(); });
     mpPanel.querySelector('#st-mp-cover-cycle-btn').addEventListener('click', () => {
       const ord = ['card', 'full', 'vinyl'], names = { card: '圆角专辑封面', full: '沉浸全幅渐隐', vinyl: '旋转黑胶唱片' };
       mTheme.coverStyle = ord[(ord.indexOf(mTheme.coverStyle || 'card') + 1) % ord.length];
