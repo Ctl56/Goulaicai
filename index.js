@@ -8456,7 +8456,7 @@
       padding-top: max(52px, calc(env(safe-area-inset-top) + 18px)) !important;
     }
     #st-tb-reader.kindle-mode.fullscreen.kd-borderless {
-      background: var(--r-kd-bg, var(--tb-bg, #e8e7e2)) !important;
+      background: var(--r-bg, var(--tb-surface, #e8e7e2)) !important;
       border: none !important;
       padding: 0 !important;
       box-shadow: none !important;
@@ -65836,6 +65836,8 @@
     config.readerFull = !config.readerFull;
     saveConfig();
     applyReaderLayout();
+    applyReaderTypoSettings(false);
+    if (config.readerKindleMode) setTimeout(() => syncKindlePagination(kdCurPage), 60);
     if (config.readerFull) {
       try { if (typeof showKdToast === 'function') showKdToast('双击屏幕即可退出全屏'); } catch (_) {}
       if (config.readerKindleMode && !config.readerKindleBorderlessPrompted) {
@@ -73631,13 +73633,27 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       }
       const px = clamp(Number(config.readerPadX ?? 16), 6, 48);
       const py = clamp(Number(config.readerPadY ?? 14), 6, 40);
-      const pyBot = Math.max(0, py - 12);
-      readerContentEl.style.setProperty('padding-top', `${py}px`, 'important');
+      const pyBotBase = Math.max(0, py - 12);
+      const isBorderlessFull = Boolean(config.readerFull && config.readerKindleBorderless);
+      let safeTopPx = 0;
+      if (isBorderlessFull) {
+        try {
+          const probe = doc.createElement('div');
+          probe.style.cssText = 'position:fixed;top:0;left:0;height:env(safe-area-inset-top, 0px);pointer-events:none;visibility:hidden;';
+          doc.body.appendChild(probe);
+          safeTopPx = probe.getBoundingClientRect().height || 0;
+          probe.remove();
+        } catch (_) {}
+        safeTopPx = Math.max(46, Math.round(safeTopPx) + 12);
+      }
+      const pyTop = isBorderlessFull ? Math.max(py, safeTopPx) : py;
+      const pyBot = isBorderlessFull ? Math.max(pyBotBase, 18) : pyBotBase;
+      readerContentEl.style.setProperty('padding-top', `${pyTop}px`, 'important');
       readerContentEl.style.setProperty('padding-bottom', `${pyBot}px`, 'important');
       readerContentEl.style.setProperty('padding-left', `${px}px`, 'important');
       readerContentEl.style.setProperty('padding-right', `${px}px`, 'important');
       const innerW = Math.max(150, readerContentEl.clientWidth - px * 2);
-      const innerH = Math.max(96, readerContentEl.clientHeight - py - pyBot);
+      const innerH = Math.max(96, readerContentEl.clientHeight - pyTop - pyBot);
       const cs = win.getComputedStyle(readerContentEl);
       const chapData = win.__stKdChapData;
       if (!chapData) return;
@@ -76904,18 +76920,24 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         /* 关键：不裁切上方柔和阴影，彻底消除黑胶上方的截断分割线 */
         .st-mp-now-col { display: flex; flex-direction: column; min-height: 0; overflow: visible; }
         #st-tb-music-panel.layout-desktop .st-mp-now-col {
-          width: clamp(276px, 42%, 372px); padding: 0 12px;
-          justify-content: center; align-items: center; flex-shrink: 0; gap: 10px;
+          width: clamp(244px, 38%, 328px); height: 100%; padding: 0 10px;
+          justify-content: center; align-items: center; flex-shrink: 0; gap: 8px;
         }
-        #st-tb-music-panel.layout-desktop .st-mp-art-box { width: min(286px, 100%); padding: 0; cursor: pointer; }
+        #st-tb-music-panel.layout-desktop .st-mp-art-box {
+          flex: 1 1 0; min-height: 0; width: 100%; padding: 0; cursor: pointer;
+          display: flex; align-items: center; justify-content: center;
+        }
         #st-tb-music-panel.layout-desktop .st-mp-art-card {
-          width: 100%; max-width: 286px; border-radius: 12px;
-          box-shadow: 0 18px 40px rgba(0,0,0,0.34);
+          width: auto; height: 100%; max-width: 100%; max-height: 100%;
+          aspect-ratio: 1 / 1 !important; border-radius: 12px; object-fit: cover;
+          box-shadow: 0 16px 36px rgba(0,0,0,0.32);
         }
-        #st-tb-music-panel.layout-desktop .st-mp-meta-row,
+        #st-tb-music-panel.layout-desktop .st-mp-meta-row {
+          width: 100%; margin-top: 8px;
+        }
         #st-tb-music-panel.layout-desktop .st-mp-prog-block,
         #st-tb-music-panel.layout-desktop .st-mp-transport {
-          width: min(286px, 100%); margin-left: auto; margin-right: auto;
+          width: 100%; margin-left: auto; margin-right: auto;
         }
         #st-tb-music-panel.layout-desktop .st-mp-title { font-size: 15px; font-weight: 700; }
         #st-tb-music-panel.layout-desktop .st-mp-artist { font-size: 12.5px; opacity: 0.72; }
@@ -76969,9 +76991,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
           mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
         }
-        #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-box { width: min(316px, 100%); }
+        #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-box { width: 100%; flex: 1 1 0; min-height: 0; }
         #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-card {
-          width: 100%; max-width: 316px; height: auto !important; max-height: none !important;
+          width: auto !important; height: 100% !important; max-width: 100% !important; max-height: 100% !important;
           aspect-ratio: 1 / 1 !important; border-radius: 14px; box-shadow: none;
         }
         #st-tb-music-panel #st-mp-rep-btn,
