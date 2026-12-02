@@ -76767,12 +76767,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         }
         .st-mp-topbar {
           position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-          padding: 10px 14px 2px; cursor: grab; user-select: none; touch-action: none; flex-shrink: 0;
+          padding: 16px 14px 6px; cursor: grab; user-select: none; touch-action: none; flex-shrink: 0;
           transition: padding 0.18s ease;
         }
         #st-tb-music-panel:not(.top-acts-open) .st-mp-topbar {
-          padding: 7px 14px 0; min-height: 18px;
+          padding: 14px 14px 2px; min-height: 22px;
         }
+        #st-tb-music-panel.layout-desktop .st-mp-topbar { padding: 10px 14px 2px; }
+        #st-tb-music-panel.layout-desktop:not(.top-acts-open) .st-mp-topbar { padding: 7px 14px 0; min-height: 18px; }
         #st-tb-music-panel:not(.top-acts-open) .st-mp-top-acts-pill { display: none; }
         #st-tb-music-panel.top-acts-open .st-mp-top-acts-pill {
           display: inline-flex; animation: stMpPopIn 0.18s cubic-bezier(.22,1,.36,1);
@@ -77129,7 +77131,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-lrc-row.active { opacity: 1 !important; filter: blur(0px) !important; }
         .st-mp-lrc-tr { font-size: 0.64em; font-weight: 500; opacity: 0.8; margin-top: 3px; line-height: 1.35; }
 
-        .st-mp-desk-corner { position: absolute; right: 0; bottom: 13px; z-index: 5; display: flex; align-items: center; }
+        .st-mp-desk-corner { position: absolute; right: 4px; bottom: 2px; z-index: 5; display: flex; align-items: center; }
         .st-mp-desk-corner .st-mp-pill { padding: 1px; gap: 0; }
         .st-mp-desk-corner .st-mp-icon-btn { width: 19px; height: 19px; }
         .st-mp-desk-corner .st-mp-icon-btn svg { width: 10px; height: 10px; }
@@ -79981,7 +79983,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     mpPanel.querySelector('#st-mp-mob-more-btn').addEventListener('click', () => openDrawerTo('account'));
     mpPanel.querySelector('#st-mp-fav-btn').addEventListener('click', toggleFavCurrent);
     mpPanel.querySelector('#st-mp-mob-fav-btn').addEventListener('click', toggleFavCurrent);
-    mpPanel.querySelector('#st-mp-art-box')?.addEventListener('click', () => { mpPanel.querySelector('#st-mp-cover-cycle-btn')?.click(); });
+    mpPanel.querySelector('#st-mp-art-box')?.addEventListener('click', () => { if (getResolvedLayout() === 'desktop') mpPanel.querySelector('#st-mp-cover-cycle-btn')?.click(); });
     mpPanel.querySelector('#st-mp-cover-cycle-btn').addEventListener('click', () => {
       const ord = ['card', 'full', 'vinyl'], names = { card: '圆角专辑封面', full: '沉浸全幅渐隐', vinyl: '旋转黑胶唱片' };
       mTheme.coverStyle = ord[(ord.indexOf(mTheme.coverStyle || 'card') + 1) % ord.length];
