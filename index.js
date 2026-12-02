@@ -76906,8 +76906,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         #st-tb-music-panel.layout-desktop .st-mp-lrc-stage { padding: 24px 8px 46px 4px; }
         #st-tb-music-panel.layout-mobile .st-mp-main { flex-direction: column; padding: 4px 16px 16px; }
 
-        #st-tb-music-panel.layout-desktop.desk-compact .st-mp-main { padding: 4px 10px 16px; gap: 10px; }
-        #st-tb-music-panel.layout-desktop.desk-compact .st-mp-now-col { width: 42%; min-width: 140px; max-width: 184px; gap: 6px; }
+        #st-tb-music-panel.layout-desktop.desk-compact .st-mp-main { padding: 4px 10px 4px; gap: 8px; }
+        #st-tb-music-panel.layout-desktop.desk-compact .st-mp-now-col { width: 42%; min-width: 140px; max-width: 184px; gap: 6px; justify-content: flex-end; }
         #st-tb-music-panel.layout-desktop.desk-compact .st-mp-art-card { width: min(136px, 100%); border-radius: 10px; }
         #st-tb-music-panel.layout-desktop.desk-compact .st-mp-vinyl-wrap { width: 132px; height: 132px; }
         #st-tb-music-panel.layout-desktop.desk-compact .st-mp-title { font-size: 13px; }
@@ -76961,7 +76961,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           background: var(--mp-glass) !important; opacity: 1;
         }
         #st-tb-music-panel.layout-desktop .st-mp-transport {
-          justify-content: center; gap: 18px; margin-top: -6px;
+          justify-content: center; gap: 18px; margin-top: -6px; margin-bottom: -4px;
         }
         #st-tb-music-panel.layout-desktop .st-mp-tr-btn.sm {
           width: 26px; height: 26px; opacity: 0.48;
@@ -77004,7 +77004,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
           mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
         }
-        #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-box { width: 100%; flex: 1 1 0; min-height: 0; max-height: 300px; container-type: size; }
+        #st-tb-music-panel.layout-desktop .st-mp-art-box { align-items: flex-end !important; }
+        #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-box { width: 100%; flex: 1 1 0; min-height: 0; max-height: 300px; container-type: size; align-items: flex-end !important; }
         #st-tb-music-panel.layout-desktop.cover-full .st-mp-art-card {
           width: min(100cqw, 100cqh) !important; height: min(100cqw, 100cqh) !important;
           max-width: 100% !important; max-height: 100% !important;
@@ -80810,9 +80811,17 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mpHead.addEventListener('pointercancel', () => { _thTap = false; });
       mpPanel.addEventListener('pointerdown', (e) => {
         if (!mpPanel.classList.contains('top-acts-open')) return;
-        if (e.target && e.target.closest('#st-mp-drag-head') && !e.target.closest('.st-mp-top-acts-pill button')) return;
-        setTimeout(() => mpPanel.classList.remove('top-acts-open'), 0);
+        if (e.target && e.target.closest('#st-mp-drag-head')) return;
+        mpPanel.classList.remove('top-acts-open');
       }, true);
+      const topActsPill = mpPanel.querySelector('.st-mp-top-acts-pill');
+      if (topActsPill) {
+        topActsPill.addEventListener('click', (e) => {
+          if (e.target && e.target.closest('button')) {
+            setTimeout(() => mpPanel.classList.remove('top-acts-open'), 0);
+          }
+        });
+      }
     }
 
     // 账号页平台切换（网易云 / QQ 音乐）+ 极简折叠行
