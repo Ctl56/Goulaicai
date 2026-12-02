@@ -76886,8 +76886,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         /* 主区域 */
         .st-mp-main { flex: 1; min-height: 0; display: flex; overflow: hidden; position: relative; }
         #st-tb-music-panel.layout-desktop { --mp-bar-h: 4px; }
-        #st-tb-music-panel.layout-desktop .st-mp-main { flex-direction: row; padding: 10px 18px 8px; gap: 10px; align-items: stretch; }
-        #st-tb-music-panel.layout-desktop.desk-short .st-mp-main { padding: 4px 14px 6px; gap: 8px; }
+        #st-tb-music-panel.layout-desktop .st-mp-main { flex-direction: row; padding: 8px 18px 2px; gap: 10px; align-items: stretch; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-main { padding: 4px 14px 4px; gap: 8px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-now-col { width: clamp(160px, 34%, 220px); gap: 5px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-art-box { padding: 2px 0; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-art-card { width: clamp(76px, 30vh, 132px); border-radius: 10px; }
@@ -76897,8 +76897,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-tr-btn.lg { width: 34px; height: 34px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-tr-btn.md { width: 28px; height: 28px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-tr-btn.sm { width: 22px; height: 22px; }
-        #st-tb-music-panel.layout-desktop .st-mp-lrc-row { font-size: 18px; }
-        #st-tb-music-panel.layout-desktop.desk-short .st-mp-lrc-row { font-size: 15px; padding: 5px 6px; }
+        #st-tb-music-panel.layout-desktop .st-mp-lrc-row { font-size: 21px; }
+        #st-tb-music-panel.layout-desktop.desk-short .st-mp-lrc-row { font-size: 16px; padding: 5px 6px; }
         #st-tb-music-panel.layout-desktop.desk-short .st-mp-right-col { border-left: none; padding-left: 6px; }
         #st-tb-music-panel.layout-desktop .st-mp-right-col { border-left: none; padding-left: 6px; }
         #st-tb-music-panel.layout-desktop .st-mp-lrc-stage { padding: 24px 8px 46px 4px; }
@@ -76922,35 +76922,38 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
         /* 关键：不裁切上方柔和阴影，彻底消除黑胶上方的截断分割线 */
         .st-mp-now-col { display: flex; flex-direction: column; min-height: 0; overflow: visible; }
-        #st-tb-music-panel.layout-desktop .st-mp-now-col {
+        #st-tb-music-panel.layout-desktop:not(.desk-short):not(.desk-compact) .st-mp-now-col {
           width: clamp(244px, 38%, 328px); height: 100%; padding: 0 6px;
-          justify-content: center; align-items: center; flex-shrink: 0; gap: 8px;
+          justify-content: flex-end; align-items: center; flex-shrink: 0; gap: 8px;
         }
-        #st-tb-music-panel.layout-desktop .st-mp-art-box {
+        #st-tb-music-panel.layout-desktop:not(.desk-short):not(.desk-compact) .st-mp-art-box {
           flex: 1 1 0; min-height: 0; width: 100%; max-height: 280px; padding: 0; cursor: pointer;
-          display: flex; align-items: center; justify-content: center;
+          display: flex; align-items: flex-end; justify-content: center;
           container-type: size;
         }
-        #st-tb-music-panel.layout-desktop .st-mp-art-card {
-          width: min(100cqw, 100cqh) !important; height: min(100cqw, 100cqh) !important;
-          max-width: 100% !important; max-height: 100% !important;
-          aspect-ratio: 1 / 1 !important; border-radius: 12px; object-fit: cover;
+        #st-tb-music-panel.layout-desktop:not(.desk-short):not(.desk-compact) .st-mp-art-card {
+          width: min(100cqw, 100cqh); height: min(100cqw, 100cqh);
+          max-width: 100%; max-height: 100%;
+          aspect-ratio: 1 / 1; border-radius: 12px; object-fit: cover;
           box-shadow: 0 16px 36px rgba(0,0,0,0.32);
         }
         #st-tb-music-panel.layout-desktop .st-mp-meta-row {
-          width: 100%; margin-top: 6px; align-items: flex-start;
+          width: 100%; margin-top: 6px; align-items: flex-start !important;
         }
         #st-tb-music-panel.layout-desktop .st-mp-meta-acts {
-          margin-top: -2px;
+          align-self: flex-start; margin-top: 0;
         }
         #st-tb-music-panel.layout-desktop .st-mp-prog-block,
         #st-tb-music-panel.layout-desktop .st-mp-transport {
           width: 100%; margin-left: auto; margin-right: auto;
         }
-        #st-tb-music-panel.layout-desktop .st-mp-title { font-size: 15px; font-weight: 700; }
-        #st-tb-music-panel.layout-desktop .st-mp-artist { font-size: 12.5px; opacity: 0.72; }
+        #st-tb-music-panel.layout-desktop:not(.desk-short):not(.desk-compact) .st-mp-title { font-size: 15px; font-weight: 700; line-height: 1.25; }
+        #st-tb-music-panel.layout-desktop:not(.desk-short):not(.desk-compact) .st-mp-artist { font-size: 12.5px; opacity: 0.72; }
         #st-tb-music-panel.layout-desktop .st-mp-meta-acts .st-mp-icon-btn.soft {
-          background: transparent !important; width: 26px; height: 26px; opacity: 0.84;
+          background: transparent !important; width: 18px; height: 18px; opacity: 0.86;
+        }
+        #st-tb-music-panel.layout-desktop .st-mp-meta-acts .st-mp-icon-btn.soft svg {
+          width: 13px; height: 13px;
         }
         #st-tb-music-panel.layout-desktop .st-mp-meta-acts .st-mp-icon-btn.soft:hover {
           background: var(--mp-glass) !important; opacity: 1;
@@ -77005,10 +77008,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           max-width: 100% !important; max-height: 100% !important;
           aspect-ratio: 1 / 1 !important; border-radius: 14px; box-shadow: none;
         }
-        #st-tb-music-panel #st-mp-rep-btn,
-        #st-tb-music-panel #st-mp-shuf-btn,
-        #st-tb-music-panel #st-mp-cover-cycle-btn,
-        #st-tb-music-panel .st-mp-top-vol-pill { display: none !important; }
+        #st-tb-music-panel.layout-desktop #st-mp-rep-btn,
+        #st-tb-music-panel.layout-desktop #st-mp-shuf-btn,
+        #st-tb-music-panel.layout-desktop #st-mp-cover-cycle-btn,
+        #st-tb-music-panel.layout-desktop .st-mp-top-vol-pill { display: none !important; }
 
         .st-mp-vinyl-wrap {
           display: none; position: relative; width: 204px; height: 204px;
@@ -77126,10 +77129,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .st-mp-lrc-row.active { opacity: 1 !important; filter: blur(0px) !important; }
         .st-mp-lrc-tr { font-size: 0.64em; font-weight: 500; opacity: 0.8; margin-top: 3px; line-height: 1.35; }
 
-        .st-mp-desk-corner { position: absolute; right: 6px; bottom: 11px; z-index: 5; display: flex; align-items: center; }
-        .st-mp-desk-corner .st-mp-pill { padding: 2px; gap: 2px; }
-        .st-mp-desk-corner .st-mp-icon-btn { width: 24px; height: 24px; }
-        .st-mp-desk-corner .st-mp-icon-btn svg { width: 13px; height: 13px; }
+        .st-mp-desk-corner { position: absolute; right: 0; bottom: 13px; z-index: 5; display: flex; align-items: center; }
+        .st-mp-desk-corner .st-mp-pill { padding: 1px; gap: 0; }
+        .st-mp-desk-corner .st-mp-icon-btn { width: 19px; height: 19px; }
+        .st-mp-desk-corner .st-mp-icon-btn svg { width: 10px; height: 10px; }
         #st-mp-desk-lrc-btn { display: none !important; }
         #st-tb-music-panel.layout-mobile .st-mp-desk-corner { display: none; }
 
@@ -77144,6 +77147,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           display: flex; align-items: center; gap: 6px; padding: 8px 10px;
           border-bottom: 1px solid var(--mp-border); flex-shrink: 0;
         }
+        #st-tb-music-panel.layout-desktop .st-mp-drawer-nav { padding: 6px 8px; gap: 4px; }
+        #st-tb-music-panel.layout-desktop .st-mp-drawer-body { font-size: 12px; }
+        #st-tb-music-panel.layout-desktop .st-mp-drawer .st-mp-big-h { font-size: 15px; }
+        #st-tb-music-panel.layout-desktop .st-mp-drawer .st-mp-seg-opt { font-size: 11px !important; padding: 4px 6px !important; gap: 3px !important; white-space: nowrap; }
+        #st-tb-music-panel.layout-desktop .st-mp-drawer .st-mp-seg-opt svg { width: 12px !important; height: 12px !important; }
 
         .st-mp-seg-pill {
           display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 10px;
