@@ -12839,7 +12839,7 @@
         totalChars += m._stCharLen;
       }
     }
-    const floorCount = allMsgs.length;
+    const floorCount = Math.max(0, allMsgs.length - 1);
     floorText.textContent = `${floorCount} 层`;
     statFloor.textContent = `${floorCount}`;
     statWords.textContent = totalChars >= 10000
@@ -57637,7 +57637,7 @@
   let lastVisitorSpawnAt = 0;
 
   const spawnDesktopVisitor = () => {
-    if (!config.puppyEnabled || doc.hidden || activeVisitor) return;
+    if (!config.puppyEnabled || config.puppyDesktopHidden || doc.hidden || activeVisitor) return;
     const eligible = PUP_VISITORS.filter(v => matchesVisitorReq(v.reqTag));
     const reqMatched = eligible.filter(v => Boolean(v.reqTag));
     const normalPool = eligible.filter(v => !v.reqTag && !v.rare);
@@ -58027,7 +58027,7 @@
 
   // 降低串门频率：每 4 分钟检测一次，冷却至少 5 分钟且概率 18%
   setInterval(() => {
-    if (!config.puppyEnabled || doc.hidden || activeVisitor) return;
+    if (!config.puppyEnabled || config.puppyDesktopHidden || doc.hidden || activeVisitor) return;
     if (Date.now() - lastVisitorSpawnAt < 300000) return;
     if (Math.random() < 0.18) {
       spawnDesktopVisitor();
@@ -65375,6 +65375,10 @@
       if (puppyBubble) puppyBubble.classList.remove('show');
       if (askEl) askEl.style.display = 'none';
       if (signboardEl) signboardEl.style.display = 'none';
+      try {
+        if (typeof activeVisitor !== 'undefined') activeVisitor = null;
+        if (visitorEl) visitorEl.classList.remove('active');
+      } catch (_) {}
       try {
         if (typeof guestRuntimes !== 'undefined' && guestRuntimes) {
           guestRuntimes.forEach(rt => {
@@ -75564,7 +75568,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           const renderQcc = async (forceFetchChats = false) => {
             const ctx = getContext();
             const ch = getCurrentCharacter();
-            const chatArr = Array.isArray(ctx?.chat) ? ctx.chat.filter(m => m && !m.is_system) : [];
+            const chatArr = Array.isArray(ctx?.chat) ? ctx.chat.filter(Boolean) : [];
             if (!ch) {
               cardEl.innerHTML = '<div style="font-size:11.5px;opacity:0.75;">当前未在单人角色聊天中</div>';
             } else {
@@ -75573,7 +75577,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               cardEl.innerHTML = `<img src="/thumbnail?type=avatar&file=${encodeURIComponent(ch.avatar || '')}" style="width:36px;height:36px;border-radius:7px;object-fit:cover;flex-shrink:0;" />
                 <div style="min-width:0;flex:1;">
                   <div style="font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtmlSimple(ch.name || '')}</div>
-                  <div style="font-size:10.5px;opacity:0.72;">当前聊天 ${chatArr.length} 层 · ${escapeHtmlSimple(ch.avatar || '')}</div>
+                  <div style="font-size:10.5px;opacity:0.72;">当前聊天 ${Math.max(0, chatArr.length - 1)} 层 · ${escapeHtmlSimple(ch.avatar || '')}</div>
                 </div>${dupSiblings.length >= 2 ? '<button type="button" id="st-qcc-dup-fix" class="st-tb-mini-btn" style="flex-shrink:0;">切同名卡</button>' : ''}`;
               const dupFixBtn = cardEl.querySelector('#st-qcc-dup-fix');
               if (dupFixBtn) {
@@ -75596,9 +75600,34 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                 await fetchCharacterChats();
                 bodyEl.innerHTML = '';
               }
+              const topAct = doc.createElement('div');
+              topAct.style.cssText = 'display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px;';
+              const newChatBtn = doc.createElement('button');
+              newChatBtn.type = 'button';
+              newChatBtn.className = 'st-tb-mini-btn';
+              newChatBtn.textContent = '+ 新建聊天';
+              newChatBtn.addEventListener('click', async () => {
+                try {
+                  const curCtx = getContext();
+                  if (curCtx && typeof curCtx.doNewChat === 'function') {
+                    await curCtx.doNewChat({ deleteCurrentChat: false });
+                  } else {
+                    const stNew = doc.querySelector('#option_start_new_chat');
+                    if (stNew) stNew.click();
+                  }
+                  showImmNotice('已新建聊天');
+                  setTimeout(() => { updateStats(); renderQcc(true); }, 380);
+                } catch (_) { showImmNotice('新建聊天失败'); }
+              });
+              topAct.appendChild(newChatBtn);
+              bodyEl.appendChild(topAct);
+
               const list = Array.isArray(chatListCache) ? chatListCache : [];
               if (!list.length) {
-                bodyEl.innerHTML = '<div class="st-tb-empty">暂无聊天文件</div>';
+                const emp = doc.createElement('div');
+                emp.className = 'st-tb-empty';
+                emp.textContent = '暂无聊天文件';
+                bodyEl.appendChild(emp);
                 return;
               }
               const curChatId = String(ctx?.chatId || '').replace(/\.jsonl$/i, '');
@@ -79031,7 +79060,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const applySavedModeRect = (modeStr) => {
       const minTop = typeof getBadgeMinTop === 'function' ? getBadgeMinTop() : 52;
       const minAllowH = modeStr === 'desktop' ? 250 : 340;
-      const maxW = Math.max(310, win.innerWidth - 16), maxH = Math.max(minAllowH, win.innerHeight - minTop - 14);
+      const maxW = Math.max(310, win.innerWidth - 4), maxH = Math.max(minAllowH, win.innerHeight - minTop - 6);
       let rect = modeStr === 'desktop' ? config.musicRectDesktop : config.musicRectMobile;
       if (!rect || !rect.w || !rect.h) {
         rect = modeStr === 'desktop'
@@ -80893,7 +80922,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mpPanelOpen = target; mpMinimized = false;
       mpPanel.classList.toggle('open', mpPanelOpen); mpMini.classList.remove('open');
       if (mpPanelOpen) {
-        if (config.musicLayout === 'desktop' || config.musicLayout === 'mobile') applySavedModeRect(config.musicLayout);
+        applySavedModeRect(getResolvedLayout());
         syncPlayerThemeUI(); syncLayoutUI(); syncAccountUI(); syncFloatLrcUI(); syncPlayModeUI(); renderPlaylistTracks(); renderSearchResults();
         showMpTopbarTipOnce();
       }
