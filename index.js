@@ -372,6 +372,10 @@
     { id: 'acc_hood_lemon', name: '柠檬头套', price: 12, cat: 'head' },
     { id: 'acc_hood_peach', name: '蜜桃头套', price: 12, cat: 'head' },
     { id: 'acc_hood_strawberry', name: '草莓头套', price: 13, cat: 'head' },
+    { id: 'acc_hood_egg', name: '煎蛋头套', price: 12, cat: 'head' },
+    { id: 'acc_hood_shiba', name: '柴犬头套', price: 13, cat: 'head' },
+    { id: 'acc_hood_dino', name: '恐龙头套', price: 13, cat: 'head' },
+    { id: 'acc_hood_pudding', name: '布丁头套', price: 12, cat: 'head' },
     { id: 'acc_head_film_clapper', name: '场记板', price: 11, cat: 'head' },
     { id: 'acc_head_retro_antenna', name: '复古天线', price: 10, cat: 'head' },
     { id: 'acc_head_wax_seal', name: '火漆发卡', price: 12, cat: 'head' },
@@ -1774,6 +1778,10 @@
     { id: 'gacha_hood_avocado', name: '牛油果头套', tier: 'SR' },
     { id: 'gacha_hood_sunflower', name: '太阳花头套', tier: 'SR' },
     { id: 'gacha_hood_toast', name: '吐司头套', tier: 'SSR' },
+    { id: 'gacha_hood_shark', name: '鲨鱼头套', tier: 'SR' },
+    { id: 'gacha_hood_mushroom', name: '蘑菇头套', tier: 'SR' },
+    { id: 'gacha_hood_cloud', name: '云朵头套', tier: 'SR' },
+    { id: 'gacha_hood_cat_calico', name: '三花头套', tier: 'SSR' },
     { id: 'gacha_melon_hat', name: '西瓜帽', tier: 'SR' },
     { id: 'gacha_bowtie_wing', name: '蝴蝶结小翅', tier: 'SR' },
     { id: 'gacha_battery_low', name: '头顶电量告急', tier: 'SR' },
@@ -12430,20 +12438,21 @@
     }
 
     const minY = getBadgeMinTop();
-    const maxRightX = Math.max(6, w - cachedBadgeW - 6);
-    if (config.posX === null) config.posX = w - cachedBadgeW - 14;
+    const edgeMin = 2;
+    const maxRightX = Math.max(edgeMin, w - cachedBadgeW - edgeMin);
     let desiredX = config.posX;
-    if (config.posAnchorRight && measured) {
-      const gap = Number.isFinite(Number(config.posRightGap)) ? clamp(Number(config.posRightGap), 6, 40) : 6;
+    if (desiredX === null || desiredX === undefined || !Number.isFinite(Number(desiredX))) {
+      desiredX = w - cachedBadgeW - 8;
+    } else {
+      desiredX = Number(desiredX);
+    }
+    // 只要用户把球贴在右侧边缘（含旧存档贴边位置），无论字数变宽变窄还是重开刷新，都严格贴着右边距不往左漂移
+    if (measured && (config.posAnchorRight === true || (config.posAnchorRight === undefined && config.dockSide === 'right' && desiredX >= w - cachedBadgeW - 44))) {
+      const gap = Number.isFinite(Number(config.posRightGap)) ? clamp(Number(config.posRightGap), edgeMin, 32) : edgeMin;
       desiredX = w - cachedBadgeW - gap;
     }
-    const drawX = clamp(desiredX, 6, maxRightX);
-    const drawY = clamp(config.posY, minY, Math.max(minY, h - cachedBadgeH - 8));
-    // 仅在实测到真实悬浮球宽度且视口正常时回写坐标，绝不用默认占位宽度把贴右边的球强行往左挤
-    if (h >= 280 && measured) {
-      config.posX = drawX;
-      config.posY = drawY;
-    }
+    const drawX = clamp(desiredX, edgeMin, maxRightX);
+    const drawY = clamp(Number(config.posY ?? minY), minY, Math.max(minY, h - cachedBadgeH - 6));
 
     badge.style.transform = `translate3d(${Math.round(drawX)}px, ${Math.round(drawY)}px, 0)`;
 
@@ -12761,8 +12770,8 @@
       badge.classList.add('dragging');
     }
     if (dragState.moved) {
-      config.posX = clamp(dragState.origX + dx, 6, Math.max(6, win.innerWidth - cachedBadgeW - 6));
-      const rGap = Math.max(6, Math.round(win.innerWidth - (config.posX + cachedBadgeW)));
+      config.posX = clamp(dragState.origX + dx, 2, Math.max(2, win.innerWidth - cachedBadgeW - 2));
+      const rGap = Math.max(2, Math.round(win.innerWidth - (config.posX + cachedBadgeW)));
       config.posAnchorRight = (rGap <= 26);
       config.posRightGap = rGap;
       const _bMinY = getBadgeMinTop(); config.posY = clamp(dragState.origY + dy, _bMinY, Math.max(_bMinY, win.innerHeight - cachedBadgeH - 8));
@@ -12893,6 +12902,9 @@
     const floorCount = Math.max(0, allMsgs.length - 1);
     floorText.textContent = `${floorCount} 层`;
     statFloor.textContent = `${floorCount}`;
+    if (typeof applyBadgePosition === 'function' && config.posAnchorRight) {
+      applyBadgePosition(true);
+    }
     statWords.textContent = totalChars >= 10000
       ? `${(totalChars / 10000).toFixed(1)}万`
       : `${totalChars}`;
@@ -19777,7 +19789,9 @@
       acc === 'gacha_hood_angel_lamb' || acc === 'acc_hood_cocoa_pup' || acc === 'acc_hood_taro_bunny' ||
       acc === 'gacha_hood_matcha_frog' || acc === 'gacha_hood_berry_bear' ||
       acc === 'acc_hood_lemon' || acc === 'acc_hood_peach' || acc === 'acc_hood_strawberry' ||
-      acc === 'gacha_hood_avocado' || acc === 'gacha_hood_sunflower' || acc === 'gacha_hood_toast'
+      acc === 'gacha_hood_avocado' || acc === 'gacha_hood_sunflower' || acc === 'gacha_hood_toast' ||
+      acc === 'acc_hood_egg' || acc === 'acc_hood_shiba' || acc === 'acc_hood_dino' || acc === 'acc_hood_pudding' ||
+      acc === 'gacha_hood_shark' || acc === 'gacha_hood_mushroom' || acc === 'gacha_hood_cloud' || acc === 'gacha_hood_cat_calico'
     ) {
       // 全包脑袋连体帽风格头套（沿额头、后脑勺、双颊与下巴完整包裹）
       const drawWrapHood = (outerC, innerC, trimC, chinC, earsFn) => {
@@ -19897,6 +19911,67 @@
           for (let x = -3; x <= 5; x++) px(hc + x, hy - 3, '#b5763a');
           px(hc - 4, hy - 2, '#b5763a'); px(hc + 5, hy - 2, '#b5763a');
           px(hc, hy - 2, '#ffe066'); px(hc + 1, hy - 2, '#ffd233'); px(hc + 1, hy - 1, '#ffe885');
+        });
+      } else if (acc === 'acc_hood_egg') {
+        // 煎蛋头套（纯白波浪蛋白全包露脸 + 顶部亮黄溏心蛋黄）
+        drawWrapHood('#ffffff', '#faf9f5', '#eae5dc', '#ffffff', () => {
+          px(hc - 5, hy + 1, '#ffffff'); px(hc + 6, hy + 1, '#ffffff');
+          px(hc - 2, hy - 3, '#ffffff'); px(hc + 4, hy - 3, '#ffffff');
+          px(hc, hy - 4, '#ffb800'); px(hc + 1, hy - 4, '#ffb800'); px(hc + 2, hy - 4, '#ffca28');
+          px(hc, hy - 3, '#ffca28'); px(hc + 1, hy - 3, '#ffe066'); px(hc + 2, hy - 3, '#ffb800');
+        });
+      } else if (acc === 'acc_hood_shiba') {
+        // 柴犬头套（暖橘赤柴毛绒全包露脸 + 尖柴犬耳 + 奶白豆眉）
+        drawWrapHood('#d98a42', '#e8a25d', '#bd702e', '#fff6e8', () => {
+          px(hc - 3, hy - 4, '#d98a42'); px(hc - 3, hy - 3, '#d98a42'); px(hc - 2, hy - 3, '#fff0d8');
+          px(hc + 4, hy - 4, '#d98a42'); px(hc + 4, hy - 3, '#d98a42'); px(hc + 3, hy - 3, '#fff0d8');
+          px(hc - 1, hy - 1, '#fff6e8'); px(hc + 2, hy - 1, '#fff6e8');
+        });
+      } else if (acc === 'acc_hood_dino') {
+        // 恐龙头套（奶绿小恐龙全包露脸 + 顶部奶黄小背刺）
+        drawWrapHood('#7bbd7e', '#9bd49e', '#5e9e61', '#dff0d5', () => {
+          px(hc - 2, hy - 3, '#ffe27a'); px(hc - 2, hy - 4, '#ffd24d');
+          px(hc + 1, hy - 3, '#ffe27a'); px(hc + 1, hy - 4, '#ffd24d');
+          px(hc + 4, hy - 3, '#ffe27a');
+        });
+      } else if (acc === 'acc_hood_pudding') {
+        // 布丁头套（奶油嫩黄布丁身 + 顶部焦糖淋面 + 红樱桃）
+        drawWrapHood('#ffe27a', '#fff0ad', '#f0c84d', '#ffe27a', () => {
+          for (let x = -3; x <= 5; x++) px(hc + x, hy - 2, '#7d4421');
+          for (let x = -2; x <= 4; x++) px(hc + x, hy - 3, '#8f4f28');
+          px(hc - 3, hy - 1, '#7d4421'); px(hc + 1, hy - 1, '#7d4421'); px(hc + 5, hy - 1, '#7d4421');
+          px(hc + 1, hy - 4, '#e63950'); px(hc + 2, hy - 4, '#ff6b7d'); px(hc + 2, hy - 5, '#54a832');
+        });
+      } else if (acc === 'gacha_hood_shark') {
+        // 鲨鱼头套（雾蓝小鲨鱼全包露脸 + 顶部鲨鱼背鳍 + 额头软萌小白牙）
+        drawWrapHood('#7c9cb8', '#9ab6cf', '#607e99', '#eef4fa', () => {
+          px(hc, hy - 3, '#7c9cb8'); px(hc + 1, hy - 3, '#7c9cb8');
+          px(hc + 1, hy - 4, '#6b8ba8'); px(hc + 2, hy - 5, '#6b8ba8');
+          px(hc - 2, hy, '#ffffff'); px(hc, hy, '#ffffff'); px(hc + 2, hy, '#ffffff'); px(hc + 4, hy, '#ffffff');
+        });
+      } else if (acc === 'gacha_hood_mushroom') {
+        // 蘑菇头套（复古红白大蘑菇伞全包露脸 + 奶油波点）
+        drawWrapHood('#d94b4b', '#eb6363', '#b83535', '#f5ebd6', () => {
+          for (let x = -4; x <= 6; x++) px(hc + x, hy - 2, '#d94b4b');
+          for (let x = -3; x <= 5; x++) px(hc + x, hy - 3, '#e35656');
+          for (let x = -1; x <= 3; x++) px(hc + x, hy - 4, '#d94b4b');
+          px(hc - 2, hy - 3, '#fffdf5'); px(hc + 2, hy - 3, '#fffdf5'); px(hc, hy - 2, '#fffdf5'); px(hc + 4, hy - 2, '#fffdf5');
+        });
+      } else if (acc === 'gacha_hood_cloud') {
+        // 云朵头套（蓬松蓝白棉花云全包露脸 + 顶部小弯月）
+        drawWrapHood('#eef6ff', '#ffffff', '#cfe3fa', '#eef6ff', () => {
+          px(hc - 3, hy - 3, '#ffffff'); px(hc - 2, hy - 3, '#ffffff');
+          px(hc, hy - 4, '#ffffff'); px(hc + 1, hy - 4, '#ffffff'); px(hc + 2, hy - 3, '#ffffff');
+          px(hc + 4, hy - 3, '#ffffff'); px(hc - 5, hy + 1, '#eef6ff'); px(hc + 6, hy + 1, '#eef6ff');
+          px(hc + 3, hy - 5, '#ffe066'); px(hc + 4, hy - 4, '#ffd233');
+        });
+      } else if (acc === 'gacha_hood_cat_calico') {
+        // 三花头套（奶白+橘+焦糖三花猫毛绒全包露脸 + 粉嫩猫耳）
+        drawWrapHood('#fffaf2', '#ffffff', '#ebd9c3', '#fffaf2', () => {
+          px(hc - 3, hy - 4, '#e38c42'); px(hc - 3, hy - 3, '#e38c42'); px(hc - 2, hy - 3, '#f7b8ca');
+          px(hc + 4, hy - 4, '#5e4433'); px(hc + 4, hy - 3, '#5e4433'); px(hc + 3, hy - 3, '#f7b8ca');
+          px(hc - 3, hy - 2, '#e38c42'); px(hc - 2, hy - 2, '#e38c42');
+          px(hc + 3, hy - 2, '#5e4433'); px(hc + 4, hy - 2, '#5e4433'); px(hc + 5, hy - 1, '#5e4433');
         });
       }
     } else if (acc === 'acc_head_sauna_towel') {
@@ -26198,7 +26273,7 @@
       gacha_wing_glass_moth: 'wing', gacha_wing_paper_fold: 'wing', gacha_wing_lace_swan: 'wing',
       gacha_cape_oat_check: 'cape', gacha_cape_mist_veil: 'cape', gacha_cape_sage_hood: 'cape',
       gacha_neck_headphones: 'neck', gacha_neck_stethoscope: 'neck', gacha_neck_ruff_collar: 'neck', gacha_neck_whistle_cord: 'neck',
-      gacha_hood_avocado: 'head', gacha_hood_sunflower: 'head', gacha_hood_toast: 'head',
+      gacha_hood_avocado: 'head', gacha_hood_sunflower: 'head', gacha_hood_toast: 'head', gacha_hood_shark: 'head', gacha_hood_mushroom: 'head', gacha_hood_cloud: 'head', gacha_hood_cat_calico: 'head',
       };
       const allAccOwned = [
         ...FREE_PUP_ACCS.map(i => ({ ...i, _wcats: i.id === 'none' ? ['all'] : ['head'] })),
