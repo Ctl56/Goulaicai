@@ -369,6 +369,9 @@
     { id: 'acc_head_plush_earmuff', name: '白绒耳罩', price: 12, cat: 'head' },
     { id: 'acc_hood_cocoa_pup', name: '可可头套', price: 12, cat: 'head' },
     { id: 'acc_hood_taro_bunny', name: '芋泥头套', price: 13, cat: 'head' },
+    { id: 'acc_hood_lemon', name: '柠檬头套', price: 12, cat: 'head' },
+    { id: 'acc_hood_peach', name: '蜜桃头套', price: 12, cat: 'head' },
+    { id: 'acc_hood_strawberry', name: '草莓头套', price: 13, cat: 'head' },
     { id: 'acc_head_film_clapper', name: '场记板', price: 11, cat: 'head' },
     { id: 'acc_head_retro_antenna', name: '复古天线', price: 10, cat: 'head' },
     { id: 'acc_head_wax_seal', name: '火漆发卡', price: 12, cat: 'head' },
@@ -1768,6 +1771,9 @@
     { id: 'gacha_cat_paw_scarf', name: '猫爪小围巾', tier: 'SR' },
     { id: 'gacha_milk_tea_head', name: '头顶小奶茶', tier: 'SR' },
     { id: 'gacha_mini_camera_bag', name: '胶片相机包', tier: 'SR' },
+    { id: 'gacha_hood_avocado', name: '牛油果头套', tier: 'SR' },
+    { id: 'gacha_hood_sunflower', name: '太阳花头套', tier: 'SR' },
+    { id: 'gacha_hood_toast', name: '吐司头套', tier: 'SSR' },
     { id: 'gacha_melon_hat', name: '西瓜帽', tier: 'SR' },
     { id: 'gacha_bowtie_wing', name: '蝴蝶结小翅', tier: 'SR' },
     { id: 'gacha_battery_low', name: '头顶电量告急', tier: 'SR' },
@@ -12415,19 +12421,26 @@
   const applyBadgePosition = (measureNow = false) => {
     const w = win.innerWidth;
     const h = win.innerHeight;
-    if (measureNow && !config.fullHidden && !config.hidden) {
+    let measured = false;
+    if (!config.fullHidden && !config.hidden) {
       const mw = badge.offsetWidth;
       const mh = badge.offsetHeight;
-      if (mw > 0) cachedBadgeW = mw;
+      if (mw > 0) { cachedBadgeW = mw; measured = true; }
       if (mh > 0) cachedBadgeH = mh;
     }
 
     const minY = getBadgeMinTop();
+    const maxRightX = Math.max(6, w - cachedBadgeW - 6);
     if (config.posX === null) config.posX = w - cachedBadgeW - 14;
-    const drawX = clamp(config.posX, 8, Math.max(8, w - cachedBadgeW - 8));
+    let desiredX = config.posX;
+    if (config.posAnchorRight && measured) {
+      const gap = Number.isFinite(Number(config.posRightGap)) ? clamp(Number(config.posRightGap), 6, 40) : 6;
+      desiredX = w - cachedBadgeW - gap;
+    }
+    const drawX = clamp(desiredX, 6, maxRightX);
     const drawY = clamp(config.posY, minY, Math.max(minY, h - cachedBadgeH - 8));
-    // 键盘弹出等极矮视口瞬间仅临时限制显示，不覆盖用户原本保存的 posY；正常视口才同步回写并自动把卡进顶栏的旧坐标拉回安全区
-    if (h >= 280) {
+    // 仅在实测到真实悬浮球宽度且视口正常时回写坐标，绝不用默认占位宽度把贴右边的球强行往左挤
+    if (h >= 280 && measured) {
       config.posX = drawX;
       config.posY = drawY;
     }
@@ -12748,7 +12761,10 @@
       badge.classList.add('dragging');
     }
     if (dragState.moved) {
-      config.posX = clamp(dragState.origX + dx, 8, win.innerWidth - cachedBadgeW - 8);
+      config.posX = clamp(dragState.origX + dx, 6, Math.max(6, win.innerWidth - cachedBadgeW - 6));
+      const rGap = Math.max(6, Math.round(win.innerWidth - (config.posX + cachedBadgeW)));
+      config.posAnchorRight = (rGap <= 26);
+      config.posRightGap = rGap;
       const _bMinY = getBadgeMinTop(); config.posY = clamp(dragState.origY + dy, _bMinY, Math.max(_bMinY, win.innerHeight - cachedBadgeH - 8));
       badge.style.transform = `translate3d(${Math.round(config.posX)}px, ${Math.round(config.posY)}px, 0)`;
     }
@@ -14533,16 +14549,24 @@
     confirmMask.classList.add('open');
   };
 
-  confirmCancelBtn.addEventListener('click', closeGuardConfirm);
+  confirmCancelBtn.addEventListener('click', () => {
+    guardBypassUntil = 0;
+    guardTouchSuppressUntil = Date.now() + 700;
+    closeGuardConfirm();
+  });
   confirmMask.addEventListener('click', (e) => {
-    if (e.target === confirmMask) closeGuardConfirm();
+    if (e.target === confirmMask) {
+      guardBypassUntil = 0;
+      guardTouchSuppressUntil = Date.now() + 700;
+      closeGuardConfirm();
+    }
   });
   confirmOkBtn.addEventListener('click', () => {
     const fn = pendingConfirmAction;
     closeGuardConfirm();
     if (typeof fn === 'function') {
       guardTouchSuppressUntil = 0;
-      guardBypassUntil = Date.now() + 1200;
+      guardBypassUntil = Date.now() + 2600;
       fn();
     }
   });
@@ -14552,7 +14576,7 @@
       closeGuardConfirm();
       if (typeof fn === 'function') {
         guardTouchSuppressUntil = 0;
-        guardBypassUntil = Date.now() + 1200;
+        guardBypassUntil = Date.now() + 2600;
         fn();
       }
     });
@@ -15156,7 +15180,7 @@
     if (!t) return;
     const dx = t.clientX - guardTouchStart.x;
     const dy = t.clientY - guardTouchStart.y;
-    if (dx < -28 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+    if (dx < -14 && Math.abs(dx) > Math.abs(dy) * 1.15) {
       e.stopImmediatePropagation();
       e.stopPropagation();
     }
@@ -15174,9 +15198,9 @@
     if (!t) return;
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
-    // 在聊天区任意楼层向左滑动（含上方楼层），都会触发底部楼层翻页，必须统一拦截确认！
+    // 在聊天区任意楼层向左滑动（含上方楼层），都会触发底部楼层翻页，必须统一拦截确认！阈值对齐酒馆原生 20px
     const bottomMes = getBottomSwipeMes() || start.mes;
-    if (dx < -45 && Math.abs(dx) > Math.abs(dy) * 1.25 && willSwipeRightGenerate(bottomMes)) {
+    if (dx < -20 && Math.abs(dx) > Math.abs(dy) * 1.15 && willSwipeRightGenerate(bottomMes)) {
       const swipeBtn = bottomMes.querySelector('.swipe_right');
       guardTouchSuppressUntil = Date.now() + 550;
       e.preventDefault();
@@ -15203,6 +15227,47 @@
   doc.addEventListener('keydown', onGuardKeyDownCapture, true);
   doc.addEventListener('touchstart', onGuardTouchStartCapture, { capture: true, passive: true });
   doc.addEventListener('touchmove', onGuardTouchMoveCapture, { capture: true, passive: true });
+  const onGuardSwipedLeftCapture = (e) => {
+    if (e.target && e.target.closest && e.target.closest('#st-tb-root')) return;
+    if (!config.swipeGuard || Date.now() < guardBypassUntil) return;
+    const bottomMes = getBottomSwipeMes();
+    if (!bottomMes || !willSwipeRightGenerate(bottomMes)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    e.stopPropagation();
+    if (!confirmMask.classList.contains('open')) {
+      const swipeBtn = bottomMes.querySelector('.swipe_right');
+      guardTouchSuppressUntil = Date.now() + 550;
+      openGuardConfirm(
+        '确认生成新回复？',
+        '检测到在聊天区滑动，当前已是最后一条分支，点击确认后才调用 API 生成新内容。',
+        () => { if (swipeBtn) swipeBtn.click(); }
+      );
+    }
+  };
+  const onGuardSwipeBtnPointerDownCapture = (e) => {
+    if (!config.swipeGuard || Date.now() < guardBypassUntil) return;
+    const t = e.target;
+    if (!t || !t.closest || t.closest('#st-tb-root')) return;
+    const swBtn = t.closest('.swipe_right');
+    if (swBtn) {
+      const mesEl = swBtn.closest('.mes');
+      if (willSwipeRightGenerate(mesEl)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        if (!confirmMask.classList.contains('open')) {
+          openGuardConfirm(
+            '确认生成新回复？',
+            '当前已是最后一条分支，点击确认后才调用 API 生成新内容。',
+            () => { swBtn.click(); }
+          );
+        }
+      }
+    }
+  };
+  doc.addEventListener('pointerdown', onGuardSwipeBtnPointerDownCapture, true);
+  doc.addEventListener('swiped-left', onGuardSwipedLeftCapture, true);
   doc.addEventListener('touchend', onGuardTouchEndCapture, true);
   doc.addEventListener('pointerup', onGuardPointerSuppressCapture, true);
   doc.addEventListener('mouseup', onGuardPointerSuppressCapture, true);
@@ -19710,7 +19775,9 @@
       acc === 'acc_hood_white_bunny' || acc === 'acc_hood_milk_bear' || acc === 'acc_hood_tofu_cat' ||
       acc === 'acc_hood_cloud_sheep' || acc === 'gacha_hood_snow_fox' || acc === 'gacha_hood_polar_cub' ||
       acc === 'gacha_hood_angel_lamb' || acc === 'acc_hood_cocoa_pup' || acc === 'acc_hood_taro_bunny' ||
-      acc === 'gacha_hood_matcha_frog' || acc === 'gacha_hood_berry_bear'
+      acc === 'gacha_hood_matcha_frog' || acc === 'gacha_hood_berry_bear' ||
+      acc === 'acc_hood_lemon' || acc === 'acc_hood_peach' || acc === 'acc_hood_strawberry' ||
+      acc === 'gacha_hood_avocado' || acc === 'gacha_hood_sunflower' || acc === 'gacha_hood_toast'
     ) {
       // 全包脑袋连体帽风格头套（沿额头、后脑勺、双颊与下巴完整包裹）
       const drawWrapHood = (outerC, innerC, trimC, chinC, earsFn) => {
@@ -19783,6 +19850,53 @@
         drawWrapHood('#d9b2be', '#e8c8d2', '#c49aa7', '#faf5f7', () => {
           px(hc - 3, hy - 4, '#d9b2be'); px(hc - 2, hy - 4, '#d9b2be'); px(hc - 3, hy - 3, '#faf5f7');
           px(hc + 2, hy - 4, '#d9b2be'); px(hc + 3, hy - 4, '#d9b2be'); px(hc + 3, hy - 3, '#faf5f7');
+        });
+      } else if (acc === 'acc_hood_lemon') {
+        // 柠檬头套（饱满亮黄柠檬全包露脸 + 左侧柠檬小尖 + 顶部翠绿叶柄与嫩叶）
+        drawWrapHood('#ffcf1a', '#ffe047', '#f5b800', '#ffcf1a', () => {
+          for (let x = -2; x <= 4; x++) px(hc + x, hy - 3, '#ffcf1a');
+          px(hc - 5, hy + 1, '#ffcf1a'); px(hc - 5, hy + 2, '#f5b800');
+          px(hc + 6, hy + 1, '#ffcf1a'); px(hc + 6, hy + 2, '#f5b800');
+          px(hc + 3, hy - 4, '#54a832'); px(hc + 4, hy - 4, '#6cc443'); px(hc + 4, hy - 5, '#4c992c'); px(hc + 5, hy - 3, '#6cc443');
+        });
+      } else if (acc === 'acc_hood_peach') {
+        // 蜜桃头套（粉嫩饱满水蜜桃全包露脸 + 顶部桃尖 + 嫩绿双小叶）
+        drawWrapHood('#ffa8bc', '#ffc4d2', '#f28aa3', '#ffc4d2', () => {
+          for (let x = -2; x <= 4; x++) px(hc + x, hy - 3, '#ff9bb3');
+          px(hc, hy - 4, '#ff8da8'); px(hc + 1, hy - 4, '#ff8da8');
+          px(hc + 3, hy - 4, '#5fb848'); px(hc + 4, hy - 4, '#79cf61'); px(hc + 4, hy - 3, '#5fb848');
+          px(hc - 5, hy + 1, '#ffa8bc'); px(hc + 6, hy + 1, '#ffa8bc');
+        });
+      } else if (acc === 'acc_hood_strawberry') {
+        // 草莓头套（甜红草莓全包露脸 + 绿色草莓蒂 + 奶油黄小籽）
+        drawWrapHood('#e84558', '#f56476', '#cc3144', '#e84558', () => {
+          for (let x = -2; x <= 4; x++) px(hc + x, hy - 3, '#53a63c');
+          px(hc, hy - 4, '#3e8a2a'); px(hc + 1, hy - 4, '#3e8a2a');
+          px(hc - 2, hy - 2, '#69bd51'); px(hc + 1, hy - 2, '#69bd51'); px(hc + 4, hy - 2, '#69bd51');
+          px(hc - 3, hy - 1, '#ffe89e'); px(hc + 2, hy - 1, '#ffe89e'); px(hc - 4, hy + 2, '#ffe89e'); px(hc + 5, hy + 2, '#ffe89e');
+        });
+      } else if (acc === 'gacha_hood_avocado') {
+        // 牛油果头套（深绿果皮外圈 + 奶油牛油果绿内衬 + 顶部小绿芽）
+        drawWrapHood('#4f7a38', '#b7d46c', '#3d6329', '#d8e89e', () => {
+          for (let x = -2; x <= 4; x++) px(hc + x, hy - 3, '#4f7a38');
+          px(hc + 1, hy - 4, '#6aa344'); px(hc + 2, hy - 5, '#86bf58'); px(hc, hy - 5, '#86bf58');
+          px(hc - 5, hy + 2, '#4f7a38'); px(hc + 6, hy + 2, '#4f7a38');
+        });
+      } else if (acc === 'gacha_hood_sunflower') {
+        // 太阳花头套（焦糖花托全包露脸 + 整圈环绕金黄花瓣 + 底部嫩叶）
+        drawWrapHood('#7a4b2a', '#945d36', '#613a1f', '#7a4b2a', () => {
+          for (let x = -3; x <= 5; x += 2) { px(hc + x, hy - 3, '#ffca28'); px(hc + x + 1, hy - 3, '#ffb300'); }
+          px(hc - 1, hy - 4, '#ffd54f'); px(hc + 1, hy - 4, '#ffd54f'); px(hc + 3, hy - 4, '#ffd54f');
+          px(hc - 5, hy - 1, '#ffca28'); px(hc - 5, hy + 1, '#ffb300'); px(hc - 5, hy + 3, '#ffca28');
+          px(hc + 6, hy - 1, '#ffca28'); px(hc + 6, hy + 1, '#ffb300'); px(hc + 6, hy + 3, '#ffca28');
+          px(hc - 4, hy + 5, '#59a83c'); px(hc + 5, hy + 5, '#59a83c');
+        });
+      } else if (acc === 'gacha_hood_toast') {
+        // 吐司头套（焦香烤吐司边全包露脸 + 软糯奶白芯 + 顶部融化黄油块）
+        drawWrapHood('#b5763a', '#f7ecd6', '#9e622b', '#b5763a', () => {
+          for (let x = -3; x <= 5; x++) px(hc + x, hy - 3, '#b5763a');
+          px(hc - 4, hy - 2, '#b5763a'); px(hc + 5, hy - 2, '#b5763a');
+          px(hc, hy - 2, '#ffe066'); px(hc + 1, hy - 2, '#ffd233'); px(hc + 1, hy - 1, '#ffe885');
         });
       }
     } else if (acc === 'acc_head_sauna_towel') {
@@ -26084,6 +26198,7 @@
       gacha_wing_glass_moth: 'wing', gacha_wing_paper_fold: 'wing', gacha_wing_lace_swan: 'wing',
       gacha_cape_oat_check: 'cape', gacha_cape_mist_veil: 'cape', gacha_cape_sage_hood: 'cape',
       gacha_neck_headphones: 'neck', gacha_neck_stethoscope: 'neck', gacha_neck_ruff_collar: 'neck', gacha_neck_whistle_cord: 'neck',
+      gacha_hood_avocado: 'head', gacha_hood_sunflower: 'head', gacha_hood_toast: 'head',
       };
       const allAccOwned = [
         ...FREE_PUP_ACCS.map(i => ({ ...i, _wcats: i.id === 'none' ? ['all'] : ['head'] })),
@@ -56556,6 +56671,32 @@
       if (ctxEv.eventTypes.GENERATION_STARTED) {
         ctxEv.eventSource.on(ctxEv.eventTypes.GENERATION_STARTED, (type, options, dryRun) => {
           if (dryRun === true || type === 'quiet' || type === 'impersonate' || (options && options.quiet_prompt)) return;
+          const gTypeLow = String(type || '').toLowerCase();
+          if (config.swipeGuard && (gTypeLow === 'swipe' || gTypeLow === 'regenerate') && Date.now() >= guardBypassUntil) {
+            try {
+              const cNow = getContext();
+              if (typeof cNow?.stopGeneration === 'function') cNow.stopGeneration();
+              else if (typeof win.stopGeneration === 'function') win.stopGeneration();
+              else {
+                const sb = doc.querySelector('#mes_stop');
+                if (sb) sb.click();
+              }
+            } catch (_) {}
+            if (confirmMask && !confirmMask.classList.contains('open')) {
+              const lastM = getBottomSwipeMes();
+              const swBtn = lastM?.querySelector('.swipe_right');
+              const rgBtn = doc.querySelector('#option_regenerate, #regenerate_button, #chat .mes.last_mes .mes_regenerate');
+              openGuardConfirm(
+                gTypeLow === 'swipe' ? '确认生成新回复？' : '确认重新生成回复？',
+                '当前已开启防误触保护，未点击确认前已自动拦截生成。',
+                () => {
+                  if (gTypeLow === 'swipe' && swBtn) swBtn.click();
+                  else if (rgBtn) triggerFullFloorReroll(rgBtn, null);
+                }
+              );
+            }
+            return;
+          }
           stRegexPausedByGenEvent = true;
           _genFirstTokenScrolled = false;
           beginReplyTrack();
