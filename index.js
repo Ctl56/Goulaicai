@@ -5,7 +5,7 @@
   if (typeof win.__stToolboxCleanup === 'function') {
     try { win.__stToolboxCleanup(); } catch (_) {}
   }
-  doc.querySelectorAll('#st-tb-root, #st-tb-canvas, #st-tb-style, #st-cm-ig-style').forEach(el => el.remove());
+  doc.querySelectorAll('#st-tb-root, #st-tb-canvas, #st-tb-style, #st-tb-reason-style, #st-cm-ig-style').forEach(el => el.remove());
 
   const STORAGE_KEY = 'st_personal_toolbox_v2';
   const BOOKMARK_KEY = 'st_personal_toolbox_bookmarks_v1';
@@ -3064,6 +3064,8 @@
     perfStreamAdapt: true,
     perfNoBlur: false,
     perfFoldKeep: 0,
+    reasoningMaxHeightEnabled: true,
+    reasoningMaxHeight: 300,
     puppyTalkFreq: 'normal',
     puppyHoldPose: 'auto',
     puppyDiary: {},
@@ -3413,12 +3415,6 @@
   const styleEl = doc.createElement('style');
   styleEl.id = 'st-tb-style';
   styleEl.textContent = `
-    .mes_reasoning,
-    .mes_text details {
-      max-height: 256px !important;
-      overflow-y: auto !important;
-      -webkit-overflow-scrolling: touch;
-    }
     #st-tb-canvas {
       position: fixed;
       inset: 0;
@@ -10112,6 +10108,19 @@
                 <option value="50"></option>
                 <option value="80"></option>
                 <option value="100"></option>
+              </datalist>
+            </div>
+            <div class="st-tb-row" style="margin-top:6px;margin-bottom:0;gap:6px;align-items:stretch;">
+              <button class="st-tb-btn primary" id="st-tb-reason-limit-toggle" type="button" style="flex:1;height:30px;min-height:30px;max-height:30px;margin:0;padding:0 10px;font-size:12px;line-height:1;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;">思维链限高：开</button>
+              <input class="st-tb-input" id="st-tb-reason-maxh" type="number" min="80" max="2000" step="10" inputmode="numeric" list="st-tb-reason-maxh-presets" value="300" style="width:66px;flex:0 0 66px;height:30px;min-height:30px;max-height:30px;margin:0;padding:0 6px;font-size:12px;line-height:1;text-align:center;box-sizing:border-box;" title="自定义思维链展开最大高度（px）" />
+              <datalist id="st-tb-reason-maxh-presets">
+                <option value="160"></option>
+                <option value="220"></option>
+                <option value="256"></option>
+                <option value="300"></option>
+                <option value="360"></option>
+                <option value="450"></option>
+                <option value="600"></option>
               </datalist>
             </div>
           </div>
@@ -56878,6 +56887,90 @@
       setTimeout(() => { perfCleanBtn.textContent = old; }, 1400);
     });
   }
+
+  const reasonLimitBtn = root.querySelector('#st-tb-reason-limit-toggle');
+  const reasonMaxHInput = root.querySelector('#st-tb-reason-maxh');
+  const ensureReasonStyleEl = () => {
+    let el = doc.getElementById('st-tb-reason-style');
+    if (!el) {
+      el = doc.createElement('style');
+      el.id = 'st-tb-reason-style';
+      (doc.head || doc.documentElement).appendChild(el);
+    }
+    return el;
+  };
+  const applyReasoningLimitStyle = () => {
+    const enabled = config.reasoningMaxHeightEnabled !== false;
+    const hRaw = parseInt(String(config.reasoningMaxHeight ?? 300), 10);
+    const h = Number.isFinite(hRaw) ? clamp(hRaw, 80, 2000) : 300;
+    const stEl = ensureReasonStyleEl();
+    if (enabled) {
+      stEl.textContent = `
+        .mes_reasoning,
+        .mes_text details {
+          max-height: ${h}px !important;
+          overflow-y: auto !important;
+          overscroll-behavior: contain !important;
+          overscroll-behavior-y: contain !important;
+          touch-action: pan-y !important;
+          -webkit-overflow-scrolling: touch;
+        }
+      `;
+    } else {
+      stEl.textContent = '';
+    }
+    if (reasonLimitBtn) {
+      reasonLimitBtn.textContent = enabled ? '思维链限高：开' : '思维链限高：关';
+      reasonLimitBtn.classList.toggle('primary', enabled);
+    }
+    if (reasonMaxHInput && doc.activeElement !== reasonMaxHInput) {
+      reasonMaxHInput.value = String(h);
+    }
+  };
+  applyReasoningLimitStyle();
+
+  // 防止在思维链框内滑到顶/底边缘时穿透带动外层 #chat 跳到上面楼层
+  let _reasonTouchStartY = 0;
+  let _reasonTouchBox = null;
+  const onReasonTouchStart = (ev) => {
+    const t = ev?.target?.closest ? ev.target.closest('#chat .mes_reasoning, #chat .mes_text details') : null;
+    if (!t || t.scrollHeight <= t.clientHeight + 2) { _reasonTouchBox = null; return; }
+    _reasonTouchBox = t;
+    _reasonTouchStartY = ev.touches && ev.touches[0] ? ev.touches[0].clientY : 0;
+  };
+  const onReasonTouchMove = (ev) => {
+    if (!_reasonTouchBox || config.reasoningMaxHeightEnabled === false) return;
+    const y = ev.touches && ev.touches[0] ? ev.touches[0].clientY : _reasonTouchStartY;
+    const dy = y - _reasonTouchStartY;
+    const atTop = _reasonTouchBox.scrollTop <= 0 && dy > 0;
+    const atBot = (_reasonTouchBox.scrollTop + _reasonTouchBox.clientHeight >= _reasonTouchBox.scrollHeight - 1) && dy < 0;
+    if ((atTop || atBot) && ev.cancelable) ev.preventDefault();
+  };
+  doc.addEventListener('touchstart', onReasonTouchStart, { passive: true });
+  doc.addEventListener('touchmove', onReasonTouchMove, { passive: false });
+
+  if (reasonLimitBtn) {
+    reasonLimitBtn.addEventListener('click', () => {
+      config.reasoningMaxHeightEnabled = !(config.reasoningMaxHeightEnabled !== false);
+      saveConfig();
+      applyReasoningLimitStyle();
+    });
+  }
+  if (reasonMaxHInput) {
+    const commitReasonH = (fixEmpty) => {
+      const raw = parseInt(String(reasonMaxHInput.value || '').trim(), 10);
+      if (!Number.isFinite(raw) || raw < 80) {
+        if (fixEmpty) reasonMaxHInput.value = String(clamp(parseInt(String(config.reasoningMaxHeight ?? 300), 10) || 300, 80, 2000));
+        return;
+      }
+      config.reasoningMaxHeight = clamp(raw, 80, 2000);
+      saveConfig();
+      applyReasoningLimitStyle();
+    };
+    reasonMaxHInput.addEventListener('input', () => commitReasonH(false));
+    reasonMaxHInput.addEventListener('change', () => commitReasonH(true));
+    reasonMaxHInput.addEventListener('blur', () => commitReasonH(true));
+  }
   applyPerfOptimizer();
   setTimeout(() => { applyLazyChatImages(); applyChatFold(); syncStStreamingFps(config.perfStreamAdapt !== false); }, 2000);
 
@@ -73882,6 +73975,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     doc.removeEventListener('pointerdown', onOutsidePupBagClick);
     doc.removeEventListener('visibilitychange', onKeepAliveVisibility);
     doc.removeEventListener('pointerdown', onKeepAliveGesture);
+    doc.removeEventListener('touchstart', onReasonTouchStart);
+    doc.removeEventListener('touchmove', onReasonTouchMove);
     boundEvents.forEach((entry) => { const { eventSource, evt, fn } = entry || {}; if (!eventSource) return;
       if (typeof eventSource.removeListener === 'function') {
         eventSource.removeListener(evt, fn);
