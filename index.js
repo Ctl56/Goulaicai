@@ -14831,9 +14831,15 @@
   const scrollToLastFloorTop = () => {
     cancelOpenChatJump();
     let touched = false;
-    const stopOnTouch = () => { touched = true; cancelOpenChatJump(); };
-    doc.addEventListener('touchstart', stopOnTouch, { once: true, passive: true });
-    doc.addEventListener('wheel', stopOnTouch, { once: true, passive: true });
+    const stopOnTouch = (ev) => {
+      if (ev && ev.target && ev.target.closest && ev.target.closest('#st-tb-root')) return;
+      touched = true;
+      cancelOpenChatJump();
+      doc.removeEventListener('touchstart', stopOnTouch);
+      doc.removeEventListener('wheel', stopOnTouch);
+    };
+    doc.addEventListener('touchstart', stopOnTouch, { passive: true });
+    doc.addEventListener('wheel', stopOnTouch, { passive: true });
     _openChatJumpTimer = setTimeout(() => {
       _openChatJumpTimer = null;
       doc.removeEventListener('touchstart', stopOnTouch);
@@ -67511,7 +67517,9 @@
           _lastDupTipKey = `${c.avatar}|${cleanChatId}`;
         }
         if (typeof ctx.selectCharacterById === 'function') {
+          _lastOpenedChatKey = '';
           await ctx.selectCharacterById(String(idx));
+          scrollToLastFloorTop();
           for (let w = 0; w < 22; w++) {
             await new Promise(r => setTimeout(r, 100));
             const nowId = Number((getContext()?.characterId ?? win.this_chid));
@@ -69552,7 +69560,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const ctx = getContext();
     try {
       if (ctx && typeof ctx.selectCharacterById === 'function') {
+        _lastOpenedChatKey = '';
         await ctx.selectCharacterById(found.idx);
+        scrollToLastFloorTop();
         cmNotify('已切换至：' + found.ch.name);
         return;
       }
@@ -81692,6 +81702,6 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   })();
 
   setInterval(() => { if (!doc.hidden && typeof updateAdvJobTabBadges === 'function') updateAdvJobTabBadges(); }, 6000);
-  window.addEventListener('pagehide', cleanup);
+  // iOS 切屏会触发 pagehide，绝不能在 pagehide 时调用 cleanup() 杀掉保活音频与工具箱，仅在真正 unload 时清理
   window.addEventListener('unload', cleanup);
 })();
