@@ -373,9 +373,11 @@
     { id: 'acc_hood_peach', name: '蜜桃头套', price: 12, cat: 'head' },
     { id: 'acc_hood_strawberry', name: '草莓头套', price: 13, cat: 'head' },
     { id: 'acc_hood_egg', name: '煎蛋头套', price: 12, cat: 'head' },
-    { id: 'acc_hood_shiba', name: '柴犬头套', price: 13, cat: 'head' },
-    { id: 'acc_hood_dino', name: '恐龙头套', price: 13, cat: 'head' },
     { id: 'acc_hood_pudding', name: '布丁头套', price: 12, cat: 'head' },
+    { id: 'acc_hood_croissant', name: '牛角包头套', price: 13, cat: 'head' },
+    { id: 'acc_hood_ribbon_puff', name: '蝴蝶结头套', price: 13, cat: 'head' },
+    { id: 'acc_hood_cake', name: '奶油蛋糕套', price: 13, cat: 'head' },
+    { id: 'acc_hood_clover', name: '四叶草头套', price: 12, cat: 'head' },
     { id: 'acc_head_film_clapper', name: '场记板', price: 11, cat: 'head' },
     { id: 'acc_head_retro_antenna', name: '复古天线', price: 10, cat: 'head' },
     { id: 'acc_head_wax_seal', name: '火漆发卡', price: 12, cat: 'head' },
@@ -1781,7 +1783,10 @@
     { id: 'gacha_hood_shark', name: '鲨鱼头套', tier: 'SR' },
     { id: 'gacha_hood_mushroom', name: '蘑菇头套', tier: 'SR' },
     { id: 'gacha_hood_cloud', name: '云朵头套', tier: 'SR' },
-    { id: 'gacha_hood_cat_calico', name: '三花头套', tier: 'SSR' },
+    { id: 'gacha_hood_angel_wing', name: '天使翼头套', tier: 'SSR' },
+    { id: 'gacha_hood_lop_bunny', name: '垂耳兔头套', tier: 'SR' },
+    { id: 'gacha_hood_jellyfish', name: '水母头套', tier: 'SSR' },
+    { id: 'gacha_hood_macaron', name: '马卡龙头套', tier: 'SR' },
     { id: 'gacha_melon_hat', name: '西瓜帽', tier: 'SR' },
     { id: 'gacha_bowtie_wing', name: '蝴蝶结小翅', tier: 'SR' },
     { id: 'gacha_battery_low', name: '头顶电量告急', tier: 'SR' },
@@ -3192,7 +3197,7 @@
   if (!config.puppyDmBubDefaultOnV1) { config.puppyDmUseMyBubble = true; config.puppyDmBubDefaultOnV1 = true; }
   if (!config.puppyFriendRemarks || typeof config.puppyFriendRemarks !== 'object') config.puppyFriendRemarks = {};
   const REMOVED_OUTFITS = new Set(['gingham_red', 'matcha_lolita', 'peach_cake_dress', 'cream_plaid_dress', 'academy_skirt', 'shark_onesie', 'sakura_dress', 'denim_overalls', 'panda_onesie']);
-  const REMOVED_ACCS = new Set(['beret', 'lotus_hat', 'mini_ghost', 'camera_neck', 'straw_hat', 'cat_headband', 'bunny_ear_band', 'pearl_ribbon', 'devil_horns', 'gold_bell_bow']);
+  const REMOVED_ACCS = new Set(['beret', 'lotus_hat', 'mini_ghost', 'camera_neck', 'straw_hat', 'cat_headband', 'bunny_ear_band', 'pearl_ribbon', 'devil_horns', 'gold_bell_bow', 'acc_hood_shiba', 'acc_hood_dino', 'gacha_hood_cat_calico']);
   const REMOVED_COMPS = new Set(['mini_ufo', 'mini_lantern', 'mini_slime']);
   if (REMOVED_OUTFITS.has(config.puppyOutfit)) config.puppyOutfit = 'none';
   if (REMOVED_COMPS.has(config.puppyCompanion)) config.puppyCompanion = 'none';
@@ -19790,8 +19795,10 @@
       acc === 'gacha_hood_matcha_frog' || acc === 'gacha_hood_berry_bear' ||
       acc === 'acc_hood_lemon' || acc === 'acc_hood_peach' || acc === 'acc_hood_strawberry' ||
       acc === 'gacha_hood_avocado' || acc === 'gacha_hood_sunflower' || acc === 'gacha_hood_toast' ||
-      acc === 'acc_hood_egg' || acc === 'acc_hood_shiba' || acc === 'acc_hood_dino' || acc === 'acc_hood_pudding' ||
-      acc === 'gacha_hood_shark' || acc === 'gacha_hood_mushroom' || acc === 'gacha_hood_cloud' || acc === 'gacha_hood_cat_calico'
+      acc === 'acc_hood_egg' || acc === 'acc_hood_pudding' ||
+      acc === 'acc_hood_croissant' || acc === 'acc_hood_ribbon_puff' || acc === 'acc_hood_cake' || acc === 'acc_hood_clover' ||
+      acc === 'gacha_hood_shark' || acc === 'gacha_hood_mushroom' || acc === 'gacha_hood_cloud' ||
+      acc === 'gacha_hood_angel_wing' || acc === 'gacha_hood_lop_bunny' || acc === 'gacha_hood_jellyfish' || acc === 'gacha_hood_macaron'
     ) {
       // 全包脑袋连体帽风格头套（沿额头、后脑勺、双颊与下巴完整包裹）
       const drawWrapHood = (outerC, innerC, trimC, chinC, earsFn) => {
@@ -19846,9 +19853,13 @@
           px(hc + 5, hy, '#ffffff'); px(hc + 5, hy + 1, '#f2e8d5');
         });
       } else if (acc === 'acc_hood_cocoa_pup') {
+        // 可可头套精修：饱满圆润头顶 + 两侧向外垂落的毛绒大狗耳（不再截断）
         drawWrapHood('#9e7b62', '#b39178', '#7d5e48', '#f5ede0', () => {
-          px(hc - 4, hy - 2, '#694d3b'); px(hc - 4, hy - 1, '#694d3b'); px(hc - 4, hy, '#7d5e48');
-          px(hc + 5, hy - 2, '#694d3b'); px(hc + 5, hy - 1, '#694d3b'); px(hc + 5, hy, '#7d5e48');
+          for (let x = -2; x <= 4; x++) px(hc + x, hy - 3, '#9e7b62');
+          px(hc - 5, hy - 1, '#694d3b'); px(hc - 5, hy, '#694d3b'); px(hc - 5, hy + 1, '#7d5e48'); px(hc - 5, hy + 2, '#694d3b');
+          px(hc - 6, hy, '#7d5e48'); px(hc - 6, hy + 1, '#694d3b'); px(hc - 6, hy + 2, '#7d5e48');
+          px(hc + 6, hy - 1, '#694d3b'); px(hc + 6, hy, '#694d3b'); px(hc + 6, hy + 1, '#7d5e48'); px(hc + 6, hy + 2, '#694d3b');
+          px(hc + 7, hy, '#7d5e48'); px(hc + 7, hy + 1, '#694d3b'); px(hc + 7, hy + 2, '#7d5e48');
         });
       } else if (acc === 'acc_hood_taro_bunny') {
         drawWrapHood('#cfc2db', '#dfd5e8', '#b9a8c9', '#f7f2fa', () => {
@@ -19920,19 +19931,40 @@
           px(hc, hy - 4, '#ffb800'); px(hc + 1, hy - 4, '#ffb800'); px(hc + 2, hy - 4, '#ffca28');
           px(hc, hy - 3, '#ffca28'); px(hc + 1, hy - 3, '#ffe066'); px(hc + 2, hy - 3, '#ffb800');
         });
-      } else if (acc === 'acc_hood_shiba') {
-        // 柴犬头套（暖橘赤柴毛绒全包露脸 + 尖柴犬耳 + 奶白豆眉）
-        drawWrapHood('#d98a42', '#e8a25d', '#bd702e', '#fff6e8', () => {
-          px(hc - 3, hy - 4, '#d98a42'); px(hc - 3, hy - 3, '#d98a42'); px(hc - 2, hy - 3, '#fff0d8');
-          px(hc + 4, hy - 4, '#d98a42'); px(hc + 4, hy - 3, '#d98a42'); px(hc + 3, hy - 3, '#fff0d8');
-          px(hc - 1, hy - 1, '#fff6e8'); px(hc + 2, hy - 1, '#fff6e8');
+      } else if (acc === 'acc_hood_croissant') {
+        // 牛角包头套（蓬松焦香可颂全包露脸 + 左右宽大弯翘牛角尖 + 糖霜高光）
+        drawWrapHood('#d98a36', '#f0aa54', '#b86c22', '#e89d46', () => {
+          for (let x = -2; x <= 4; x++) px(hc + x, hy - 3, '#d98a36');
+          px(hc, hy - 4, '#e89d46'); px(hc + 1, hy - 4, '#f5bc73'); px(hc + 2, hy - 4, '#e89d46');
+          px(hc - 5, hy, '#d98a36'); px(hc - 5, hy + 1, '#f0aa54'); px(hc - 6, hy + 1, '#d98a36'); px(hc - 6, hy + 2, '#b86c22'); px(hc - 7, hy + 2, '#c97a2b');
+          px(hc + 6, hy, '#d98a36'); px(hc + 6, hy + 1, '#f0aa54'); px(hc + 7, hy + 1, '#d98a36'); px(hc + 7, hy + 2, '#b86c22'); px(hc + 8, hy + 2, '#c97a2b');
+          px(hc - 2, hy - 2, '#b86c22'); px(hc + 3, hy - 2, '#b86c22');
         });
-      } else if (acc === 'acc_hood_dino') {
-        // 恐龙头套（奶绿小恐龙全包露脸 + 顶部奶黄小背刺）
-        drawWrapHood('#7bbd7e', '#9bd49e', '#5e9e61', '#dff0d5', () => {
-          px(hc - 2, hy - 3, '#ffe27a'); px(hc - 2, hy - 4, '#ffd24d');
-          px(hc + 1, hy - 3, '#ffe27a'); px(hc + 1, hy - 4, '#ffd24d');
-          px(hc + 4, hy - 3, '#ffe27a');
+      } else if (acc === 'acc_hood_ribbon_puff') {
+        // 蝴蝶结头套（奶白软绒全包露脸 + 左右两侧大蓬松甜粉蝴蝶结与垂带）
+        drawWrapHood('#fffaf5', '#ffffff', '#f2dce4', '#f7b8cc', () => {
+          for (let x = -2; x <= 4; x++) px(hc + x, hy - 3, '#fffaf5');
+          px(hc - 5, hy - 2, '#ff8fb1'); px(hc - 6, hy - 3, '#ffa8c4'); px(hc - 6, hy - 2, '#ff8fb1'); px(hc - 6, hy - 1, '#f06e96');
+          px(hc - 5, hy - 1, '#ff8fb1'); px(hc - 5, hy + 1, '#ffa8c4'); px(hc - 6, hy + 2, '#ff8fb1');
+          px(hc + 6, hy - 2, '#ff8fb1'); px(hc + 7, hy - 3, '#ffa8c4'); px(hc + 7, hy - 2, '#ff8fb1'); px(hc + 7, hy - 1, '#f06e96');
+          px(hc + 6, hy - 1, '#ff8fb1'); px(hc + 6, hy + 1, '#ffa8c4'); px(hc + 7, hy + 2, '#ff8fb1');
+        });
+      } else if (acc === 'acc_hood_cake') {
+        // 奶油蛋糕套（鲜奶油波浪宽花边全包露脸 + 顶部红草莓与彩糖针）
+        drawWrapHood('#fffdf8', '#ffffff', '#f2e4d5', '#ffd1dc', () => {
+          for (let x = -3; x <= 5; x++) px(hc + x, hy - 3, '#ffffff');
+          px(hc - 5, hy, '#ffffff'); px(hc - 5, hy + 2, '#fff5e8'); px(hc - 5, hy + 4, '#ffffff');
+          px(hc + 6, hy, '#ffffff'); px(hc + 6, hy + 2, '#fff5e8'); px(hc + 6, hy + 4, '#ffffff');
+          px(hc, hy - 4, '#e84558'); px(hc + 1, hy - 4, '#ff6b7d'); px(hc + 1, hy - 5, '#59b342');
+          px(hc - 2, hy - 2, '#ff9ebb'); px(hc + 3, hy - 2, '#8cd6ff'); px(hc + 4, hy - 1, '#ffe066');
+        });
+      } else if (acc === 'acc_hood_clover') {
+        // 四叶草头套（嫩绿毛绒全包露脸 + 左右舒展大四叶草瓣 + 小露珠）
+        drawWrapHood('#6ec462', '#8ee082', '#52a347', '#c8f2be', () => {
+          px(hc - 2, hy - 3, '#6ec462'); px(hc - 1, hy - 4, '#7fd472'); px(hc + 2, hy - 4, '#7fd472'); px(hc + 3, hy - 3, '#6ec462');
+          px(hc - 5, hy - 1, '#6ec462'); px(hc - 6, hy - 1, '#8ee082'); px(hc - 6, hy, '#6ec462'); px(hc - 5, hy + 1, '#52a347');
+          px(hc + 6, hy - 1, '#6ec462'); px(hc + 7, hy - 1, '#8ee082'); px(hc + 7, hy, '#6ec462'); px(hc + 6, hy + 1, '#52a347');
+          px(hc + 1, hy - 3, '#e8fff5');
         });
       } else if (acc === 'acc_hood_pudding') {
         // 布丁头套（奶油嫩黄布丁身 + 顶部焦糖淋面 + 红樱桃）
@@ -19965,13 +19997,39 @@
           px(hc + 4, hy - 3, '#ffffff'); px(hc - 5, hy + 1, '#eef6ff'); px(hc + 6, hy + 1, '#eef6ff');
           px(hc + 3, hy - 5, '#ffe066'); px(hc + 4, hy - 4, '#ffd233');
         });
-      } else if (acc === 'gacha_hood_cat_calico') {
-        // 三花头套（奶白+橘+焦糖三花猫毛绒全包露脸 + 粉嫩猫耳）
-        drawWrapHood('#fffaf2', '#ffffff', '#ebd9c3', '#fffaf2', () => {
-          px(hc - 3, hy - 4, '#e38c42'); px(hc - 3, hy - 3, '#e38c42'); px(hc - 2, hy - 3, '#f7b8ca');
-          px(hc + 4, hy - 4, '#5e4433'); px(hc + 4, hy - 3, '#5e4433'); px(hc + 3, hy - 3, '#f7b8ca');
-          px(hc - 3, hy - 2, '#e38c42'); px(hc - 2, hy - 2, '#e38c42');
-          px(hc + 3, hy - 2, '#5e4433'); px(hc + 4, hy - 2, '#5e4433'); px(hc + 5, hy - 1, '#5e4433');
+      } else if (acc === 'gacha_hood_angel_wing') {
+        // 天使翼头套（纯白软绒全包露脸 + 左右展开蓬松小天使羽翼 + 顶部金环）
+        drawWrapHood('#ffffff', '#f7fbff', '#dbe8f5', '#ffffff', () => {
+          for (let x = -2; x <= 4; x++) px(hc + x, hy - 3, '#ffffff');
+          for (let x = -1; x <= 3; x++) px(hc + x, hy - 5, '#ffd54f');
+          px(hc - 5, hy - 1, '#ffffff'); px(hc - 6, hy - 2, '#ffffff'); px(hc - 7, hy - 2, '#eaf3fc'); px(hc - 6, hy - 1, '#ffffff'); px(hc - 6, hy, '#dbe8f5'); px(hc - 5, hy + 1, '#ffffff');
+          px(hc + 6, hy - 1, '#ffffff'); px(hc + 7, hy - 2, '#ffffff'); px(hc + 8, hy - 2, '#eaf3fc'); px(hc + 7, hy - 1, '#ffffff'); px(hc + 7, hy, '#dbe8f5'); px(hc + 6, hy + 1, '#ffffff');
+        });
+      } else if (acc === 'gacha_hood_lop_bunny') {
+        // 垂耳兔头套（奶粉软绒全包露脸 + 左右超宽超长蓬松大垂耳 + 蝴蝶结）
+        drawWrapHood('#ffd6e2', '#ffe8ef', '#f2b8ca', '#ffffff', () => {
+          for (let x = -2; x <= 4; x++) px(hc + x, hy - 3, '#ffd6e2');
+          for (let y = hy - 1; y <= hy + 4; y++) { px(hc - 5, y, '#ffd6e2'); px(hc - 6, y, '#ffc2d4'); }
+          px(hc - 6, hy + 4, '#ffe8ef'); px(hc - 5, hy + 5, '#ffd6e2');
+          for (let y = hy - 1; y <= hy + 4; y++) { px(hc + 6, y, '#ffd6e2'); px(hc + 7, y, '#ffc2d4'); }
+          px(hc + 7, hy + 4, '#ffe8ef'); px(hc + 6, hy + 5, '#ffd6e2');
+          px(hc - 5, hy - 2, '#ff7aa2'); px(hc + 6, hy - 2, '#ff7aa2');
+        });
+      } else if (acc === 'gacha_hood_jellyfish') {
+        // 水母头套（冰透浅蓝宽伞裙全包露脸 + 两侧蕾丝荷叶边 + 飘逸荧光触须）
+        drawWrapHood('#a8dcff', '#d6f0ff', '#7ec4f5', '#e8f7ff', () => {
+          for (let x = -3; x <= 5; x++) px(hc + x, hy - 3, '#94d0fa');
+          for (let x = -1; x <= 3; x++) px(hc + x, hy - 4, '#b8e3ff');
+          px(hc - 5, hy, '#a8dcff'); px(hc - 6, hy + 1, '#c4e8ff'); px(hc - 6, hy + 3, '#7ec4f5'); px(hc - 5, hy + 5, '#b8e3ff');
+          px(hc + 6, hy, '#a8dcff'); px(hc + 7, hy + 1, '#c4e8ff'); px(hc + 7, hy + 3, '#7ec4f5'); px(hc + 6, hy + 5, '#b8e3ff');
+        });
+      } else if (acc === 'gacha_hood_macaron') {
+        // 马卡龙头套（梦幻粉紫大马卡龙全包露脸 + 宽大蓬松烤裙边 + 奶油夹心）
+        drawWrapHood('#e5b8f4', '#f4d9ff', '#c994de', '#fff5f8', () => {
+          for (let x = -3; x <= 5; x++) px(hc + x, hy - 3, '#e5b8f4');
+          px(hc - 5, hy - 1, '#e5b8f4'); px(hc - 6, hy, '#fff5f8'); px(hc - 6, hy + 1, '#ffb8d2'); px(hc - 5, hy + 2, '#e5b8f4');
+          px(hc + 6, hy - 1, '#e5b8f4'); px(hc + 7, hy, '#fff5f8'); px(hc + 7, hy + 1, '#ffb8d2'); px(hc + 6, hy + 2, '#e5b8f4');
+          px(hc, hy - 3, '#ffffff'); px(hc + 2, hy - 2, '#ffe066');
         });
       }
     } else if (acc === 'acc_head_sauna_towel') {
@@ -26273,7 +26331,7 @@
       gacha_wing_glass_moth: 'wing', gacha_wing_paper_fold: 'wing', gacha_wing_lace_swan: 'wing',
       gacha_cape_oat_check: 'cape', gacha_cape_mist_veil: 'cape', gacha_cape_sage_hood: 'cape',
       gacha_neck_headphones: 'neck', gacha_neck_stethoscope: 'neck', gacha_neck_ruff_collar: 'neck', gacha_neck_whistle_cord: 'neck',
-      gacha_hood_avocado: 'head', gacha_hood_sunflower: 'head', gacha_hood_toast: 'head', gacha_hood_shark: 'head', gacha_hood_mushroom: 'head', gacha_hood_cloud: 'head', gacha_hood_cat_calico: 'head',
+      gacha_hood_avocado: 'head', gacha_hood_sunflower: 'head', gacha_hood_toast: 'head', gacha_hood_shark: 'head', gacha_hood_mushroom: 'head', gacha_hood_cloud: 'head', gacha_hood_angel_wing: 'head', gacha_hood_lop_bunny: 'head', gacha_hood_jellyfish: 'head', gacha_hood_macaron: 'head',
       };
       const allAccOwned = [
         ...FREE_PUP_ACCS.map(i => ({ ...i, _wcats: i.id === 'none' ? ['all'] : ['head'] })),
