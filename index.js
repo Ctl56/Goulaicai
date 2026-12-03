@@ -3413,6 +3413,12 @@
   const styleEl = doc.createElement('style');
   styleEl.id = 'st-tb-style';
   styleEl.textContent = `
+    .mes_reasoning,
+    .mes_text details {
+      max-height: 256px !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
+    }
     #st-tb-canvas {
       position: fixed;
       inset: 0;
