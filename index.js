@@ -14771,6 +14771,27 @@
     } catch (_) {}
   };
 
+  let _openChatJumpT1 = null;
+  let _openChatJumpT2 = null;
+  const scrollToLastFloorTop = () => {
+    clearTimeout(_openChatJumpT1);
+    clearTimeout(_openChatJumpT2);
+    const doJump = () => {
+      try {
+        const chatEl = doc.querySelector('#chat');
+        if (!chatEl) return;
+        const mesList = chatEl.querySelectorAll('.mes[mesid]');
+        if (!mesList.length) return;
+        const lastEl = mesList[mesList.length - 1];
+        if (!lastEl) return;
+        const topOffset = lastEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop - 6;
+        chatEl.scrollTo({ top: Math.max(0, topOffset), behavior: 'auto' });
+      } catch (_) {}
+    };
+    _openChatJumpT1 = setTimeout(doJump, 200);
+    _openChatJumpT2 = setTimeout(doJump, 560);
+  };
+
   const pinScrollToFloor = (mesId) => {
     const keepAtFloor = () => {
       try {
@@ -56612,6 +56633,7 @@
           resetReplyTrack();
           restoreStRegexAfterStream(false);
           scheduleStatsSync();
+          scrollToLastFloorTop();
           setTimeout(() => { applyLazyChatImages(); applyChatFold(); scheduleStatsSync(); }, 260);
         });
       }
@@ -66493,8 +66515,76 @@
         }
       });
       applyAvatarBustToImgs();
+      groupRecentChatsByCard();
     } catch (_) {}
   };
+
+  const _expandedRecentCards = new Set();
+  function groupRecentChatsByCard() {
+    try {
+      const items = Array.from(doc.querySelectorAll('.recentChat, .recent_chat')).filter(el => el && el.dataset.stGlDupHidden !== '1');
+      if (!items.length) return;
+      const groups = new Map();
+      items.forEach((el) => {
+        const av = extractRecentChatAvatar(el);
+        const nm = String(el.querySelector('.characterName, .name, .ch_name')?.textContent || '').trim();
+        const key = av || nm;
+        if (!key) return;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(el);
+      });
+      groups.forEach((arr, key) => {
+        const primary = arr[0];
+        const extras = arr.slice(1);
+        const oldBtn = primary.querySelector('.st-gl-rc-grp-btn');
+        if (!extras.length) {
+          if (oldBtn) oldBtn.remove();
+          primary.style.display = '';
+          delete primary.dataset.stGlGrpChild;
+          primary.style.marginLeft = '';
+          primary.style.borderLeft = '';
+          return;
+        }
+        const isOpen = _expandedRecentCards.has(key);
+        primary.style.display = '';
+        delete primary.dataset.stGlGrpChild;
+        primary.style.marginLeft = '';
+        primary.style.borderLeft = '';
+        // 把同卡其余记录紧跟在主卡片下方，展开时一目了然
+        let anchor = primary;
+        extras.forEach((ex) => {
+          const exOldBtn = ex.querySelector('.st-gl-rc-grp-btn');
+          if (exOldBtn) exOldBtn.remove();
+          ex.dataset.stGlGrpChild = '1';
+          if (anchor.parentNode && anchor.parentNode === ex.parentNode && anchor.nextSibling !== ex) {
+            anchor.parentNode.insertBefore(ex, anchor.nextSibling);
+          }
+          anchor = ex;
+          ex.style.display = isOpen ? '' : 'none';
+          ex.style.marginLeft = isOpen ? '14px' : '';
+          ex.style.borderLeft = isOpen ? '2px solid var(--SmartThemeQuoteColor, rgba(140,140,160,0.45))' : '';
+        });
+        let btn = oldBtn;
+        if (!btn) {
+          btn = doc.createElement('button');
+          btn.type = 'button';
+          btn.className = 'st-gl-rc-grp-btn';
+          btn.style.cssText = 'position:relative;z-index:3;margin-left:auto;margin-top:4px;padding:2px 8px;border-radius:999px;border:1px solid rgba(150,150,165,0.35);background:rgba(128,128,140,0.16);color:inherit;font-size:11px;line-height:1.4;cursor:pointer;display:inline-flex;align-items:center;gap:3px;flex-shrink:0;';
+          btn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            ev.stopImmediatePropagation();
+            if (_expandedRecentCards.has(key)) _expandedRecentCards.delete(key);
+            else _expandedRecentCards.add(key);
+            groupRecentChatsByCard();
+          });
+          const host = primary.querySelector('.recentChatInfo, .chatInfo, .flex-container') || primary;
+          host.appendChild(btn);
+        }
+        btn.textContent = isOpen ? `收起同卡 (${extras.length}) ▴` : `同卡 +${extras.length} ▾`;
+      });
+    } catch (_) {}
+  }
 
   function applyAvatarBustToImgs(onlyAvatar = '') {
     try {
