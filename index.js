@@ -15761,6 +15761,9 @@
       );
       const hasRecentChange = mutations.some(m => {
         if (isOwnNode(m.target)) return false;
+        if (m.type === 'attributes') {
+          return Boolean(m.target?.classList?.contains('recentChat') || m.target?.classList?.contains('recent_chat'));
+        }
         const added = Array.from(m.addedNodes || []);
         const removed = Array.from(m.removedNodes || []);
         return added.some(n => !isOwnNode(n) && (n.classList?.contains('recentChat') || n.classList?.contains('recent_chat') || n.querySelector?.('.recentChat, .recent_chat')))
@@ -15797,7 +15800,7 @@
       );
       if (relevant) scheduleMask();
     });
-    chatObserver.observe(chatEl, { childList: true, subtree: true });
+    chatObserver.observe(chatEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
   };
 
   // ==================== 像素小狗精灵（24x24画布 + 衣服/头饰叠穿 + 小狗币 + 饱食水分心情） ====================
@@ -67167,11 +67170,6 @@
       const rawItems = Array.from(doc.querySelectorAll('.recentChat, .recent_chat')).filter(el => {
         if (!el || el.dataset.stGlDupHidden === '1') return false;
         if (el.closest('template, #recent_chat_template, .template_element')) return false;
-        // 严格跳过酒馆自己原生折叠隐藏掉的项（display:none 且不是我们自己折叠的子项），绝不堆积孤立按钮
-        if (el.dataset.stGlGrpChild !== '1') {
-          const cs = win.getComputedStyle(el);
-          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
-        }
         return true;
       });
       if (!rawItems.length) return;
@@ -67203,8 +67201,12 @@
         if (!arr.length) return;
         const primary = arr[0];
         const extras = arr.slice(1);
-        primary.style.display = '';
-        delete primary.dataset.stGlGrpChild;
+        if (primary.dataset.stGlGrpChild === '1') {
+          primary.style.display = '';
+          delete primary.dataset.stGlGrpChild;
+        }
+        const priCs = win.getComputedStyle(primary);
+        if (priCs && (priCs.display === 'none' || priCs.visibility === 'hidden')) return;
         if (!extras.length) return;
 
         const isOpen = _expandedRecentCards.has(key);
