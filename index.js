@@ -14829,22 +14829,27 @@
   const cancelOpenChatJump = () => {
     if (_openChatJumpTimer) { clearTimeout(_openChatJumpTimer); _openChatJumpTimer = null; }
   };
+  let _openChatJumpTimer2 = null;
   const scrollToLastFloorTop = () => {
     cancelOpenChatJump();
+    if (_openChatJumpTimer2) { clearTimeout(_openChatJumpTimer2); _openChatJumpTimer2 = null; }
     let touched = false;
-    const stopOnTouch = (ev) => {
-      if (ev && ev.target && ev.target.closest && ev.target.closest('#st-tb-root')) return;
-      touched = true;
-      cancelOpenChatJump();
+    const cleanupTouch = () => {
       doc.removeEventListener('touchstart', stopOnTouch);
       doc.removeEventListener('wheel', stopOnTouch);
     };
+    const stopOnTouch = (ev) => {
+      // 只有手指真正碰到聊天正文区 #chat 滑动时才取消定位（点首页列表/关面板绝不误取消）
+      if (!ev || !ev.target || !ev.target.closest || !ev.target.closest('#chat')) return;
+      touched = true;
+      cancelOpenChatJump();
+      if (_openChatJumpTimer2) { clearTimeout(_openChatJumpTimer2); _openChatJumpTimer2 = null; }
+      cleanupTouch();
+    };
     doc.addEventListener('touchstart', stopOnTouch, { passive: true });
     doc.addEventListener('wheel', stopOnTouch, { passive: true });
-    _openChatJumpTimer = setTimeout(() => {
-      _openChatJumpTimer = null;
-      doc.removeEventListener('touchstart', stopOnTouch);
-      doc.removeEventListener('wheel', stopOnTouch);
+    const runOnce = (isFinal) => {
+      if (isFinal) cleanupTouch();
       if (touched) return;
       if (Date.now() < _sendGenLockUntil || (typeof isStopBtnVisible === 'function' && isStopBtnVisible())) return;
       try {
@@ -14860,9 +14865,11 @@
         });
         if (!targetEl) return;
         const topOffset = targetEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop - 6;
-        chatEl.scrollTop = Math.max(0, topOffset);
+        if (Number.isFinite(topOffset)) chatEl.scrollTop = Math.max(0, topOffset);
       } catch (_) {}
-    }, 360);
+    };
+    _openChatJumpTimer = setTimeout(() => { _openChatJumpTimer = null; runOnce(false); }, 360);
+    _openChatJumpTimer2 = setTimeout(() => { _openChatJumpTimer2 = null; runOnce(true); }, 820);
   };
 
   const pinScrollToFloor = (mesId) => {
