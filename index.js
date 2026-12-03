@@ -66525,69 +66525,61 @@
     const st = doc.createElement('style');
     st.id = 'st-gl-rc-grp-style';
     st.textContent = `
-      .st-gl-rc-pull-wrap {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        width: 100%;
-        margin: -5px 0 6px 0;
-        position: relative;
-        z-index: 3;
-        pointer-events: none;
+      .st-gl-rc-av-host {
+        position: relative !important;
+        overflow: visible !important;
       }
-      .st-gl-rc-pull-pill {
-        pointer-events: auto;
+      .st-gl-rc-av-badge {
+        position: absolute !important;
+        left: 50%;
+        bottom: -6px;
+        transform: translateX(-50%);
+        z-index: 5;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 3px;
+        gap: 1.5px;
         height: 17px;
-        padding: 0 9px;
+        padding: 0 6px;
         border-radius: 999px;
-        border: 1px solid rgba(160, 160, 180, 0.30);
-        background: rgba(128, 128, 148, 0.20);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        color: inherit;
-        font-size: 10px;
-        font-weight: 600;
+        border: 1px solid var(--tb-border, rgba(0, 0, 0, 0.14));
+        background: var(--tb-surface, var(--SmartThemeBlurTintColor, #ffffff));
+        color: var(--tb-text, var(--SmartThemeBodyColor, #1d1d1f));
+        font-size: 9.5px;
+        font-weight: 700;
         font-variant-numeric: tabular-nums;
         line-height: 1;
         cursor: pointer;
         user-select: none;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-        transition: background 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
-        opacity: 0.85;
+        white-space: nowrap;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+        transition: transform 0.14s ease, box-shadow 0.16s ease;
       }
-      .st-gl-rc-pull-pill:hover {
-        background: rgba(128, 128, 148, 0.34);
-        opacity: 1;
+      .st-gl-rc-av-badge:active {
+        transform: translateX(-50%) scale(0.92);
       }
-      .st-gl-rc-pull-pill:active {
-        transform: scale(0.92);
-      }
-      .st-gl-rc-pull-pill svg.st-gl-rc-chev {
+      .st-gl-rc-av-badge svg {
         display: block;
+        flex-shrink: 0;
         transition: transform 0.2s ease;
-        opacity: 0.82;
+        opacity: 0.72;
       }
-      .st-gl-rc-pull-pill.open svg.st-gl-rc-chev {
+      .st-gl-rc-av-badge.open svg {
         transform: rotate(180deg);
       }
       .st-gl-rc-child {
-        margin-left: 14px !important;
+        margin-left: 16px !important;
         position: relative !important;
-        opacity: 0.94;
       }
       .st-gl-rc-child::before {
         content: "";
         position: absolute;
-        left: -8px;
-        top: 6px;
-        bottom: 6px;
+        left: -9px;
+        top: 8px;
+        bottom: 8px;
         width: 1.5px;
         border-radius: 2px;
-        background: rgba(160, 160, 180, 0.36);
+        background: var(--tb-border, rgba(0, 0, 0, 0.14));
         pointer-events: none;
       }
     `;
@@ -66596,19 +66588,24 @@
   function groupRecentChatsByCard() {
     try {
       ensureRecentGroupStyle();
-      doc.querySelectorAll('.st-gl-rc-pull-wrap, .st-gl-rc-drawer-bar, .st-gl-rc-pager').forEach(n => n.remove());
+      doc.querySelectorAll('.st-gl-rc-pull-wrap, .st-gl-rc-drawer-bar, .st-gl-rc-pager, .st-gl-rc-av-badge').forEach(n => n.remove());
       const rawItems = Array.from(doc.querySelectorAll('.recentChat, .recent_chat')).filter(el => {
         if (!el || el.dataset.stGlDupHidden === '1') return false;
         if (el.closest('template, #recent_chat_template, .template_element')) return false;
+        // 严格跳过酒馆自己原生折叠隐藏掉的项（display:none 且不是我们自己折叠的子项），绝不堆积孤立按钮
+        if (el.dataset.stGlGrpChild !== '1') {
+          const cs = win.getComputedStyle(el);
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+        }
         return true;
       });
       if (!rawItems.length) return;
       rawItems.forEach(el => {
-        el.querySelectorAll('.st-gl-rc-grp-btn').forEach(b => b.remove());
+        el.querySelectorAll('.st-gl-rc-grp-btn, .st-gl-rc-av-badge').forEach(b => b.remove());
         el.classList.remove('st-gl-rc-primary-folded', 'st-gl-rc-child');
+        el.querySelectorAll('.st-gl-rc-av-host').forEach(h => h.classList.remove('st-gl-rc-av-host'));
       });
 
-      // 按角色卡分组，且过滤同一份文件的重复 DOM，确保只对真正有多个不同文件的同卡才显示折叠
       const groups = new Map();
       rawItems.forEach((el) => {
         const av = extractRecentChatAvatar(el);
@@ -66636,25 +66633,24 @@
         if (!extras.length) return;
 
         const isOpen = _expandedRecentCards.has(key);
-        const wrap = doc.createElement('div');
-        wrap.className = 'st-gl-rc-pull-wrap';
-        const pill = doc.createElement('button');
-        pill.type = 'button';
-        pill.className = 'st-gl-rc-pull-pill' + (isOpen ? ' open' : '');
-        pill.innerHTML = `<span>+${extras.length}</span><svg class="st-gl-rc-chev" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>`;
-        pill.addEventListener('click', (ev) => {
+        const avHost = primary.querySelector('.avatar') || primary.querySelector('img')?.parentElement || primary;
+        avHost.classList.add('st-gl-rc-av-host');
+
+        const badge = doc.createElement('button');
+        badge.type = 'button';
+        badge.className = 'st-gl-rc-av-badge' + (isOpen ? ' open' : '');
+        badge.innerHTML = `<span>+${extras.length}</span><svg width="9" height="9" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>`;
+        badge.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
+          ev.stopImmediatePropagation();
           if (_expandedRecentCards.has(key)) _expandedRecentCards.delete(key);
           else _expandedRecentCards.add(key);
           groupRecentChatsByCard();
         });
-        wrap.appendChild(pill);
-        if (primary.parentNode) {
-          primary.parentNode.insertBefore(wrap, primary.nextSibling);
-        }
+        avHost.appendChild(badge);
 
-        let anchor = wrap;
+        let anchor = primary;
         extras.forEach((ex) => {
           ex.dataset.stGlGrpChild = '1';
           ex.classList.toggle('st-gl-rc-child', isOpen);
