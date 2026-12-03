@@ -14836,6 +14836,7 @@
     let touched = false;
     const cleanupTouch = () => {
       doc.removeEventListener('touchstart', stopOnTouch);
+      doc.removeEventListener('pointerdown', stopOnTouch);
       doc.removeEventListener('wheel', stopOnTouch);
     };
     const stopOnTouch = (ev) => {
@@ -14847,6 +14848,7 @@
       cleanupTouch();
     };
     doc.addEventListener('touchstart', stopOnTouch, { passive: true });
+    doc.addEventListener('pointerdown', stopOnTouch, { passive: true });
     doc.addEventListener('wheel', stopOnTouch, { passive: true });
     const runOnce = (isFinal) => {
       if (isFinal) cleanupTouch();
@@ -14855,7 +14857,7 @@
       try {
         const chatEl = doc.querySelector('#chat');
         if (!chatEl) return;
-        const domMes = Array.from(chatEl.querySelectorAll('.mes[mesid]')).filter(el => el.offsetHeight > 0);
+        const domMes = Array.from(chatEl.querySelectorAll('.mes[mesid]')).filter(el => el.offsetHeight > 0 && !el.classList.contains('st-tb-folded-mes'));
         if (!domMes.length) return;
         let targetEl = domMes[0];
         let bestId = -1;
@@ -56603,11 +56605,14 @@
   };
 
   const applyLazyChatImages = () => {
-    const imgs = doc.querySelectorAll('#chat .mes img');
+    const allMes = Array.from(doc.querySelectorAll('#chat .mes'));
+    const olderMes = allMes.length > 6 ? allMes.slice(0, -6) : [];
     let cnt = 0;
-    imgs.forEach(img => {
-      if (img.getAttribute('loading') !== 'lazy') { img.setAttribute('loading', 'lazy'); cnt += 1; }
-      if (img.getAttribute('decoding') !== 'async') img.setAttribute('decoding', 'async');
+    olderMes.forEach(m => {
+      m.querySelectorAll('img').forEach(img => {
+        if (img.getAttribute('loading') !== 'lazy') { img.setAttribute('loading', 'lazy'); cnt += 1; }
+        if (img.getAttribute('decoding') !== 'async') img.setAttribute('decoding', 'async');
+      });
     });
     return cnt;
   };
@@ -66483,29 +66488,6 @@
   };
   const scheduleJumpToLatestReplyTopOnOpen = () => {
     _clearChatOpenTopTimers();
-    _chatOpenUserScrolled = false;
-    const chatEl = doc.querySelector('#chat');
-    if (chatEl && !chatEl.__stTbOpenScrollBound) {
-      chatEl.__stTbOpenScrollBound = true;
-      const markUser = () => { _chatOpenUserScrolled = true; _clearChatOpenTopTimers(); };
-      chatEl.addEventListener('wheel', markUser, { passive: true });
-      chatEl.addEventListener('touchstart', markUser, { passive: true });
-    }
-    const doJump = () => {
-      try {
-        if (_chatOpenUserScrolled) return;
-        const ce = doc.querySelector('#chat');
-        if (!ce) return;
-        const mesList = ce.querySelectorAll('.mes');
-        if (!mesList.length) return;
-        const lastMes = mesList[mesList.length - 1];
-        if (!lastMes) return;
-        const topOffset = lastMes.getBoundingClientRect().top - ce.getBoundingClientRect().top + ce.scrollTop - 6;
-        if (Number.isFinite(topOffset)) ce.scrollTo({ top: Math.max(0, topOffset), behavior: 'auto' });
-      } catch (_) {}
-    };
-    _chatOpenTopTimers.push(setTimeout(doJump, 260));
-    _chatOpenTopTimers.push(setTimeout(doJump, 680));
   };
 
   const onChatChanged = () => {
