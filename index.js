@@ -66520,125 +66520,75 @@
   };
 
   const _expandedRecentCards = new Set();
-  let _recentCardPage = 1;
-  const RECENT_CARDS_PER_PAGE = 15;
   function ensureRecentGroupStyle() {
     if (doc.getElementById('st-gl-rc-grp-style')) return;
     const st = doc.createElement('style');
     st.id = 'st-gl-rc-grp-style';
     st.textContent = `
-      .st-gl-rc-primary-folded {
-        margin-bottom: 0 !important;
-        border-bottom-left-radius: 6px !important;
-        border-bottom-right-radius: 6px !important;
-      }
-      .st-gl-rc-drawer-bar {
+      .st-gl-rc-pull-wrap {
         display: flex;
+        justify-content: center;
         align-items: center;
-        justify-content: space-between;
-        height: 23px;
-        margin: 0 8px 9px 8px;
-        padding: 0 10px;
-        border-radius: 0 0 10px 10px;
-        border: 1px solid rgba(155, 155, 175, 0.30);
-        border-top: none;
-        background: rgba(130, 130, 150, 0.14);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
+        width: 100%;
+        margin: -5px 0 6px 0;
+        position: relative;
+        z-index: 3;
+        pointer-events: none;
+      }
+      .st-gl-rc-pull-pill {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        height: 17px;
+        padding: 0 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(160, 160, 180, 0.30);
+        background: rgba(128, 128, 148, 0.20);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         color: inherit;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
+        line-height: 1;
         cursor: pointer;
         user-select: none;
-        box-sizing: border-box;
-        transition: background 0.16s ease, opacity 0.16s ease;
-        opacity: 0.88;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        transition: background 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
+        opacity: 0.85;
       }
-      .st-gl-rc-drawer-bar:hover {
-        background: rgba(130, 130, 150, 0.24);
+      .st-gl-rc-pull-pill:hover {
+        background: rgba(128, 128, 148, 0.34);
         opacity: 1;
       }
-      .st-gl-rc-drawer-bar.open {
-        margin-bottom: 4px;
-        border-radius: 0 0 8px 8px;
-        background: rgba(130, 130, 150, 0.22);
+      .st-gl-rc-pull-pill:active {
+        transform: scale(0.92);
       }
-      .st-gl-rc-drawer-left {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-      }
-      .st-gl-rc-dots {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-      }
-      .st-gl-rc-dots i {
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: currentColor;
-        opacity: 0.55;
-        display: block;
-      }
-      .st-gl-rc-drawer-bar svg.st-gl-rc-chev {
+      .st-gl-rc-pull-pill svg.st-gl-rc-chev {
         display: block;
         transition: transform 0.2s ease;
-        opacity: 0.78;
+        opacity: 0.82;
       }
-      .st-gl-rc-drawer-bar.open svg.st-gl-rc-chev {
+      .st-gl-rc-pull-pill.open svg.st-gl-rc-chev {
         transform: rotate(180deg);
       }
       .st-gl-rc-child {
-        margin-left: 16px !important;
+        margin-left: 14px !important;
         position: relative !important;
         opacity: 0.94;
       }
       .st-gl-rc-child::before {
         content: "";
         position: absolute;
-        left: -9px;
+        left: -8px;
         top: 6px;
         bottom: 6px;
-        width: 2px;
+        width: 1.5px;
         border-radius: 2px;
         background: rgba(160, 160, 180, 0.36);
         pointer-events: none;
-      }
-      .st-gl-rc-pager {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        padding: 10px 0 6px;
-        width: 100%;
-      }
-      .st-gl-rc-pg-btn {
-        width: 28px;
-        height: 24px;
-        border-radius: 999px;
-        border: 1px solid rgba(160, 160, 180, 0.34);
-        background: rgba(128, 128, 148, 0.16);
-        color: inherit;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        transition: background 0.14s ease, opacity 0.14s ease;
-      }
-      .st-gl-rc-pg-btn:disabled {
-        opacity: 0.30;
-        cursor: default;
-      }
-      .st-gl-rc-pg-btn:not(:disabled):hover {
-        background: rgba(128, 128, 148, 0.30);
-      }
-      .st-gl-rc-pg-ind {
-        font-size: 11.5px;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-        opacity: 0.80;
       }
     `;
     doc.head.appendChild(st);
@@ -66646,68 +66596,65 @@
   function groupRecentChatsByCard() {
     try {
       ensureRecentGroupStyle();
-      const items = Array.from(doc.querySelectorAll('.recentChat, .recent_chat')).filter(el => el && el.dataset.stGlDupHidden !== '1');
-      if (!items.length) return;
-      const listHost = items[0]?.parentNode;
-      if (listHost) {
-        listHost.querySelectorAll('.st-gl-rc-drawer-bar').forEach(b => b.remove());
-      }
-      items.forEach(el => {
+      doc.querySelectorAll('.st-gl-rc-pull-wrap, .st-gl-rc-drawer-bar, .st-gl-rc-pager').forEach(n => n.remove());
+      const rawItems = Array.from(doc.querySelectorAll('.recentChat, .recent_chat')).filter(el => {
+        if (!el || el.dataset.stGlDupHidden === '1') return false;
+        if (el.closest('template, #recent_chat_template, .template_element')) return false;
+        return true;
+      });
+      if (!rawItems.length) return;
+      rawItems.forEach(el => {
         el.querySelectorAll('.st-gl-rc-grp-btn').forEach(b => b.remove());
         el.classList.remove('st-gl-rc-primary-folded', 'st-gl-rc-child');
       });
 
+      // 按角色卡分组，且过滤同一份文件的重复 DOM，确保只对真正有多个不同文件的同卡才显示折叠
       const groups = new Map();
-      items.forEach((el) => {
+      rawItems.forEach((el) => {
         const av = extractRecentChatAvatar(el);
         const nm = String(el.querySelector('.characterName, .name, .ch_name')?.textContent || '').trim();
         const key = av || nm;
         if (!key) return;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(el);
-      });
-
-      const groupEntries = Array.from(groups.entries());
-      const totalPages = Math.max(1, Math.ceil(groupEntries.length / RECENT_CARDS_PER_PAGE));
-      _recentCardPage = clamp(_recentCardPage, 1, totalPages);
-      const startIdx = (_recentCardPage - 1) * RECENT_CARDS_PER_PAGE;
-      const endIdx = startIdx + RECENT_CARDS_PER_PAGE;
-
-      groupEntries.forEach(([key, arr], gIdx) => {
-        const inPage = (gIdx >= startIdx && gIdx < endIdx);
-        const primary = arr[0];
-        const extras = arr.slice(1);
-
-        if (!inPage) {
-          arr.forEach(el => { el.style.display = 'none'; });
+        const fn = extractRecentChatFileStem(el);
+        if (!groups.has(key)) groups.set(key, { list: [], files: new Set() });
+        const g = groups.get(key);
+        if (fn && g.files.has(fn)) {
+          el.style.display = 'none';
           return;
         }
+        if (fn) g.files.add(fn);
+        g.list.push(el);
+      });
 
+      groups.forEach((g, key) => {
+        const arr = g.list;
+        if (!arr.length) return;
+        const primary = arr[0];
+        const extras = arr.slice(1);
         primary.style.display = '';
         delete primary.dataset.stGlGrpChild;
         if (!extras.length) return;
 
         const isOpen = _expandedRecentCards.has(key);
-        primary.classList.add('st-gl-rc-primary-folded');
-
-        // 贴合在主卡片正下方的零重叠抽屉底条（零中文）
-        const bar = doc.createElement('div');
-        bar.className = 'st-gl-rc-drawer-bar' + (isOpen ? ' open' : '');
-        const dotCount = Math.min(4, extras.length + 1);
-        const dotsHtml = Array.from({ length: dotCount }, () => '<i></i>').join('');
-        bar.innerHTML = `<span class="st-gl-rc-drawer-left"><span class="st-gl-rc-dots">${dotsHtml}</span><span>×${arr.length}</span></span><svg class="st-gl-rc-chev" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>`;
-        bar.addEventListener('click', (ev) => {
+        const wrap = doc.createElement('div');
+        wrap.className = 'st-gl-rc-pull-wrap';
+        const pill = doc.createElement('button');
+        pill.type = 'button';
+        pill.className = 'st-gl-rc-pull-pill' + (isOpen ? ' open' : '');
+        pill.innerHTML = `<span>+${extras.length}</span><svg class="st-gl-rc-chev" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>`;
+        pill.addEventListener('click', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           if (_expandedRecentCards.has(key)) _expandedRecentCards.delete(key);
           else _expandedRecentCards.add(key);
           groupRecentChatsByCard();
         });
+        wrap.appendChild(pill);
         if (primary.parentNode) {
-          primary.parentNode.insertBefore(bar, primary.nextSibling);
+          primary.parentNode.insertBefore(wrap, primary.nextSibling);
         }
 
-        let anchor = bar;
+        let anchor = wrap;
         extras.forEach((ex) => {
           ex.dataset.stGlGrpChild = '1';
           ex.classList.toggle('st-gl-rc-child', isOpen);
@@ -66718,30 +66665,6 @@
           ex.style.display = isOpen ? '' : 'none';
         });
       });
-
-      if (listHost) {
-        let pager = listHost.parentNode?.querySelector('.st-gl-rc-pager') || listHost.querySelector('.st-gl-rc-pager');
-        if (totalPages <= 1) {
-          if (pager) pager.remove();
-        } else {
-          if (!pager) {
-            pager = doc.createElement('div');
-            pager.className = 'st-gl-rc-pager';
-            if (listHost.parentNode) listHost.parentNode.insertBefore(pager, listHost.nextSibling);
-            else listHost.appendChild(pager);
-          }
-          pager.innerHTML = `<button type="button" class="st-gl-rc-pg-btn" data-dir="-1" ${_recentCardPage <= 1 ? 'disabled' : ''}><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button><span class="st-gl-rc-pg-ind">${_recentCardPage} / ${totalPages}</span><button type="button" class="st-gl-rc-pg-btn" data-dir="1" ${_recentCardPage >= totalPages ? 'disabled' : ''}><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>`;
-          pager.querySelectorAll('.st-gl-rc-pg-btn').forEach(b => {
-            b.addEventListener('click', (ev) => {
-              ev.preventDefault();
-              ev.stopPropagation();
-              const d = Number(b.dataset.dir || 0);
-              _recentCardPage = clamp(_recentCardPage + d, 1, totalPages);
-              groupRecentChatsByCard();
-            });
-          });
-        }
-      }
     } catch (_) {}
   }
 
@@ -76977,16 +76900,6 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   const _origGlcFetch = win.fetch;
   if (typeof _origGlcFetch === 'function' && !_origGlcFetch.__glcUpdateWatched) {
     const _watchedFetch = function (...args) {
-      try {
-        const u0 = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? String(args[0].url) : '');
-        if (u0.includes('/api/chats/recent') && args[1] && typeof args[1].body === 'string') {
-          const parsedBody = JSON.parse(args[1].body);
-          if (parsedBody && typeof parsedBody === 'object' && (!parsedBody.max || Number(parsedBody.max) < 300)) {
-            parsedBody.max = 300;
-            args[1] = Object.assign({}, args[1], { body: JSON.stringify(parsedBody) });
-          }
-        }
-      } catch (_) {}
       const p = _origGlcFetch.apply(this, args);
       try {
         const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? String(args[0].url) : '');
