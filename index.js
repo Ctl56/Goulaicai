@@ -66520,8 +66520,82 @@
   };
 
   const _expandedRecentCards = new Set();
+  function ensureRecentGroupStyle() {
+    if (doc.getElementById('st-gl-rc-grp-style')) return;
+    const st = doc.createElement('style');
+    st.id = 'st-gl-rc-grp-style';
+    st.textContent = `
+      .st-gl-rc-has-stack {
+        position: relative !important;
+        overflow: visible !important;
+      }
+      .st-gl-rc-stacked {
+        margin-bottom: 10px !important;
+        box-shadow:
+          0 4px 0 -2px rgba(128, 128, 145, 0.24),
+          0 8px 0 -4px rgba(128, 128, 145, 0.14) !important;
+      }
+      .st-gl-rc-grp-btn {
+        position: absolute !important;
+        right: 8px;
+        bottom: 6px;
+        z-index: 4;
+        height: 20px;
+        padding: 0 7px;
+        border-radius: 999px;
+        border: 1px solid rgba(150, 150, 168, 0.28);
+        background: rgba(128, 128, 145, 0.18);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        color: inherit;
+        font-size: 10.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        transition: background 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
+        opacity: 0.86;
+      }
+      .st-gl-rc-grp-btn:hover {
+        background: rgba(128, 128, 145, 0.30);
+        opacity: 1;
+      }
+      .st-gl-rc-grp-btn:active {
+        transform: scale(0.93);
+      }
+      .st-gl-rc-grp-btn svg {
+        display: block;
+        flex-shrink: 0;
+        transition: transform 0.2s ease;
+      }
+      .st-gl-rc-grp-btn.open svg.st-gl-rc-chev {
+        transform: rotate(180deg);
+      }
+      .st-gl-rc-child {
+        margin-left: 16px !important;
+        position: relative !important;
+        opacity: 0.92;
+      }
+      .st-gl-rc-child::before {
+        content: "";
+        position: absolute;
+        left: -10px;
+        top: 6px;
+        bottom: 6px;
+        width: 2px;
+        border-radius: 2px;
+        background: rgba(150, 150, 168, 0.32);
+        pointer-events: none;
+      }
+    `;
+    doc.head.appendChild(st);
+  }
   function groupRecentChatsByCard() {
     try {
+      ensureRecentGroupStyle();
       const items = Array.from(doc.querySelectorAll('.recentChat, .recent_chat')).filter(el => el && el.dataset.stGlDupHidden !== '1');
       if (!items.length) return;
       const groups = new Map();
@@ -66540,36 +66614,36 @@
         if (!extras.length) {
           if (oldBtn) oldBtn.remove();
           primary.style.display = '';
+          primary.classList.remove('st-gl-rc-has-stack', 'st-gl-rc-stacked', 'st-gl-rc-child');
           delete primary.dataset.stGlGrpChild;
-          primary.style.marginLeft = '';
-          primary.style.borderLeft = '';
           return;
         }
         const isOpen = _expandedRecentCards.has(key);
         primary.style.display = '';
+        primary.classList.remove('st-gl-rc-child');
+        primary.classList.add('st-gl-rc-has-stack');
+        primary.classList.toggle('st-gl-rc-stacked', !isOpen);
         delete primary.dataset.stGlGrpChild;
-        primary.style.marginLeft = '';
-        primary.style.borderLeft = '';
-        // 把同卡其余记录紧跟在主卡片下方，展开时一目了然
+
         let anchor = primary;
         extras.forEach((ex) => {
           const exOldBtn = ex.querySelector('.st-gl-rc-grp-btn');
           if (exOldBtn) exOldBtn.remove();
+          ex.classList.remove('st-gl-rc-has-stack', 'st-gl-rc-stacked');
+          ex.classList.toggle('st-gl-rc-child', isOpen);
           ex.dataset.stGlGrpChild = '1';
           if (anchor.parentNode && anchor.parentNode === ex.parentNode && anchor.nextSibling !== ex) {
             anchor.parentNode.insertBefore(ex, anchor.nextSibling);
           }
           anchor = ex;
           ex.style.display = isOpen ? '' : 'none';
-          ex.style.marginLeft = isOpen ? '14px' : '';
-          ex.style.borderLeft = isOpen ? '2px solid var(--SmartThemeQuoteColor, rgba(140,140,160,0.45))' : '';
         });
+
         let btn = oldBtn;
         if (!btn) {
           btn = doc.createElement('button');
           btn.type = 'button';
           btn.className = 'st-gl-rc-grp-btn';
-          btn.style.cssText = 'position:relative;z-index:3;margin-left:auto;margin-top:4px;padding:2px 8px;border-radius:999px;border:1px solid rgba(150,150,165,0.35);background:rgba(128,128,140,0.16);color:inherit;font-size:11px;line-height:1.4;cursor:pointer;display:inline-flex;align-items:center;gap:3px;flex-shrink:0;';
           btn.addEventListener('click', (ev) => {
             ev.preventDefault();
             ev.stopPropagation();
@@ -66578,10 +66652,11 @@
             else _expandedRecentCards.add(key);
             groupRecentChatsByCard();
           });
-          const host = primary.querySelector('.recentChatInfo, .chatInfo, .flex-container') || primary;
-          host.appendChild(btn);
+          primary.appendChild(btn);
         }
-        btn.textContent = isOpen ? `收起同卡 (${extras.length}) ▴` : `同卡 +${extras.length} ▾`;
+        btn.classList.toggle('open', isOpen);
+        const totalCnt = arr.length;
+        btn.innerHTML = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="9" height="9" rx="2"/><path d="M5.5 4.5V3.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1"/></svg><span>${totalCnt}</span><svg class="st-gl-rc-chev" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>`;
       });
     } catch (_) {}
   }
