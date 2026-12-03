@@ -14779,6 +14779,7 @@
 
   const scrollToLastReplyTop = (forcedMesId = null) => {
     if (!config.jumpToReplyTop) return;
+    if (Date.now() < _sendGenLockUntil && forcedMesId === null) return;
     try {
       const ctx = getContext();
       const chat = ctx?.chat;
@@ -14822,11 +14823,14 @@
 
   let _openChatJumpT1 = null;
   let _openChatJumpT2 = null;
+  let _sendGenLockUntil = 0;
+  let _sendLockUserMoved = false;
   const scrollToLastFloorTop = () => {
     clearTimeout(_openChatJumpT1);
     clearTimeout(_openChatJumpT2);
     const doJump = () => {
       try {
+        if (Date.now() < _sendGenLockUntil || (typeof isStopBtnVisible === 'function' && isStopBtnVisible())) return;
         const chatEl = doc.querySelector('#chat');
         if (!chatEl) return;
         const mesList = chatEl.querySelectorAll('.mes[mesid]');
@@ -34710,7 +34714,8 @@
     const cloudBytes = enc.encode(cloudIdStr);
     const buf = [];
     const pushU16 = (v) => { buf.push((v >> 8) & 255, v & 255); };
-    buf.push(9, flags);
+    const useV9 = extraAccs.length > 0;
+    buf.push(useV9 ? 9 : 8, flags);
     buf.push(...hexToRgbBytes(config.puppyFur, '#fffdf7'));
     buf.push(...hexToRgbBytes(config.puppyEar, '#e2ae74'));
     buf.push(...hexToRgbBytes(config.puppyCollar, '#d66565'));
@@ -34735,13 +34740,15 @@
     buf.push(gStage, gFlIdx >= 0 && gFlIdx < 255 ? gFlIdx : 255);
     const afIdx = Math.max(0, (cat.avatarFrames || []).indexOf(config.puppyAvatarFrame || 'af_custom'));
     pushU16(afIdx);
-    // v9: 完整编码第 3~N 个配饰及其微调偏移，确保所有佩戴配饰 100% 同步到好友桌面
-    buf.push(extraAccs.length);
-    extraAccs.forEach(ea => {
-      pushU16(ea.idx);
-      pushU16(packI16(ea.dx));
-      pushU16(packI16(ea.dy));
-    });
+    if (useV9) {
+      // v9: 完整编码第 3~N 个配饰及其微调偏移，确保所有佩戴配饰 100% 同步到好友桌面
+      buf.push(extraAccs.length);
+      extraAccs.forEach(ea => {
+        pushU16(ea.idx);
+        pushU16(packI16(ea.dx));
+        pushU16(packI16(ea.dy));
+      });
+    }
 
     return 'GLC:' + toB64Url(new Uint8Array(buf));
   };
@@ -38874,7 +38881,7 @@
     const sig = getMyCloudAppearanceSig();
     if (sig === lastCloudPushSig) return;
     clearTimeout(cloudPushTimer);
-    cloudPushTimer = setTimeout(pushMyCloudPupNow, 4000);
+    cloudPushTimer = setTimeout(pushMyCloudPupNow, 1200);
   };
 
   let cloudSyncBusy = false;
@@ -38910,8 +38917,9 @@
             anyFriendChanged = true;
           }
 
-          const g = guests.find(x => x.cloudId === cid);
-          if (g) {
+          const matchedGuests = guests.filter(x => x && (x.cloudId === cid || (!x.cloudId && fr && x.name === fr.name)));
+          matchedGuests.forEach((g) => {
+            if (!g.cloudId) g.cloudId = cid;
             if (parsed.name) g.name = String(parsed.name).slice(0, 14);
             g.garden = parsed.garden || { stage: 0, flowerId: '', flowerName: '' };
             if (data.updatedAt) g.cloudUpdatedAt = data.updatedAt;
@@ -38920,7 +38928,7 @@
               const lines = GUEST_OUTFIT_CHANGE_LINES[g.pers] || GUEST_OUTFIT_CHANGE_LINES.sleepyhead;
               showGuestBubbleById(g.id, pick(lines), 3200);
             }
-          }
+          });
         } catch (_) {}
       }
       if (anyFriendChanged) {
@@ -40636,7 +40644,7 @@
   setInterval(() => {
     if (doc.hidden) return;
     syncCloudGuestLooks(true);
-  }, 35000);
+  }, 15000);
 
   const stepGuestPuppy = () => {
     const list = getGuestList();
@@ -56849,8 +56857,20 @@
   } catch (_) {}
   if (ctxEv?.eventSource && ctxEv?.eventTypes) {
       let _genFirstTokenScrolled = false;
+      const _sendLockTimers = [];
+      const clearSendLockTimers = () => {
+        while (_sendLockTimers.length) clearTimeout(_sendLockTimers.pop());
+      };
+      try {
+        const chatElForTouch = doc.querySelector('#chat');
+        if (chatElForTouch) {
+          chatElForTouch.addEventListener('touchstart', () => { _sendLockUserMoved = true; clearSendLockTimers(); }, { passive: true });
+          chatElForTouch.addEventListener('wheel', () => { _sendLockUserMoved = true; clearSendLockTimers(); }, { passive: true });
+        }
+      } catch (_) {}
       const snapChatToGenBottom = () => {
         try {
+          if (_sendLockUserMoved) return;
           const chatEl = doc.querySelector('#chat');
           if (!chatEl) return;
           const targetBottom = Math.max(0, chatEl.scrollHeight - chatEl.clientHeight);
@@ -56860,10 +56880,17 @@
         } catch (_) {}
       };
       const scheduleSendBottomLock = () => {
+        _sendGenLockUntil = Date.now() + 2600;
+        _sendLockUserMoved = false;
+        clearSendLockTimers();
+        cancelPendingReplyTopJump();
+        clearTimeout(_openChatJumpT1);
+        clearTimeout(_openChatJumpT2);
+        pendingJumpToReplyTopMesId = null;
         snapChatToGenBottom();
-        setTimeout(snapChatToGenBottom, 80);
-        setTimeout(snapChatToGenBottom, 240);
-        setTimeout(snapChatToGenBottom, 520);
+        [80, 220, 450, 800, 1300].forEach(ms => {
+          _sendLockTimers.push(setTimeout(snapChatToGenBottom, ms));
+        });
       };
       const scheduleStatsSync = () => {
         clearTimeout(win.__stTbStatsSyncTimer);
