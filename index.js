@@ -14841,12 +14841,24 @@
         if (Date.now() < _sendGenLockUntil || (typeof isStopBtnVisible === 'function' && isStopBtnVisible())) return;
         const chatEl = doc.querySelector('#chat');
         if (!chatEl) return;
-        const mesList = Array.from(chatEl.querySelectorAll('.mes[mesid]')).filter(el => el.offsetHeight > 0);
-        if (!mesList.length) return;
-        const lastEl = mesList[mesList.length - 1];
-        if (!lastEl) return;
-        const topOffset = lastEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop - 6;
-        chatEl.scrollTop = Math.max(0, topOffset);
+        const ctx = getContext();
+        const chatArr = Array.isArray(ctx?.chat) ? ctx.chat : [];
+        let targetEl = null;
+        if (chatArr.length) {
+          for (let i = chatArr.length - 1; i >= 0; i--) {
+            const el = doc.querySelector(`#chat .mes[mesid="${i}"]`);
+            if (el && el.offsetHeight > 0) { targetEl = el; break; }
+          }
+        }
+        if (!targetEl) {
+          targetEl = doc.querySelector('#chat .mes.last_mes') || Array.from(chatEl.querySelectorAll('.mes[mesid]')).filter(el => el.offsetHeight > 0).pop();
+        }
+        if (!targetEl) return;
+        try { targetEl.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {}
+        if (chatEl.scrollHeight > chatEl.clientHeight + 4) {
+          const topOffset = targetEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop - 6;
+          chatEl.scrollTop = Math.max(0, topOffset);
+        }
       } catch (_) {}
     };
     _openChatJumpT1 = setTimeout(doJump, 300);
