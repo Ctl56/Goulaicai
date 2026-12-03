@@ -66520,6 +66520,8 @@
   };
 
   const _expandedRecentCards = new Set();
+  let _recentCardPage = 1;
+  const RECENT_CARDS_PER_PAGE = 15;
   function ensureRecentGroupStyle() {
     if (doc.getElementById('st-gl-rc-grp-style')) return;
     const st = doc.createElement('style');
@@ -66528,23 +66530,47 @@
       .st-gl-rc-has-stack {
         position: relative !important;
         overflow: visible !important;
+        z-index: 2;
       }
       .st-gl-rc-stacked {
-        margin-bottom: 10px !important;
-        box-shadow:
-          0 4px 0 -2px rgba(128, 128, 145, 0.24),
-          0 8px 0 -4px rgba(128, 128, 145, 0.14) !important;
+        margin-bottom: 14px !important;
+      }
+      .st-gl-rc-stacked::before,
+      .st-gl-rc-stacked::after {
+        content: "";
+        position: absolute;
+        pointer-events: none;
+        border-radius: 0 0 10px 10px;
+        border: 1px solid rgba(160, 160, 180, 0.36);
+        border-top: none;
+        box-sizing: border-box;
+      }
+      .st-gl-rc-stacked::before {
+        left: 7px;
+        right: 7px;
+        bottom: -5px;
+        height: 6px;
+        background: rgba(145, 145, 168, 0.22);
+        z-index: -1;
+      }
+      .st-gl-rc-stacked::after {
+        left: 15px;
+        right: 15px;
+        bottom: -9px;
+        height: 5px;
+        background: rgba(145, 145, 168, 0.13);
+        z-index: -2;
       }
       .st-gl-rc-grp-btn {
         position: absolute !important;
         right: 8px;
-        bottom: 6px;
+        top: 7px;
         z-index: 4;
         height: 20px;
         padding: 0 7px;
         border-radius: 999px;
-        border: 1px solid rgba(150, 150, 168, 0.28);
-        background: rgba(128, 128, 145, 0.18);
+        border: 1px solid rgba(160, 160, 180, 0.32);
+        background: rgba(128, 128, 148, 0.20);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         color: inherit;
@@ -66557,10 +66583,10 @@
         align-items: center;
         gap: 3px;
         transition: background 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
-        opacity: 0.86;
+        opacity: 0.88;
       }
       .st-gl-rc-grp-btn:hover {
-        background: rgba(128, 128, 145, 0.30);
+        background: rgba(128, 128, 148, 0.34);
         opacity: 1;
       }
       .st-gl-rc-grp-btn:active {
@@ -66587,8 +66613,42 @@
         bottom: 6px;
         width: 2px;
         border-radius: 2px;
-        background: rgba(150, 150, 168, 0.32);
+        background: rgba(160, 160, 180, 0.38);
         pointer-events: none;
+      }
+      .st-gl-rc-pager {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 8px 0 4px;
+        width: 100%;
+      }
+      .st-gl-rc-pg-btn {
+        width: 26px;
+        height: 24px;
+        border-radius: 999px;
+        border: 1px solid rgba(160, 160, 180, 0.32);
+        background: rgba(128, 128, 148, 0.16);
+        color: inherit;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.14s ease, opacity 0.14s ease;
+      }
+      .st-gl-rc-pg-btn:disabled {
+        opacity: 0.32;
+        cursor: default;
+      }
+      .st-gl-rc-pg-btn:not(:disabled):hover {
+        background: rgba(128, 128, 148, 0.30);
+      }
+      .st-gl-rc-pg-ind {
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.78;
       }
     `;
     doc.head.appendChild(st);
@@ -66607,10 +66667,27 @@
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(el);
       });
-      groups.forEach((arr, key) => {
+
+      const groupEntries = Array.from(groups.entries());
+      const totalPages = Math.max(1, Math.ceil(groupEntries.length / RECENT_CARDS_PER_PAGE));
+      _recentCardPage = clamp(_recentCardPage, 1, totalPages);
+      const startIdx = (_recentCardPage - 1) * RECENT_CARDS_PER_PAGE;
+      const endIdx = startIdx + RECENT_CARDS_PER_PAGE;
+
+      groupEntries.forEach(([key, arr], gIdx) => {
+        const inPage = (gIdx >= startIdx && gIdx < endIdx);
         const primary = arr[0];
         const extras = arr.slice(1);
         const oldBtn = primary.querySelector('.st-gl-rc-grp-btn');
+
+        if (!inPage) {
+          arr.forEach(el => {
+            el.style.display = 'none';
+            el.classList.remove('st-gl-rc-stacked');
+          });
+          return;
+        }
+
         if (!extras.length) {
           if (oldBtn) oldBtn.remove();
           primary.style.display = '';
@@ -66658,6 +66735,31 @@
         const totalCnt = arr.length;
         btn.innerHTML = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="9" height="9" rx="2"/><path d="M5.5 4.5V3.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1"/></svg><span>${totalCnt}</span><svg class="st-gl-rc-chev" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>`;
       });
+
+      const listHost = items[0]?.parentNode;
+      if (listHost) {
+        let pager = listHost.parentNode?.querySelector('.st-gl-rc-pager') || listHost.querySelector('.st-gl-rc-pager');
+        if (totalPages <= 1) {
+          if (pager) pager.remove();
+        } else {
+          if (!pager) {
+            pager = doc.createElement('div');
+            pager.className = 'st-gl-rc-pager';
+            if (listHost.parentNode) listHost.parentNode.insertBefore(pager, listHost.nextSibling);
+            else listHost.appendChild(pager);
+          }
+          pager.innerHTML = `<button type="button" class="st-gl-rc-pg-btn" data-dir="-1" ${_recentCardPage <= 1 ? 'disabled' : ''}><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L5 8l5 5"/></svg></button><span class="st-gl-rc-pg-ind">${_recentCardPage} / ${totalPages}</span><button type="button" class="st-gl-rc-pg-btn" data-dir="1" ${_recentCardPage >= totalPages ? 'disabled' : ''}><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg></button>`;
+          pager.querySelectorAll('.st-gl-rc-pg-btn').forEach(b => {
+            b.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              const d = Number(b.dataset.dir || 0);
+              _recentCardPage = clamp(_recentCardPage + d, 1, totalPages);
+              groupRecentChatsByCard();
+            });
+          });
+        }
+      }
     } catch (_) {}
   }
 
