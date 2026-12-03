@@ -38906,23 +38906,26 @@
           // 像素留言板新纸条
           if (Array.isArray(g.gifts) && g.gifts[0] && g.gifts[0].kind === '__note__') {
             if (!Array.isArray(config.puppyNotes)) config.puppyNotes = [];
-            config.puppyNotes.unshift({
-              id: g.gid,
-              fromId: g.fromId || '',
-              fromName: g.fromName || '好友',
-              text: String(g.msg || '来踩踩你的小狗留言板~'),
-              ts: g.ts || Date.now(),
-              read: false,
-              mine: false,
-            });
-            if (config.puppyNotes.length > 60) config.puppyNotes.length = 60;
-            config.puppyStats = config.puppyStats || {};
-            config.puppyStats.cloudNotes = (config.puppyStats.cloudNotes || 0) + 1;
-        addFriendBondExp(toCloudId, 8, false);
-            saveConfig();
-            checkPupAchievements();
-            syncDesktopNoteboard();
-            enqueueCloudNotice(`「${g.fromName || '好友'}」贴了一张新纸条`, `对方在你的桌面像素留言板留了言，点桌面留言板即可查看回复~`, '知道了', g.msg ? `内容：「${g.msg}」` : '');
+            const alreadyHasNote = config.puppyNotes.some(n => n && n.id === g.gid);
+            if (!alreadyHasNote) {
+              config.puppyNotes.unshift({
+                id: g.gid,
+                fromId: g.fromId || '',
+                fromName: g.fromName || '好友',
+                text: String(g.msg || '来踩踩你的小狗留言板~'),
+                ts: g.ts || Date.now(),
+                read: false,
+                mine: false,
+              });
+              if (config.puppyNotes.length > 60) config.puppyNotes.length = 60;
+              config.puppyStats = config.puppyStats || {};
+              config.puppyStats.cloudNotes = (config.puppyStats.cloudNotes || 0) + 1;
+              try { if (g.fromId) addFriendBondExp(g.fromId, 8, false); } catch (_) {}
+              saveConfig();
+              checkPupAchievements();
+              syncDesktopNoteboard();
+              enqueueCloudNotice(`「${g.fromName || '好友'}」贴了一张新纸条`, `对方在你的桌面像素留言板留了言，点桌面留言板即可查看回复~`, '知道了', g.msg ? `内容：「${g.msg}」` : '');
+            }
             fetch(`${baseUrl}/ack`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -39758,7 +39761,15 @@
   const openCloudNoteboardModal = (targetPage = null, skipPoll = false) => {
     if (!skipPoll && typeof pollCloudInbox === 'function') pollCloudInbox().then(() => { const m = root.querySelector('#st-tb-noteboard-mask'); if (m && m.style.display === 'flex') openCloudNoteboardModal(noteboardPage, true); }).catch(() => {});
     if (!Array.isArray(config.puppyNotes)) config.puppyNotes = [];
-    let hadUnread = false;
+    const seenNoteIds = new Set();
+    const origNoteLen = config.puppyNotes.length;
+    config.puppyNotes = config.puppyNotes.filter(n => {
+      if (!n) return false;
+      if (n.id && seenNoteIds.has(n.id)) return false;
+      if (n.id) seenNoteIds.add(n.id);
+      return true;
+    });
+    let hadUnread = config.puppyNotes.length !== origNoteLen;
     config.puppyNotes.forEach(n => { if (n && !n.read) { n.read = true; hadUnread = true; } });
     if (hadUnread) saveConfig();
     syncDesktopNoteboard();
@@ -48446,10 +48457,14 @@
       config.puppyFreshWard = [];
       config.puppyFreshSnap = false;
       config.puppyDmUnread = {};
+      if (Array.isArray(config.puppyNotes)) {
+        config.puppyNotes.forEach(n => { if (n) n.read = true; });
+      }
       if (pupBagEl) {
         pupBagEl.querySelectorAll('.st-px-tab-dot, .st-px-new-tag').forEach(el => el.remove());
       }
       saveConfig();
+      if (typeof syncDesktopNoteboard === 'function') syncDesktopNoteboard();
       if (typeof syncDeskDmNoticeStack === 'function') syncDeskDmNoticeStack();
       if (typeof syncDmPillBadge === 'function') syncDmPillBadge();
       if (typeof updateAdvJobTabBadges === 'function') updateAdvJobTabBadges();
