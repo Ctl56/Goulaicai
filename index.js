@@ -12475,8 +12475,8 @@
       desiredX = Number(desiredX);
     }
     // 只要用户把球贴在右侧边缘（含旧存档贴边位置），无论字数变宽变窄还是重开刷新，都严格贴着右边距不往左漂移
-    if (measured && (config.posAnchorRight === true || (config.posAnchorRight === undefined && config.dockSide === 'right' && desiredX >= w - cachedBadgeW - 44))) {
-      const gap = Number.isFinite(Number(config.posRightGap)) ? clamp(Number(config.posRightGap), edgeMin, 32) : edgeMin;
+    if (config.posAnchorRight === true || (config.posAnchorRight === undefined && config.dockSide === 'right' && desiredX >= w - cachedBadgeW - 48)) {
+      const gap = Number.isFinite(Number(config.posRightGap)) ? clamp(Number(config.posRightGap), edgeMin, 36) : edgeMin;
       desiredX = w - cachedBadgeW - gap;
     }
     const drawX = clamp(desiredX, edgeMin, maxRightX);
@@ -12800,8 +12800,8 @@
     if (dragState.moved) {
       config.posX = clamp(dragState.origX + dx, 2, Math.max(2, win.innerWidth - cachedBadgeW - 2));
       const rGap = Math.max(2, Math.round(win.innerWidth - (config.posX + cachedBadgeW)));
-      config.posAnchorRight = (rGap <= 26);
-      config.posRightGap = rGap;
+      config.posAnchorRight = (rGap <= 36);
+      config.posRightGap = rGap <= 10 ? 2 : rGap;
       const _bMinY = getBadgeMinTop(); config.posY = clamp(dragState.origY + dy, _bMinY, Math.max(_bMinY, win.innerHeight - cachedBadgeH - 8));
       badge.style.transform = `translate3d(${Math.round(config.posX)}px, ${Math.round(config.posY)}px, 0)`;
     }
@@ -12930,8 +12930,16 @@
     const floorCount = Math.max(0, allMsgs.length - 1);
     floorText.textContent = `${floorCount} 层`;
     statFloor.textContent = `${floorCount}`;
-    if (typeof applyBadgePosition === 'function' && config.posAnchorRight) {
+    if (typeof applyBadgePosition === 'function' && (config.posAnchorRight || config.dockSide === 'right')) {
       applyBadgePosition(true);
+  if (typeof ResizeObserver !== 'undefined') {
+    try {
+      const badgeRo = new ResizeObserver(() => {
+        if (config.posAnchorRight || config.dockSide === 'right') applyBadgePosition(true);
+      });
+      badgeRo.observe(badge);
+    } catch (_) {}
+  }
     }
     statWords.textContent = totalChars >= 10000
       ? `${(totalChars / 10000).toFixed(1)}万`
