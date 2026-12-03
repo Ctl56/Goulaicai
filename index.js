@@ -74915,6 +74915,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
   const clearSavedRescueDraft = () => {
     drLiveText = '';
+    drLiveReasoning = '';
     try { win.localStorage.removeItem(STREAM_RESCUE_LS_KEY); } catch (_) {}
   };
 
@@ -74942,6 +74943,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         chatId: meta.chatId,
         charName: meta.charName,
         text: txt,
+        reasoning: drLiveReasoning || '',
         len: txt.length,
         updatedAt: now,
         targetMesIdx: drTargetMesIdx,
@@ -74983,6 +74985,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   };
 
   let drTailTimer = null;
+  let drLiveReasoning = '';
   var onDraftRescueStreamToken = (streamText) => {
     if (config.streamDraftRescue === false) return;
     drGenerating = true;
@@ -74993,13 +74996,30 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const ctx = getContext();
       const ch = Array.isArray(ctx?.chat) ? ctx.chat : [];
       const curM = (drTargetMesIdx >= 0 && drTargetMesIdx < ch.length) ? ch[drTargetMesIdx] : ch[ch.length - 1];
-      if (curM && !curM.is_user && typeof curM.mes === 'string' && curM.mes.length > drLiveText.length) {
-        drLiveText = curM.mes;
+      if (curM && !curM.is_user) {
+        if (typeof curM.mes === 'string' && curM.mes.length > drLiveText.length) drLiveText = curM.mes;
+        const rStr = String(curM.extra?.reasoning || '');
+        if (rStr.length > drLiveReasoning.length) drLiveReasoning = rStr;
       }
     } catch (_) {}
     persistRescueDraftNow(false);
     clearTimeout(drTailTimer);
     drTailTimer = setTimeout(() => { persistRescueDraftNow(true); }, 320);
+  };
+
+  const isDraftAlreadyInLastMsg = (draft, lastM) => {
+    if (!draft || !lastM || lastM.is_user) return false;
+    const curMes = String(lastM.mes || '').trim();
+    const curReas = String(lastM.extra?.reasoning || '').trim();
+    const curTotal = curMes.length + curReas.length;
+    const parsed = splitDraftReasoning(draft.text, getContext());
+    const dBody = parsed.body.trim();
+    const dReas = (parsed.reasoning || String(draft.reasoning || '')).trim();
+    if (dBody.length >= 16 && curMes.includes(dBody.slice(0, 32))) return true;
+    if (dBody.length >= 10 && curMes.length >= Math.floor(dBody.length * 0.8)) return true;
+    if (curTotal >= Math.max(12, Math.floor(String(draft.text || '').trim().length * 0.8))) return true;
+    if (dReas.length >= 20 && curReas.includes(dReas.slice(0, 32)) && curMes.length >= 10) return true;
+    return false;
   };
 
   var onDraftRescueGenDone = () => {
@@ -75012,14 +75032,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         const meta = getDraftRescueChatMeta();
         const chatArr = meta.ctx && Array.isArray(meta.ctx.chat) ? meta.ctx.chat : [];
         const lastM = chatArr.length ? chatArr[chatArr.length - 1] : null;
-        if (lastM && !lastM.is_user && typeof lastM.mes === 'string') {
-          const curLen = lastM.mes.trim().length;
-          if (curLen >= Math.max(12, Math.floor(saved.text.trim().length * 0.85))) {
-            clearSavedRescueDraft();
-          }
+        if (isDraftAlreadyInLastMsg(saved, lastM)) {
+          clearSavedRescueDraft();
         }
       } catch (_) {}
-    }, 1500);
+    }, 1200);
   };
 
   const flushRescueOnLeave = () => {
@@ -75031,16 +75048,45 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   win.addEventListener('beforeunload', flushRescueOnLeave);
   doc.addEventListener('visibilitychange', () => { if (doc.hidden) flushRescueOnLeave(); });
 
-  const splitDraftReasoning = (rawText) => {
+  const splitDraftReasoning = (rawText, ctx = null) => {
     let body = String(rawText || '');
     const thoughts = [];
-    const tagRe = /<(think|thinking|thought|reasoning)>([\s\S]*?)<\/\1>/gi;
+    // 1. 优先尝试酒馆自带的自定义思维链前缀/后缀设置（power_user.reasoning）
+    try {
+      const pu = ctx?.powerUserSettings || win.power_user;
+      const pref = String(pu?.reasoning?.prefix || '').trim();
+      const suff = String(pu?.reasoning?.suffix || '').trim();
+      if (pref && suff) {
+        const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const customRe = new RegExp(esc(pref) + '([\\s\\S]*?)' + esc(suff), 'gi');
+        body = body.replace(customRe, (_, inner) => {
+          const t = String(inner || '').trim();
+          if (t) thoughts.push(t);
+          return '';
+        });
+        const customUnclosed = new RegExp(esc(pref) + '([\\s\\S]*)$', 'i');
+        const mCu = body.match(customUnclosed);
+        if (mCu) {
+          const t = String(mCu[1] || '').trim();
+          if (t) thoughts.push(t);
+          body = body.slice(0, mCu.index);
+        }
+      }
+    } catch (_) {}
+    // 2. 兼容所有常见思维链标签（<think>/<thinking>/<thought>/<reasoning>/<cot>/<inner_thought>/<reflection>/<analysis>/<details>）
+    const tagRe = /<(think|thinking|thought|reasoning|cot|inner_thought|reflection|analysis)>([\s\S]*?)<\/\1>/gi;
     body = body.replace(tagRe, (_, _tag, inner) => {
       const t = String(inner || '').trim();
       if (t) thoughts.push(t);
       return '';
     });
-    const unclosedRe = /<(think|thinking|thought|reasoning)>([\s\S]*)$/i;
+    const detailsRe = /<details[^>]*>\s*<summary[^>]*>[\s\S]*?<\/summary>([\s\S]*?)<\/details>/gi;
+    body = body.replace(detailsRe, (_, inner) => {
+      const t = String(inner || '').trim();
+      if (t) thoughts.push(t);
+      return '';
+    });
+    const unclosedRe = /<(think|thinking|thought|reasoning|cot|inner_thought|reflection|analysis)>([\s\S]*)$/i;
     const mUnclosed = body.match(unclosedRe);
     if (mUnclosed) {
       const t = String(mUnclosed[2] || '').trim();
@@ -75060,15 +75106,19 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (!ctx || !Array.isArray(ctx.chat)) return false;
       const charName = draft.charName || ctx.name2 || 'Assistant';
       const nowStr = new Date().toLocaleString();
-      const tIdx = Number.isFinite(Number(draft.targetMesIdx)) ? Number(draft.targetMesIdx) : -1;
       const isSwipe = Boolean(draft.isSwipe);
-      const parsed = splitDraftReasoning(draft.text);
+      const gType = String(draft.genType || '').toLowerCase();
+      const parsed = splitDraftReasoning(draft.text, ctx);
       const finalBody = parsed.body;
-      const finalReasoning = parsed.reasoning;
+      const finalReasoning = [parsed.reasoning, String(draft.reasoning || '').trim()].filter(Boolean).join('\n\n').trim();
 
-      // 情况 1：原位置是一条分支回复（swipe）-> 作为新分支追加到该楼层，绝不顶掉已有分支！
-      if (isSwipe && tIdx >= 0 && tIdx < ctx.chat.length && ctx.chat[tIdx] && !ctx.chat[tIdx].is_user) {
-        const msg = ctx.chat[tIdx];
+      const lastIdx = ctx.chat.length - 1;
+      const lastMsg = lastIdx >= 0 ? ctx.chat[lastIdx] : null;
+      const msgExtra = finalReasoning ? { reasoning: finalReasoning, reasoning_type: 'parsed' } : {};
+
+      // 情况 1：最后一层本身就是 AI 楼层，且原操作是 swipe 分支 -> 作为新分支追加到最后一层
+      if (isSwipe && lastMsg && !lastMsg.is_user) {
+        const msg = lastMsg;
         if (!Array.isArray(msg.swipes) || !msg.swipes.length) {
           msg.swipes = [String(msg.mes || '')];
         }
@@ -75081,19 +75131,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           newSwipeIdx = msg.swipes.length - 1;
         }
         if (!Array.isArray(msg.swipe_info)) msg.swipe_info = [];
-        const swExtra = Object.assign({}, msg.swipe_info[newSwipeIdx]?.extra || {});
-        if (finalReasoning) {
-          swExtra.reasoning = finalReasoning;
-          swExtra.reasoning_type = 'parsed';
-        }
+        const swExtra = Object.assign({}, msg.swipe_info[newSwipeIdx]?.extra || {}, msgExtra);
         msg.swipe_info[newSwipeIdx] = Object.assign({}, msg.swipe_info[newSwipeIdx] || { send_date: nowStr }, { extra: swExtra });
         msg.swipe_id = newSwipeIdx;
         msg.mes = finalBody;
-        msg.extra = Object.assign({}, msg.extra || {});
-        if (finalReasoning) {
-          msg.extra.reasoning = finalReasoning;
-          msg.extra.reasoning_type = 'parsed';
-        }
+        msg.extra = Object.assign({}, msg.extra || {}, msgExtra);
         if (typeof ctx.saveChat === 'function') await ctx.saveChat();
         else if (typeof win.saveChatConditional === 'function') await win.saveChatConditional();
         if (typeof ctx.reloadCurrentChat === 'function') await ctx.reloadCurrentChat();
@@ -75101,29 +75143,21 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         return true;
       }
 
-      // 情况 2：原楼层已存在且是 AI 楼层（如重roll整层/续写/半截楼层）-> 直接恢复到该楼层当前分支，不破坏其他分支
-      if (!isSwipe && tIdx >= 0 && tIdx < ctx.chat.length && ctx.chat[tIdx] && !ctx.chat[tIdx].is_user) {
-        const msg = ctx.chat[tIdx];
+      // 情况 2：最后一层本身就是 AI 楼层（重roll/续写/半截中断在末尾）-> 原地覆盖最后一层，绝不跑去动上面的旧楼层
+      if (!isSwipe && lastMsg && !lastMsg.is_user && (gType === 'regenerate' || gType === 'continue' || String(lastMsg.mes || '').trim().length < finalBody.length)) {
+        const msg = lastMsg;
         msg.mes = finalBody;
-        msg.extra = Object.assign({}, msg.extra || {});
-        if (finalReasoning) {
-          msg.extra.reasoning = finalReasoning;
-          msg.extra.reasoning_type = 'parsed';
-        }
+        msg.extra = Object.assign({}, msg.extra || {}, msgExtra);
         if (Array.isArray(msg.swipes) && msg.swipes.length) {
           const curSw = clamp(Number.isFinite(Number(msg.swipe_id)) ? Number(msg.swipe_id) : 0, 0, msg.swipes.length - 1);
           msg.swipes[curSw] = finalBody;
-          if (Array.isArray(msg.swipe_info)) {
-            const swExtra = Object.assign({}, msg.swipe_info[curSw]?.extra || {});
-            if (finalReasoning) {
-              swExtra.reasoning = finalReasoning;
-              swExtra.reasoning_type = 'parsed';
-            }
-            msg.swipe_info[curSw] = Object.assign({}, msg.swipe_info[curSw] || { send_date: nowStr }, { extra: swExtra });
-          }
+          if (!Array.isArray(msg.swipe_info)) msg.swipe_info = [];
+          const swExtra = Object.assign({}, msg.swipe_info[curSw]?.extra || {}, msgExtra);
+          msg.swipe_info[curSw] = Object.assign({}, msg.swipe_info[curSw] || { send_date: nowStr }, { extra: swExtra });
         } else {
           msg.swipes = [finalBody];
           msg.swipe_id = 0;
+          msg.swipe_info = [{ send_date: nowStr, extra: Object.assign({}, msgExtra) }];
         }
         if (typeof ctx.saveChat === 'function') await ctx.saveChat();
         else if (typeof win.saveChatConditional === 'function') await win.saveChatConditional();
@@ -75132,8 +75166,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         return true;
       }
 
-      // 情况 3：原楼层尚未落盘 -> 插入回原楼层位置（若超出则追加到末尾）
-      const msgExtra = finalReasoning ? { reasoning: finalReasoning, reasoning_type: 'parsed' } : {};
+      // 情况 3：最后一层是用户发出的消息（正常发消息中断）-> 永远直接追加在用户消息正下方（末尾），绝不插到上面去！
       const msgObj = {
         name: charName,
         is_user: false,
@@ -75145,24 +75178,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         swipe_info: [{ send_date: nowStr, extra: Object.assign({}, msgExtra) }],
         extra: Object.assign({}, msgExtra),
       };
-      const insertAt = (tIdx >= 0 && tIdx <= ctx.chat.length) ? tIdx : ctx.chat.length;
-      if (insertAt < ctx.chat.length) {
-        ctx.chat.splice(insertAt, 0, msgObj);
-        if (typeof ctx.saveChat === 'function') await ctx.saveChat();
-        else if (typeof win.saveChatConditional === 'function') await win.saveChatConditional();
-        if (typeof ctx.reloadCurrentChat === 'function') await ctx.reloadCurrentChat();
-      } else {
-        ctx.chat.push(msgObj);
-        if (typeof ctx.addOneMessage === 'function') {
-          ctx.addOneMessage(msgObj);
-        } else if (typeof win.addOneMessage === 'function') {
-          win.addOneMessage(msgObj);
-        }
-        if (typeof ctx.saveChat === 'function') await ctx.saveChat();
-        else if (typeof win.saveChatConditional === 'function') await win.saveChatConditional();
-        if (typeof ctx.addOneMessage !== 'function' && typeof win.addOneMessage !== 'function' && typeof ctx.reloadCurrentChat === 'function') {
-          await ctx.reloadCurrentChat();
-        }
+      ctx.chat.push(msgObj);
+      if (typeof ctx.saveChat === 'function') await ctx.saveChat();
+      else if (typeof win.saveChatConditional === 'function') await win.saveChatConditional();
+      // 始终用 reloadCurrentChat 渲染，确保思维链折叠框(extra.reasoning)完整解析呈现
+      if (typeof ctx.reloadCurrentChat === 'function') {
+        await ctx.reloadCurrentChat();
+      } else if (typeof ctx.addOneMessage === 'function') {
+        ctx.addOneMessage(msgObj);
       }
       clearSavedRescueDraft();
       return true;
@@ -75265,7 +75288,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     if (draft.chatKey && meta.chatKey && draft.chatKey !== meta.chatKey) return;
     const chatArr = meta.ctx && Array.isArray(meta.ctx.chat) ? meta.ctx.chat : [];
     const lastM = chatArr.length ? chatArr[chatArr.length - 1] : null;
-    if (lastM && !lastM.is_user && typeof lastM.mes === 'string' && lastM.mes.trim().includes(draft.text.trim().slice(0, 40))) {
+    if (isDraftAlreadyInLastMsg(draft, lastM)) {
       clearSavedRescueDraft();
       return;
     }
