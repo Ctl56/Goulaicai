@@ -14821,16 +14821,12 @@
     } catch (_) {}
   };
 
-  let _openChatJumpT1 = null;
-  let _openChatJumpT2 = null;
-  let _openChatJumpT3 = null;
+  let _openChatJumpTimers = [];
   let _openChatUserTouched = false;
   let _sendGenLockUntil = 0;
   let _sendLockUserMoved = false;
   const cancelOpenChatJump = () => {
-    clearTimeout(_openChatJumpT1);
-    clearTimeout(_openChatJumpT2);
-    clearTimeout(_openChatJumpT3);
+    while (_openChatJumpTimers.length) clearTimeout(_openChatJumpTimers.pop());
   };
   const scrollToLastFloorTop = () => {
     cancelOpenChatJump();
@@ -14841,29 +14837,26 @@
         if (Date.now() < _sendGenLockUntil || (typeof isStopBtnVisible === 'function' && isStopBtnVisible())) return;
         const chatEl = doc.querySelector('#chat');
         if (!chatEl) return;
-        const ctx = getContext();
-        const chatArr = Array.isArray(ctx?.chat) ? ctx.chat : [];
-        let targetEl = null;
-        if (chatArr.length) {
-          for (let i = chatArr.length - 1; i >= 0; i--) {
-            const el = doc.querySelector(`#chat .mes[mesid="${i}"]`);
-            if (el && el.offsetHeight > 0) { targetEl = el; break; }
-          }
-        }
-        if (!targetEl) {
-          targetEl = doc.querySelector('#chat .mes.last_mes') || Array.from(chatEl.querySelectorAll('.mes[mesid]')).filter(el => el.offsetHeight > 0).pop();
-        }
+        const domMes = Array.from(chatEl.querySelectorAll('.mes[mesid]')).filter(el => el.offsetHeight > 0);
+        if (!domMes.length) return;
+        let targetEl = domMes[0];
+        let bestId = -1;
+        domMes.forEach(el => {
+          const id = Number(el.getAttribute('mesid'));
+          if (Number.isFinite(id) && id >= bestId) { bestId = id; targetEl = el; }
+        });
         if (!targetEl) return;
-        try { targetEl.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {}
         if (chatEl.scrollHeight > chatEl.clientHeight + 4) {
           const topOffset = targetEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop - 6;
-          chatEl.scrollTop = Math.max(0, topOffset);
+          chatEl.scrollTo({ top: Math.max(0, topOffset), behavior: 'auto' });
+        } else {
+          try { targetEl.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {}
         }
       } catch (_) {}
     };
-    _openChatJumpT1 = setTimeout(doJump, 300);
-    _openChatJumpT2 = setTimeout(doJump, 720);
-    _openChatJumpT3 = setTimeout(doJump, 1200);
+    [250, 650, 1200, 1850].forEach(ms => {
+      _openChatJumpTimers.push(setTimeout(doJump, ms));
+    });
   };
 
   const pinScrollToFloor = (mesId) => {
