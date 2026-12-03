@@ -14845,9 +14845,11 @@
     if (_openChatJumpTimer) { clearTimeout(_openChatJumpTimer); _openChatJumpTimer = null; }
   };
   let _openChatJumpTimer2 = null;
+  let _openChatAnchorCleanup = null;
   const scrollToLastFloorTop = () => {
     cancelOpenChatJump();
     if (_openChatJumpTimer2) { clearTimeout(_openChatJumpTimer2); _openChatJumpTimer2 = null; }
+    if (typeof _openChatAnchorCleanup === 'function') { try { _openChatAnchorCleanup(); } catch (_) {} _openChatAnchorCleanup = null; }
     let touched = false;
     const cleanupTouch = () => {
       doc.removeEventListener('touchstart', stopOnTouch);
@@ -14865,6 +14867,44 @@
     doc.addEventListener('touchstart', stopOnTouch, { passive: true });
     doc.addEventListener('pointerdown', stopOnTouch, { passive: true });
     doc.addEventListener('wheel', stopOnTouch, { passive: true });
+
+    const startAnchorGuard = (chatEl, anchorEl) => {
+      if (typeof _openChatAnchorCleanup === 'function') { try { _openChatAnchorCleanup(); } catch (_) {} _openChatAnchorCleanup = null; }
+      if (!chatEl || !anchorEl || typeof ResizeObserver === 'undefined') return;
+      let anchorRelTop = anchorEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top;
+      let ignoreNextScroll = false;
+      const onChatScroll = () => {
+        if (ignoreNextScroll) { ignoreNextScroll = false; return; }
+        if (!anchorEl.isConnected) return;
+        anchorRelTop = anchorEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top;
+      };
+      chatEl.addEventListener('scroll', onChatScroll, { passive: true });
+      const ro = new ResizeObserver(() => {
+        if (!anchorEl.isConnected || !chatEl.isConnected) return;
+        if (typeof isStopBtnVisible === 'function' && isStopBtnVisible()) return;
+        const curRelTop = anchorEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top;
+        const shift = curRelTop - anchorRelTop;
+        // 仅当上方楼层延迟撑开把当前楼层向下顶走(>24px)时，按差值锁回原阅读位置，绝不干扰用户正常上下划
+        if (shift > 24 && shift < 6000) {
+          ignoreNextScroll = true;
+          chatEl.scrollTop = Math.max(0, chatEl.scrollTop + shift);
+          anchorRelTop = anchorEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top;
+        }
+      });
+      try {
+        ro.observe(chatEl);
+        Array.from(chatEl.querySelectorAll('.mes')).slice(-12).forEach(m => ro.observe(m));
+      } catch (_) {}
+      const endTimer = setTimeout(() => {
+        if (typeof _openChatAnchorCleanup === 'function') { try { _openChatAnchorCleanup(); } catch (_) {} _openChatAnchorCleanup = null; }
+      }, 4500);
+      _openChatAnchorCleanup = () => {
+        clearTimeout(endTimer);
+        chatEl.removeEventListener('scroll', onChatScroll);
+        try { ro.disconnect(); } catch (_) {}
+      };
+    };
+
     const runOnce = (isFinal) => {
       if (isFinal) cleanupTouch();
       if (touched) return;
@@ -14883,6 +14923,7 @@
         if (!targetEl) return;
         const topOffset = targetEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop - 6;
         if (Number.isFinite(topOffset)) chatEl.scrollTop = Math.max(0, topOffset);
+        startAnchorGuard(chatEl, targetEl);
       } catch (_) {}
     };
     _openChatJumpTimer = setTimeout(() => { _openChatJumpTimer = null; runOnce(false); }, 360);
