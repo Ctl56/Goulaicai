@@ -15706,9 +15706,36 @@
   const attachChatObserver = () => {
     const chatEl = doc.getElementById('chat');
     if (!chatEl || chatObserver) return;
+    let _recentChatSyncTimer = null;
     chatObserver = new MutationObserver((mutations) => {
-      const hasDomChange = mutations.some(m => m.addedNodes.length > 0 || m.removedNodes.length > 0);
-      if (hasDomChange) {
+      const isOwnNode = (n) => {
+        if (!n || !n.classList) return false;
+        for (const cls of n.classList) {
+          if (cls.startsWith('st-gl-rc-') || cls === 'st-tb-mask' || cls === 'st-tb-rep') return true;
+        }
+        return false;
+      };
+      const hasDirectMesChange = mutations.some(m =>
+        m.target === chatEl && (m.addedNodes.length > 0 || m.removedNodes.length > 0)
+      );
+      const hasRecentChange = mutations.some(m => {
+        if (isOwnNode(m.target)) return false;
+        const added = Array.from(m.addedNodes || []);
+        const removed = Array.from(m.removedNodes || []);
+        return added.some(n => !isOwnNode(n) && (n.classList?.contains('recentChat') || n.classList?.contains('recent_chat') || n.querySelector?.('.recentChat, .recent_chat')))
+          || removed.some(n => !isOwnNode(n) && (n.classList?.contains('recentChat') || n.classList?.contains('recent_chat')));
+      });
+      if (hasRecentChange) {
+        clearTimeout(_recentChatSyncTimer);
+        _recentChatSyncTimer = setTimeout(() => {
+          try {
+            if (chatEl.querySelector('.recentChat, .recent_chat') && typeof syncRecentChatDomByOwnerMap === 'function') {
+              syncRecentChatDomByOwnerMap();
+            }
+          } catch (_) {}
+        }, 140);
+      }
+      if (hasDirectMesChange) {
         clearTimeout(_chatFloorSyncTimer);
         _chatFloorSyncTimer = setTimeout(() => {
           try { updateStats(); } catch (_) {}
@@ -15723,12 +15750,13 @@
       }
       if (!config.maskEnabled && !config.textReplaceEnabled) return;
       const relevant = mutations.some(m =>
+        m.target === chatEl &&
         m.addedNodes.length > 0 &&
         !(m.target && m.target.classList && m.target.classList.contains('st-tb-mask'))
       );
       if (relevant) scheduleMask();
     });
-    chatObserver.observe(chatEl, { childList: true, subtree: false });
+    chatObserver.observe(chatEl, { childList: true, subtree: true });
   };
 
   // ==================== 像素小狗精灵（24x24画布 + 衣服/头饰叠穿 + 小狗币 + 饱食水分心情） ====================
@@ -56791,7 +56819,7 @@
     const noBlur = Boolean(config.perfNoBlur);
     const rules = ['.st-tb-folded-mes { display: none !important; }'];
     if (adaptOn) {
-      rules.push('#chat { will-change: scroll-position; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }');
+      rules.push('#chat { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }');
       rules.push('#chat .mes { contain: style; }');
     }
     if (noBlur) {
@@ -67763,6 +67791,13 @@
     setTimeout(syncRecentChatDomByOwnerMap, 350);
     setTimeout(syncRecentChatDomByOwnerMap, 1100);
     setTimeout(syncRecentChatDomByOwnerMap, 2400);
+    if (eventTypes.APP_READY) add(eventTypes.APP_READY, () => { setTimeout(syncRecentChatDomByOwnerMap, 300); setTimeout(syncRecentChatDomByOwnerMap, 900); });
+    doc.addEventListener('click', (ev) => {
+      if (ev?.target?.closest?.('#option_close_chat, #rm_button_characters, .welcomePanel')) {
+        setTimeout(syncRecentChatDomByOwnerMap, 260);
+        setTimeout(syncRecentChatDomByOwnerMap, 800);
+      }
+    }, true);
     setTimeout(applyAvatarBustToImgs, 500);
     add(eventTypes.MESSAGE_SENT, onMessageChanged);
     add(eventTypes.MESSAGE_RECEIVED, onMessageChanged);
