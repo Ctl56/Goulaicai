@@ -14779,7 +14779,6 @@
 
   const scrollToLastReplyTop = (forcedMesId = null) => {
     if (!config.jumpToReplyTop) return;
-    if (Date.now() < _sendGenLockUntil && forcedMesId === null) return;
     try {
       const ctx = getContext();
       const chat = ctx?.chat;
@@ -14812,12 +14811,14 @@
       const doJump = (smooth) => {
         const chatEl = doc.querySelector('#chat');
         const mesEl = doc.querySelector(`#chat .mes[mesid="${lastIdx}"]`);
-        if (!chatEl || !mesEl) return;
+        if (!chatEl || !mesEl || mesEl.offsetHeight <= 0) return;
+        if (mesEl.getAttribute('is_user') === 'true') return;
         const topOffset = mesEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop - 6;
+        if (!Number.isFinite(topOffset)) return;
         chatEl.scrollTo({ top: Math.max(0, topOffset), behavior: smooth ? 'smooth' : 'auto' });
       };
-      jumpReplyTimer1 = setTimeout(() => doJump(true), 220);
-      jumpReplyTimer2 = setTimeout(() => doJump(false), 620);
+      jumpReplyTimer1 = setTimeout(() => doJump(false), 240);
+      jumpReplyTimer2 = setTimeout(() => doJump(false), 740);
     } catch (_) {}
   };
 
@@ -57000,6 +57001,8 @@
       }
       if (ctxEv.eventTypes.GENERATION_ENDED) {
         ctxEv.eventSource.on(ctxEv.eventTypes.GENERATION_ENDED, async () => {
+          clearSendLockTimers();
+          _sendGenLockUntil = 0;
           restoreStRegexAfterStream(true);
           scheduleStatsSync();
           try { if (typeof onDraftRescueGenDone === 'function') onDraftRescueGenDone(); } catch (_) {}
