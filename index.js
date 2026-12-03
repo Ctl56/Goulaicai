@@ -3222,6 +3222,41 @@
     if (typeof scheduleCloudPupPush === 'function') scheduleCloudPupPush();
     try {
       win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      return;
+    } catch (_) {}
+    // localStorage 满容自愈：优先清理较早的私聊大图缓存，确保隐藏小狗、私信已读、面板尺寸等核心配置绝不丢失
+    try {
+      const dmHist = config.puppyDmHistory;
+      if (dmHist && typeof dmHist === 'object') {
+        const imgs = [];
+        Object.keys(dmHist).forEach(fid => {
+          const arr = dmHist[fid];
+          if (!Array.isArray(arr)) return;
+          arr.forEach(m => {
+            if (m && typeof m.img === 'string' && m.img.length > 200) {
+              imgs.push({ m, ts: Number(m.ts || 0) });
+            }
+          });
+        });
+        imgs.sort((a, b) => a.ts - b.ts);
+        for (let i = 0; i < imgs.length; i++) {
+          imgs[i].m.img = '';
+          if (!imgs[i].m.text) imgs[i].m.text = '[图片缓存已自动清理以释放空间]';
+          try {
+            win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+            return;
+          } catch (_) {}
+        }
+      }
+      // 极端情况：若仍超限，裁剪私聊记录至每好友最近 30 条后再试
+      if (dmHist && typeof dmHist === 'object') {
+        Object.keys(dmHist).forEach(fid => {
+          if (Array.isArray(dmHist[fid]) && dmHist[fid].length > 30) {
+            dmHist[fid] = dmHist[fid].slice(-30);
+          }
+        });
+        win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      }
     } catch (_) {}
   };
 
@@ -56459,6 +56494,12 @@
         win.__stTbStatsSyncTimer = setTimeout(() => {
           try { updateStats(); } catch (_) {}
         }, 90);
+        if (config.textReplaceEnabled && typeof applyTextReplaces === 'function') {
+          clearTimeout(win.__stTbRepSyncTimer);
+          clearTimeout(win.__stTbRepSyncTimer2);
+          win.__stTbRepSyncTimer = setTimeout(() => { try { applyTextReplaces(); } catch (_) {} }, 220);
+          win.__stTbRepSyncTimer2 = setTimeout(() => { try { applyTextReplaces(); } catch (_) {} }, 720);
+        }
       };
       if (ctxEv.eventTypes.MESSAGE_SENT) {
         ctxEv.eventSource.on(ctxEv.eventTypes.MESSAGE_SENT, () => {
@@ -79051,8 +79092,45 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         navigator.mediaSession.setActionHandler('nexttrack', () => playNextTrack(1));
       } catch (_) {}
     };
-    const onMusicVisChange = () => { if (!mpUserPaused && mpCurrent && mpAudio.src && mpAudio.paused) mpAudio.play().catch(() => {}); };
+    let _mpRecoveringAudio = false;
+    let _mpNeedGestureResume = false;
+    const recoverMusicAfterInterrupt = () => {
+      if (mpUserPaused || !mpCurrent || !mpAudio.src) return;
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
+      mpAudio.muted = false;
+      const targetVol = clamp(Number(config.musicVol ?? 0.8), 0.05, 1);
+      if (mpAudio.volume !== targetVol) mpAudio.volume = targetVol;
+      if (mpAudio.paused) {
+        mpAudio.play().then(() => { _mpNeedGestureResume = false; }).catch(() => { _mpNeedGestureResume = true; });
+      } else {
+        // 修复 iOS 切屏被打断后「进度条在走但没声音」的音频路由假死：静默微跳重新绑定声道
+        _mpRecoveringAudio = true;
+        try {
+          const curT = Number.isFinite(mpAudio.currentTime) ? mpAudio.currentTime : 0;
+          mpAudio.pause();
+          if (curT > 0) mpAudio.currentTime = curT;
+          mpAudio.play().then(() => { _mpRecoveringAudio = false; _mpNeedGestureResume = false; }).catch(() => { _mpRecoveringAudio = false; _mpNeedGestureResume = true; });
+        } catch (_) {
+          _mpRecoveringAudio = false;
+        }
+      }
+    };
+    const onMusicVisChange = () => {
+      if (doc.hidden) return;
+      if (!mpUserPaused && mpCurrent && mpAudio.src) {
+        recoverMusicAfterInterrupt();
+        setTimeout(() => { if (!doc.hidden && !mpUserPaused && mpAudio.paused) recoverMusicAfterInterrupt(); }, 420);
+        setTimeout(() => { if (!doc.hidden && !mpUserPaused && mpAudio.paused) recoverMusicAfterInterrupt(); }, 1100);
+      }
+    };
+    const onMusicTapResume = () => {
+      if (_mpNeedGestureResume && !mpUserPaused && mpCurrent && mpAudio.src) {
+        _mpNeedGestureResume = false;
+        recoverMusicAfterInterrupt();
+      }
+    };
     doc.addEventListener('visibilitychange', onMusicVisChange);
+    doc.addEventListener('pointerdown', onMusicTapResume, { capture: true, passive: true });
 
     const saveCurrentModeRect = (modeStr) => {
       if (!mpPanelOpen) return;
@@ -79737,6 +79815,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'; } catch (_) {}
     });
     mpAudio.addEventListener('pause', () => {
+      if (_mpRecoveringAudio) return;
       if (doc.hidden && !mpUserPaused && mpCurrent && mpAudio.src) {
         setTimeout(() => { if (!mpUserPaused && mpAudio.paused) mpAudio.play().catch(() => {}); }, 180);
         return;
@@ -80947,6 +81026,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       doc.removeEventListener('dblclick', onDocDblClickFl);
       doc.removeEventListener('touchend', onDocTouchEndFl);
       doc.removeEventListener('visibilitychange', onMusicVisChange);
+      doc.removeEventListener('pointerdown', onMusicTapResume, true);
       try { mpAudio.pause(); mpAudio.src = ''; } catch (_) {}
       mpLocalBlobMap.forEach(v => { try { URL.revokeObjectURL(v.url); } catch (_) {} });
       mpLocalBlobMap.clear();
