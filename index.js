@@ -66527,93 +66527,83 @@
     const st = doc.createElement('style');
     st.id = 'st-gl-rc-grp-style';
     st.textContent = `
-      .st-gl-rc-has-stack {
-        position: relative !important;
-        overflow: visible !important;
-        z-index: 2;
+      .st-gl-rc-primary-folded {
+        margin-bottom: 0 !important;
+        border-bottom-left-radius: 6px !important;
+        border-bottom-right-radius: 6px !important;
       }
-      .st-gl-rc-stacked {
-        margin-bottom: 14px !important;
-      }
-      .st-gl-rc-stacked::before,
-      .st-gl-rc-stacked::after {
-        content: "";
-        position: absolute;
-        pointer-events: none;
+      .st-gl-rc-drawer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 23px;
+        margin: 0 8px 9px 8px;
+        padding: 0 10px;
         border-radius: 0 0 10px 10px;
-        border: 1px solid rgba(160, 160, 180, 0.36);
+        border: 1px solid rgba(155, 155, 175, 0.30);
         border-top: none;
-        box-sizing: border-box;
-      }
-      .st-gl-rc-stacked::before {
-        left: 7px;
-        right: 7px;
-        bottom: -5px;
-        height: 6px;
-        background: rgba(145, 145, 168, 0.22);
-        z-index: -1;
-      }
-      .st-gl-rc-stacked::after {
-        left: 15px;
-        right: 15px;
-        bottom: -9px;
-        height: 5px;
-        background: rgba(145, 145, 168, 0.13);
-        z-index: -2;
-      }
-      .st-gl-rc-grp-btn {
-        position: absolute !important;
-        right: 8px;
-        top: 7px;
-        z-index: 4;
-        height: 20px;
-        padding: 0 7px;
-        border-radius: 999px;
-        border: 1px solid rgba(160, 160, 180, 0.32);
-        background: rgba(128, 128, 148, 0.20);
+        background: rgba(130, 130, 150, 0.14);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         color: inherit;
-        font-size: 10.5px;
+        font-size: 11px;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
-        line-height: 1;
         cursor: pointer;
+        user-select: none;
+        box-sizing: border-box;
+        transition: background 0.16s ease, opacity 0.16s ease;
+        opacity: 0.88;
+      }
+      .st-gl-rc-drawer-bar:hover {
+        background: rgba(130, 130, 150, 0.24);
+        opacity: 1;
+      }
+      .st-gl-rc-drawer-bar.open {
+        margin-bottom: 4px;
+        border-radius: 0 0 8px 8px;
+        background: rgba(130, 130, 150, 0.22);
+      }
+      .st-gl-rc-drawer-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .st-gl-rc-dots {
         display: inline-flex;
         align-items: center;
         gap: 3px;
-        transition: background 0.16s ease, transform 0.14s ease, opacity 0.16s ease;
-        opacity: 0.88;
       }
-      .st-gl-rc-grp-btn:hover {
-        background: rgba(128, 128, 148, 0.34);
-        opacity: 1;
-      }
-      .st-gl-rc-grp-btn:active {
-        transform: scale(0.93);
-      }
-      .st-gl-rc-grp-btn svg {
+      .st-gl-rc-dots i {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.55;
         display: block;
-        flex-shrink: 0;
-        transition: transform 0.2s ease;
       }
-      .st-gl-rc-grp-btn.open svg.st-gl-rc-chev {
+      .st-gl-rc-drawer-bar svg.st-gl-rc-chev {
+        display: block;
+        transition: transform 0.2s ease;
+        opacity: 0.78;
+      }
+      .st-gl-rc-drawer-bar.open svg.st-gl-rc-chev {
         transform: rotate(180deg);
       }
       .st-gl-rc-child {
         margin-left: 16px !important;
         position: relative !important;
-        opacity: 0.92;
+        opacity: 0.94;
       }
       .st-gl-rc-child::before {
         content: "";
         position: absolute;
-        left: -10px;
+        left: -9px;
         top: 6px;
         bottom: 6px;
         width: 2px;
         border-radius: 2px;
-        background: rgba(160, 160, 180, 0.38);
+        background: rgba(160, 160, 180, 0.36);
         pointer-events: none;
       }
       .st-gl-rc-pager {
@@ -66621,14 +66611,14 @@
         align-items: center;
         justify-content: center;
         gap: 10px;
-        padding: 8px 0 4px;
+        padding: 10px 0 6px;
         width: 100%;
       }
       .st-gl-rc-pg-btn {
-        width: 26px;
+        width: 28px;
         height: 24px;
         border-radius: 999px;
-        border: 1px solid rgba(160, 160, 180, 0.32);
+        border: 1px solid rgba(160, 160, 180, 0.34);
         background: rgba(128, 128, 148, 0.16);
         color: inherit;
         cursor: pointer;
@@ -66638,17 +66628,17 @@
         transition: background 0.14s ease, opacity 0.14s ease;
       }
       .st-gl-rc-pg-btn:disabled {
-        opacity: 0.32;
+        opacity: 0.30;
         cursor: default;
       }
       .st-gl-rc-pg-btn:not(:disabled):hover {
         background: rgba(128, 128, 148, 0.30);
       }
       .st-gl-rc-pg-ind {
-        font-size: 11px;
+        font-size: 11.5px;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
-        opacity: 0.78;
+        opacity: 0.80;
       }
     `;
     doc.head.appendChild(st);
@@ -66658,6 +66648,15 @@
       ensureRecentGroupStyle();
       const items = Array.from(doc.querySelectorAll('.recentChat, .recent_chat')).filter(el => el && el.dataset.stGlDupHidden !== '1');
       if (!items.length) return;
+      const listHost = items[0]?.parentNode;
+      if (listHost) {
+        listHost.querySelectorAll('.st-gl-rc-drawer-bar').forEach(b => b.remove());
+      }
+      items.forEach(el => {
+        el.querySelectorAll('.st-gl-rc-grp-btn').forEach(b => b.remove());
+        el.classList.remove('st-gl-rc-primary-folded', 'st-gl-rc-child');
+      });
+
       const groups = new Map();
       items.forEach((el) => {
         const av = extractRecentChatAvatar(el);
@@ -66678,65 +66677,48 @@
         const inPage = (gIdx >= startIdx && gIdx < endIdx);
         const primary = arr[0];
         const extras = arr.slice(1);
-        const oldBtn = primary.querySelector('.st-gl-rc-grp-btn');
 
         if (!inPage) {
-          arr.forEach(el => {
-            el.style.display = 'none';
-            el.classList.remove('st-gl-rc-stacked');
-          });
+          arr.forEach(el => { el.style.display = 'none'; });
           return;
         }
 
-        if (!extras.length) {
-          if (oldBtn) oldBtn.remove();
-          primary.style.display = '';
-          primary.classList.remove('st-gl-rc-has-stack', 'st-gl-rc-stacked', 'st-gl-rc-child');
-          delete primary.dataset.stGlGrpChild;
-          return;
-        }
-        const isOpen = _expandedRecentCards.has(key);
         primary.style.display = '';
-        primary.classList.remove('st-gl-rc-child');
-        primary.classList.add('st-gl-rc-has-stack');
-        primary.classList.toggle('st-gl-rc-stacked', !isOpen);
         delete primary.dataset.stGlGrpChild;
+        if (!extras.length) return;
 
-        let anchor = primary;
+        const isOpen = _expandedRecentCards.has(key);
+        primary.classList.add('st-gl-rc-primary-folded');
+
+        // 贴合在主卡片正下方的零重叠抽屉底条（零中文）
+        const bar = doc.createElement('div');
+        bar.className = 'st-gl-rc-drawer-bar' + (isOpen ? ' open' : '');
+        const dotCount = Math.min(4, extras.length + 1);
+        const dotsHtml = Array.from({ length: dotCount }, () => '<i></i>').join('');
+        bar.innerHTML = `<span class="st-gl-rc-drawer-left"><span class="st-gl-rc-dots">${dotsHtml}</span><span>×${arr.length}</span></span><svg class="st-gl-rc-chev" width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>`;
+        bar.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (_expandedRecentCards.has(key)) _expandedRecentCards.delete(key);
+          else _expandedRecentCards.add(key);
+          groupRecentChatsByCard();
+        });
+        if (primary.parentNode) {
+          primary.parentNode.insertBefore(bar, primary.nextSibling);
+        }
+
+        let anchor = bar;
         extras.forEach((ex) => {
-          const exOldBtn = ex.querySelector('.st-gl-rc-grp-btn');
-          if (exOldBtn) exOldBtn.remove();
-          ex.classList.remove('st-gl-rc-has-stack', 'st-gl-rc-stacked');
-          ex.classList.toggle('st-gl-rc-child', isOpen);
           ex.dataset.stGlGrpChild = '1';
+          ex.classList.toggle('st-gl-rc-child', isOpen);
           if (anchor.parentNode && anchor.parentNode === ex.parentNode && anchor.nextSibling !== ex) {
             anchor.parentNode.insertBefore(ex, anchor.nextSibling);
           }
           anchor = ex;
           ex.style.display = isOpen ? '' : 'none';
         });
-
-        let btn = oldBtn;
-        if (!btn) {
-          btn = doc.createElement('button');
-          btn.type = 'button';
-          btn.className = 'st-gl-rc-grp-btn';
-          btn.addEventListener('click', (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            ev.stopImmediatePropagation();
-            if (_expandedRecentCards.has(key)) _expandedRecentCards.delete(key);
-            else _expandedRecentCards.add(key);
-            groupRecentChatsByCard();
-          });
-          primary.appendChild(btn);
-        }
-        btn.classList.toggle('open', isOpen);
-        const totalCnt = arr.length;
-        btn.innerHTML = `<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="9" height="9" rx="2"/><path d="M5.5 4.5V3.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1"/></svg><span>${totalCnt}</span><svg class="st-gl-rc-chev" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>`;
       });
 
-      const listHost = items[0]?.parentNode;
       if (listHost) {
         let pager = listHost.parentNode?.querySelector('.st-gl-rc-pager') || listHost.querySelector('.st-gl-rc-pager');
         if (totalPages <= 1) {
@@ -76995,6 +76977,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   const _origGlcFetch = win.fetch;
   if (typeof _origGlcFetch === 'function' && !_origGlcFetch.__glcUpdateWatched) {
     const _watchedFetch = function (...args) {
+      try {
+        const u0 = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? String(args[0].url) : '');
+        if (u0.includes('/api/chats/recent') && args[1] && typeof args[1].body === 'string') {
+          const parsedBody = JSON.parse(args[1].body);
+          if (parsedBody && typeof parsedBody === 'object' && (!parsedBody.max || Number(parsedBody.max) < 300)) {
+            parsedBody.max = 300;
+            args[1] = Object.assign({}, args[1], { body: JSON.stringify(parsedBody) });
+          }
+        }
+      } catch (_) {}
       const p = _origGlcFetch.apply(this, args);
       try {
         const reqUrl = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? String(args[0].url) : '');
