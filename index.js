@@ -14823,26 +14823,35 @@
 
   let _openChatJumpT1 = null;
   let _openChatJumpT2 = null;
+  let _openChatJumpT3 = null;
+  let _openChatUserTouched = false;
   let _sendGenLockUntil = 0;
   let _sendLockUserMoved = false;
-  const scrollToLastFloorTop = () => {
+  const cancelOpenChatJump = () => {
     clearTimeout(_openChatJumpT1);
     clearTimeout(_openChatJumpT2);
+    clearTimeout(_openChatJumpT3);
+  };
+  const scrollToLastFloorTop = () => {
+    cancelOpenChatJump();
+    _openChatUserTouched = false;
     const doJump = () => {
       try {
+        if (_openChatUserTouched) return;
         if (Date.now() < _sendGenLockUntil || (typeof isStopBtnVisible === 'function' && isStopBtnVisible())) return;
         const chatEl = doc.querySelector('#chat');
         if (!chatEl) return;
-        const mesList = chatEl.querySelectorAll('.mes[mesid]');
+        const mesList = Array.from(chatEl.querySelectorAll('.mes[mesid]')).filter(el => el.offsetHeight > 0);
         if (!mesList.length) return;
         const lastEl = mesList[mesList.length - 1];
         if (!lastEl) return;
         const topOffset = lastEl.getBoundingClientRect().top - chatEl.getBoundingClientRect().top + chatEl.scrollTop - 6;
-        chatEl.scrollTo({ top: Math.max(0, topOffset), behavior: 'auto' });
+        chatEl.scrollTop = Math.max(0, topOffset);
       } catch (_) {}
     };
-    _openChatJumpT1 = setTimeout(doJump, 200);
-    _openChatJumpT2 = setTimeout(doJump, 560);
+    _openChatJumpT1 = setTimeout(doJump, 300);
+    _openChatJumpT2 = setTimeout(doJump, 720);
+    _openChatJumpT3 = setTimeout(doJump, 1200);
   };
 
   const pinScrollToFloor = (mesId) => {
@@ -56700,7 +56709,7 @@
           const chatArr = Array.isArray(ctx?.chat) ? ctx.chat : [];
           if (!chatArr.length) return;
           const targets = [];
-          for (let i = chatArr.length - 1; i >= 0 && targets.length < 2; i--) {
+          for (let i = chatArr.length - 1; i >= 0 && targets.length < 1; i--) {
             const m = chatArr[i];
             if (m && !m.is_user && !m.is_system) targets.push(i);
           }
@@ -56864,8 +56873,8 @@
       try {
         const chatElForTouch = doc.querySelector('#chat');
         if (chatElForTouch) {
-          chatElForTouch.addEventListener('touchstart', () => { _sendLockUserMoved = true; clearSendLockTimers(); }, { passive: true });
-          chatElForTouch.addEventListener('wheel', () => { _sendLockUserMoved = true; clearSendLockTimers(); }, { passive: true });
+          chatElForTouch.addEventListener('touchstart', () => { _sendLockUserMoved = true; _openChatUserTouched = true; clearSendLockTimers(); cancelOpenChatJump(); }, { passive: true });
+          chatElForTouch.addEventListener('wheel', () => { _sendLockUserMoved = true; _openChatUserTouched = true; clearSendLockTimers(); cancelOpenChatJump(); }, { passive: true });
         }
       } catch (_) {}
       const snapChatToGenBottom = () => {
@@ -56884,8 +56893,7 @@
         _sendLockUserMoved = false;
         clearSendLockTimers();
         cancelPendingReplyTopJump();
-        clearTimeout(_openChatJumpT1);
-        clearTimeout(_openChatJumpT2);
+        cancelOpenChatJump();
         pendingJumpToReplyTopMesId = null;
         snapChatToGenBottom();
         [80, 220, 450, 800, 1300].forEach(ms => {
