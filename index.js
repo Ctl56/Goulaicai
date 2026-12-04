@@ -59191,6 +59191,8 @@
     ctx.fillRect(px - 4, py + 8 + (tick % 2 ? 0 : 2), 2, 2);
   };
 
+  let _lastJobResultHtml = '';
+  let _lastJobResultCdUntil = 0;
   const renderJobPanel = () => {
     const statusEl = root.querySelector('#st-px-job-status');
     const listEl = root.querySelector('#st-px-job-list');
@@ -59844,6 +59846,8 @@
             <div style="font-size:11px;font-weight:700;">基础 +${effBaseWage}币${bonusParts.length ? ' · ' + bonusParts.join(' · ') : ''} → 实发入账 +${totalWage}币${failType === 'pause' ? ' · 停工反省 1 小时' : (failType === 'deduct' ? ' · 休息 20 分钟' : '')}</div>
             ${coopHtml}${revHtml}${promoHtml}${masterHtml}
           `;
+          _lastJobResultHtml = statusEl.innerHTML;
+          _lastJobResultCdUntil = config.puppyJobCooldownUntil || 0;
           setTimeout(() => {
             try { updatePupStatBars(); syncPuppyBagUI(); if (typeof updateAdvJobTabBadges === 'function') updateAdvJobTabBadges(); } catch (_) {}
           }, 16);
@@ -59928,7 +59932,11 @@
         return m > 0 ? `${m}分${String(s).padStart(2, '0')}秒` : `${s}秒`;
       };
       const cdTxt = fmtCd(cdRem);
-      statusEl.innerHTML = `<div style="font-size:11px;">${getPupName()} 刚下班歇爪中，<span id="st-px-job-cd-txt">${cdTxt}</span> 后可再次打工~</div>`;
+      if (_lastJobResultHtml && _lastJobResultCdUntil === (config.puppyJobCooldownUntil || 0)) {
+        statusEl.innerHTML = _lastJobResultHtml + `<div style="font-size:10px;opacity:0.8;margin-top:4px;">${getPupName()} 刚下班歇爪中，<span id="st-px-job-cd-txt">${cdTxt}</span> 后可再次打工~</div>`;
+      } else {
+        statusEl.innerHTML = `<div style="font-size:11px;">${getPupName()} 刚下班歇爪中，<span id="st-px-job-cd-txt">${cdTxt}</span> 后可再次打工~</div>`;
+      }
       startBtn.disabled = true;
       startBtn.textContent = `歇爪休息中 (${cdTxt})`;
       jobAnimTimer = setInterval(() => {
@@ -59937,6 +59945,8 @@
         }
         const remNow = Math.max(0, (config.puppyJobCooldownUntil || 0) - Date.now());
         if (remNow <= 0) {
+          _lastJobResultHtml = '';
+          _lastJobResultCdUntil = 0;
           clearInterval(jobAnimTimer); jobAnimTimer = null;
           renderJobPanel();
           return;
@@ -75198,14 +75208,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     if (!draft || !lastM || lastM.is_user) return false;
     const curMes = String(lastM.mes || '').trim();
     const curReas = String(lastM.extra?.reasoning || '').trim();
-    const curTotal = curMes.length + curReas.length;
     const parsed = splitDraftReasoning(draft.text, getContext());
     const dBody = parsed.body.trim();
     const dReas = (parsed.reasoning || String(draft.reasoning || '')).trim();
-    if (dBody.length >= 16 && curMes.includes(dBody.slice(0, 32))) return true;
-    if (dBody.length >= 10 && curMes.length >= Math.floor(dBody.length * 0.8)) return true;
-    if (curTotal >= Math.max(12, Math.floor(String(draft.text || '').trim().length * 0.8))) return true;
-    if (dReas.length >= 20 && curReas.includes(dReas.slice(0, 32)) && curMes.length >= 10) return true;
+    if (dBody.length >= 16 && curMes.includes(dBody.slice(0, 28))) return true;
+    if (dBody.length > 0 && dBody.length < 16 && curMes === dBody) return true;
+    if (dReas.length >= 16 && curReas.includes(dReas.slice(0, 28)) && (!dBody || curMes.includes(dBody.slice(0, 16)))) return true;
     return false;
   };
 
@@ -75485,6 +75493,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     openDraftRescueModal(true);
   };
   setTimeout(checkAutoPromptRescueDraft, 3200);
+  setTimeout(checkAutoPromptRescueDraft, 5500);
   try {
     const ctxDr = getContext();
     if (ctxDr?.eventSource && ctxDr?.eventTypes?.CHAT_CHANGED) {
@@ -79913,18 +79922,29 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (mpUserPaused || !mpCurrent || !mpAudio.src) return;
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
       mpAudio.muted = false;
-      const targetVol = clamp(Number(config.musicVol ?? 0.8), 0.05, 1);
+      const targetVol = clamp(Number(config.musicVolume ?? config.musicVol ?? 0.8), 0.05, 1);
       if (mpAudio.volume !== targetVol) mpAudio.volume = targetVol;
+      if (mpGainNode) mpGainNode.gain.value = targetVol;
+      if (mpGainCtx && mpGainCtx.state !== 'running') {
+        try { mpGainCtx.resume().catch(() => {}); } catch (_) {}
+      }
       if (mpAudio.paused) {
-        mpAudio.play().then(() => { _mpNeedGestureResume = false; }).catch(() => { _mpNeedGestureResume = true; });
+        mpAudio.play().then(() => {
+          _mpNeedGestureResume = false;
+          if (mpGainCtx && mpGainCtx.state !== 'running') mpGainCtx.resume().catch(() => {});
+        }).catch(() => { _mpNeedGestureResume = true; });
       } else {
-        // 修复 iOS 切屏被打断后「进度条在走但没声音」的音频路由假死：静默微跳重新绑定声道
+        // 修复 iOS 切屏被打断后「进度条在走但没声音」的音频路由假死：先恢复 AudioContext 再静默微跳重新绑定声道
         _mpRecoveringAudio = true;
         try {
           const curT = Number.isFinite(mpAudio.currentTime) ? mpAudio.currentTime : 0;
           mpAudio.pause();
           if (curT > 0) mpAudio.currentTime = curT;
-          mpAudio.play().then(() => { _mpRecoveringAudio = false; _mpNeedGestureResume = false; }).catch(() => { _mpRecoveringAudio = false; _mpNeedGestureResume = true; });
+          mpAudio.play().then(() => {
+            _mpRecoveringAudio = false;
+            _mpNeedGestureResume = false;
+            if (mpGainCtx && mpGainCtx.state !== 'running') mpGainCtx.resume().catch(() => {});
+          }).catch(() => { _mpRecoveringAudio = false; _mpNeedGestureResume = true; });
         } catch (_) {
           _mpRecoveringAudio = false;
         }
@@ -79934,8 +79954,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (doc.hidden) return;
       if (!mpUserPaused && mpCurrent && mpAudio.src) {
         recoverMusicAfterInterrupt();
-        setTimeout(() => { if (!doc.hidden && !mpUserPaused && mpAudio.paused) recoverMusicAfterInterrupt(); }, 420);
-        setTimeout(() => { if (!doc.hidden && !mpUserPaused && mpAudio.paused) recoverMusicAfterInterrupt(); }, 1100);
+        setTimeout(() => { if (!doc.hidden && !mpUserPaused && (mpAudio.paused || (mpGainCtx && mpGainCtx.state !== 'running'))) recoverMusicAfterInterrupt(); }, 420);
+        setTimeout(() => { if (!doc.hidden && !mpUserPaused && (mpAudio.paused || (mpGainCtx && mpGainCtx.state !== 'running'))) recoverMusicAfterInterrupt(); }, 1100);
       }
     };
     const onMusicTapResume = () => {
@@ -81163,7 +81183,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const ensureMpGain = () => {
       try {
         if (mpGainBound) {
-          if (mpGainCtx && mpGainCtx.state === 'suspended') mpGainCtx.resume().catch(() => {});
+          if (mpGainCtx && mpGainCtx.state !== 'running') mpGainCtx.resume().catch(() => {});
           return true;
         }
         const AC = win.AudioContext || win.webkitAudioContext;
@@ -81174,6 +81194,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         mpGainNode.gain.value = clamp(Number(config.musicVolume ?? 0.8), 0, 1);
         srcNode.connect(mpGainNode);
         mpGainNode.connect(mpGainCtx.destination);
+        mpGainCtx.onstatechange = () => {
+          if (!mpUserPaused && mpGainCtx && mpGainCtx.state !== 'running') {
+            mpGainCtx.resume().catch(() => {});
+          }
+        };
         mpGainBound = true;
         return true;
       } catch (_) { return false; }
