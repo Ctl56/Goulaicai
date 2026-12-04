@@ -72138,10 +72138,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       }
     });
     const parts = [];
-    if (state.leadTokens && state.leadTokens.length) parts.push(state.leadTokens.join('\n'));
+    if (state.leadTokens && state.leadTokens.length) parts.push(state.leadTokens.join('\n\n'));
     parts.push(body);
-    if (state.trailTokens && state.trailTokens.length) parts.push(state.trailTokens.join('\n'));
-    return parts.join('\n');
+    if (state.trailTokens && state.trailTokens.length) parts.push(state.trailTokens.join('\n\n'));
+    return parts.join('\n\n');
   };
 
   const pushUndoSnapshot = (mesId, rawMes) => {
@@ -72162,20 +72162,37 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       chat[idx].swipes[chat[idx].swipe_id] = newRawMes;
     }
     try {
-      if (typeof ctx.updateMessageBlock === 'function') {
-        ctx.updateMessageBlock(idx, chat[idx], { rerenderMessage: true });
-      }
-    } catch (_) {}
-    try {
-      const mesEl = doc.querySelector(`#chat .mes[mesid="${idx}"] .mes_text`);
-      if (mesEl && typeof ctx.messageFormatting === 'function') {
-        mesEl.innerHTML = ctx.messageFormatting(newRawMes, chat[idx].name, chat[idx].is_system, chat[idx].is_user, idx);
-      }
-    } catch (_) {}
-    try {
       if (typeof ctx.saveChat === 'function') await ctx.saveChat();
       else if (typeof win.saveChatConditional === 'function') await win.saveChatConditional();
     } catch (_) {}
+    try {
+      if (typeof ctx.updateMessageBlock === 'function') {
+        await Promise.resolve(ctx.updateMessageBlock(idx, chat[idx], { rerenderMessage: true }));
+      } else {
+        const mesEl = doc.querySelector(`#chat .mes[mesid="${idx}"] .mes_text`);
+        if (mesEl && typeof ctx.messageFormatting === 'function') {
+          mesEl.innerHTML = ctx.messageFormatting(newRawMes, chat[idx].name, chat[idx].is_system, chat[idx].is_user, idx);
+        }
+      }
+    } catch (_) {
+      try {
+        const mesEl = doc.querySelector(`#chat .mes[mesid="${idx}"] .mes_text`);
+        if (mesEl && typeof ctx.messageFormatting === 'function') {
+          mesEl.innerHTML = ctx.messageFormatting(newRawMes, chat[idx].name, chat[idx].is_system, chat[idx].is_user, idx);
+        }
+      } catch (_2) {}
+    }
+    try {
+      if (ctx?.eventSource && ctx?.eventTypes) {
+        if (!chat[idx].is_user && ctx.eventTypes.CHARACTER_MESSAGE_RENDERED) {
+          await Promise.resolve(ctx.eventSource.emit(ctx.eventTypes.CHARACTER_MESSAGE_RENDERED, idx));
+        }
+        if (ctx.eventTypes.MESSAGE_UPDATED) {
+          await Promise.resolve(ctx.eventSource.emit(ctx.eventTypes.MESSAGE_UPDATED, idx));
+        }
+      }
+    } catch (_) {}
+    try { if (typeof scheduleStatsSync === 'function') scheduleStatsSync(); } catch (_) {}
     return true;
   };
 
