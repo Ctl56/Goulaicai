@@ -15757,6 +15757,7 @@
     if (!chatEl || chatObserver) return;
     let _recentChatSyncTimer = null;
     chatObserver = new MutationObserver((mutations) => {
+      if (win.__stGlGroupingRecent) return;
       const isOwnNode = (n) => {
         if (!n || !n.classList) return false;
         for (const cls of n.classList) {
@@ -67042,6 +67043,8 @@
   }
 
   function syncRecentChatDomByOwnerMap() {
+    if (win.__stGlGroupingRecent) return;
+    win.__stGlGroupingRecent = true;
     try {
       const ctx = getContext();
       const chars = Array.isArray(ctx?.characters) ? ctx.characters : [];
@@ -67102,7 +67105,10 @@
       });
       applyAvatarBustToImgs();
       groupRecentChatsByCard();
-    } catch (_) {}
+    } catch (_) {} finally {
+      try { if (chatObserver) chatObserver.takeRecords(); } catch (_) {}
+      win.__stGlGroupingRecent = false;
+    }
   };
 
   const _expandedRecentCards = new Set();
@@ -67172,6 +67178,8 @@
     doc.head.appendChild(st);
   }
   function groupRecentChatsByCard() {
+    const prevGrouping = Boolean(win.__stGlGroupingRecent);
+    win.__stGlGroupingRecent = true;
     try {
       ensureRecentGroupStyle();
       doc.querySelectorAll('.st-gl-rc-pull-wrap, .st-gl-rc-drawer-bar, .st-gl-rc-pager, .st-gl-rc-av-badge').forEach(n => n.remove());
@@ -67246,7 +67254,10 @@
           ex.style.display = isOpen ? '' : 'none';
         });
       });
-    } catch (_) {}
+    } catch (_) {} finally {
+      try { if (chatObserver) chatObserver.takeRecords(); } catch (_) {}
+      win.__stGlGroupingRecent = prevGrouping;
+    }
   }
 
   function applyAvatarBustToImgs(onlyAvatar = '') {
@@ -67844,7 +67855,7 @@
     setTimeout(syncRecentChatDomByOwnerMap, 2400);
     if (eventTypes.APP_READY) add(eventTypes.APP_READY, () => { setTimeout(syncRecentChatDomByOwnerMap, 300); setTimeout(syncRecentChatDomByOwnerMap, 900); });
     doc.addEventListener('click', (ev) => {
-      if (ev?.target?.closest?.('#option_close_chat, #rm_button_characters, .welcomePanel')) {
+      if (ev?.target?.closest?.('#option_close_chat, #rm_button_characters')) {
         setTimeout(syncRecentChatDomByOwnerMap, 260);
         setTimeout(syncRecentChatDomByOwnerMap, 800);
       }
