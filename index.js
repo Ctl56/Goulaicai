@@ -3195,6 +3195,11 @@
     const saved = win.localStorage.getItem(STORAGE_KEY);
     if (saved) config = { ...defaultConfig, ...JSON.parse(saved) };
   } catch (_) {}
+  try {
+    const hidFlag = win.localStorage.getItem('st_tb_pup_hidden_v1');
+    if (hidFlag === '1') config.puppyDesktopHidden = true;
+    else if (hidFlag === '0' && !win.localStorage.getItem(STORAGE_KEY)) config.puppyDesktopHidden = false;
+  } catch (_) {}
 
   if (config.activeTab === 'mask') config.activeTab = 'chats';
   if (config.theme === 'sage' || config.theme === 'mist') config.theme = 'fog';
@@ -3247,8 +3252,76 @@
   if (!Number.isFinite(Number(config.puppyThirst))) config.puppyThirst = 84;
   if (!Number.isFinite(Number(config.puppyMood))) config.puppyMood = 86;
 
+  const dmImgMemCache = new Map();
+  const DM_IMG_DB_NAME = 'st_tb_dm_img_db_v1';
+  const dmImgIdb = {
+    _dbP: null,
+    open() {
+      if (this._dbP) return this._dbP;
+      if (!win.indexedDB) return Promise.resolve(null);
+      this._dbP = new Promise((resolve) => {
+        try {
+          const req = win.indexedDB.open(DM_IMG_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('imgs')) db.createObjectStore('imgs');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+      return this._dbP;
+    },
+    async put(key, val) {
+      if (!key || !val) return;
+      dmImgMemCache.set(key, val);
+      try {
+        const db = await this.open();
+        if (!db) return;
+        await new Promise((resolve) => {
+          const tx = db.transaction('imgs', 'readwrite');
+          tx.objectStore('imgs').put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (_) {}
+    },
+    async get(key) {
+      if (!key) return '';
+      if (dmImgMemCache.has(key)) return dmImgMemCache.get(key) || '';
+      try {
+        const db = await this.open();
+        if (!db) return '';
+        const val = await new Promise((resolve) => {
+          const tx = db.transaction('imgs', 'readonly');
+          const req = tx.objectStore('imgs').get(key);
+          req.onsuccess = () => resolve(typeof req.result === 'string' ? req.result : '');
+          req.onerror = () => resolve('');
+        });
+        if (val) dmImgMemCache.set(key, val);
+        return val;
+      } catch (_) { return ''; }
+    },
+  };
+  const offloadDmImagesToIdb = () => {
+    if (!win.indexedDB || !config.puppyDmHistory || typeof config.puppyDmHistory !== 'object') return;
+    Object.keys(config.puppyDmHistory).forEach(fid => {
+      const arr = config.puppyDmHistory[fid];
+      if (!Array.isArray(arr)) return;
+      arr.forEach((m, idx) => {
+        if (m && typeof m.img === 'string' && m.img.startsWith('data:image/')) {
+          const k = String(m.id || `${fid}_${m.ts || Date.now()}_${idx}`);
+          dmImgIdb.put(k, m.img);
+          m.img = 'idb:' + k;
+        }
+      });
+    });
+  };
+
   const saveConfig = () => {
     if (typeof scheduleCloudPupPush === 'function') scheduleCloudPupPush();
+    try { win.localStorage.setItem('st_tb_pup_hidden_v1', config.puppyDesktopHidden ? '1' : '0'); } catch (_) {}
+    try { offloadDmImagesToIdb(); } catch (_) {}
     try {
       win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
       return;
@@ -43372,6 +43445,23 @@
     // Clean 1px rounded chin outline right under row 6 (ZERO neck/body!)
     for (let x = 7; x <= 13; x++) p(ox + (x - 5), oy + 7, pal.o);
 
+    // 若穿着连体衣（outfit），截取下巴以上头套部分画进私聊头像与表情包，绝不漏出身体
+    if (look.outfit && look.outfit !== 'none' && typeof drawPupOutfit === 'function') {
+      const prevCtxOut = activePxCtx;
+      try {
+        activePxCtx = g;
+        const headOxOut = ox - 5;
+        g.save();
+        g.beginPath();
+        g.rect(0, 0, 15, oy + 7);
+        g.clip();
+        drawPupOutfit(look.outfit, headOxOut, oy, headOxOut + 10, oy + 2, false, false, false);
+        g.restore();
+      } catch (_) {} finally {
+        activePxCtx = prevCtxOut;
+      }
+    }
+
     // Draw equipped HEAD accessories on BOTH avatars and stickers!
     if (Array.isArray(look.accs) && look.accs.length) {
       const headAccs = look.accs.filter(isHeadAccessoryId);
@@ -43956,20 +44046,34 @@
         const imgWrap = doc.createElement('div');
         imgWrap.style.cssText = 'display:flex;flex-direction:column;gap:4px;min-width:128px;max-width:172px;';
         const im = doc.createElement('img');
-        im.src = m.img;
         im.alt = '图片';
-        im.style.cssText = 'width:168px;max-width:100%;height:auto;max-height:210px;border-radius:6px;object-fit:contain;display:block;cursor:zoom-in;background:rgba(128,128,128,0.08);';
+        im.style.cssText = 'width:168px;max-width:100%;height:auto;min-height:48px;max-height:210px;border-radius:6px;object-fit:contain;display:block;cursor:zoom-in;background:rgba(128,128,128,0.08);';
+        if (String(m.img).startsWith('idb:')) {
+          const idbKey = String(m.img).slice(4);
+          const cachedSrc = dmImgMemCache.get(idbKey);
+          if (cachedSrc) {
+            im.src = cachedSrc;
+          } else {
+            dmImgIdb.get(idbKey).then((val) => {
+              if (val && im.isConnected) im.src = val;
+            });
+          }
+        } else {
+          im.src = m.img;
+        }
         im.addEventListener('load', () => {
           if (listEl) listEl.scrollTop = listEl.scrollHeight;
         });
         im.addEventListener('click', (e2) => {
           e2.stopPropagation();
+          const showSrc = im.currentSrc || im.src || '';
+          if (!showSrc || !showSrc.startsWith('data:image/')) return;
           let lb = root.querySelector('#st-dm-img-lightbox');
           if (lb) lb.remove();
           lb = doc.createElement('div');
           lb.id = 'st-dm-img-lightbox';
           lb.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(12,10,14,0.82);display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:auto;cursor:zoom-out;';
-          lb.innerHTML = `<img src="${m.img}" style="max-width:92vw;max-height:86vh;border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,0.45);object-fit:contain;" />`;
+          lb.innerHTML = `<img src="${showSrc}" style="max-width:92vw;max-height:86vh;border-radius:10px;box-shadow:0 12px 36px rgba(0,0,0,0.45);object-fit:contain;" />`;
           lb.addEventListener('click', () => lb.remove());
           root.appendChild(lb);
         });
@@ -44173,6 +44277,7 @@
     const bubFg = config.puppyBubOverrideCol ? (config.puppyBubTextCol || '') : '';
     const stLkCompact = stickerLook ? {
       fur: stickerLook.fur || '', ear: stickerLook.ear || '', collar: stickerLook.collar || '', outline: stickerLook.outline || '', showCollar: stickerLook.showCollar !== false,
+      outfit: stickerLook.outfit || '',
       accs: Array.isArray(stickerLook.accs) ? stickerLook.accs.filter(isHeadAccessoryId) : [],
       accOffsets: stickerLook.accOffsets || {},
     } : null;
@@ -48945,10 +49050,12 @@
       if (typeof syncFreshCuriosConfig === 'function') syncFreshCuriosConfig();
       if (typeof freshNewWardItems !== 'undefined' && freshNewWardItems.clear) freshNewWardItems.clear();
       if (typeof syncFreshWardConfig === 'function') syncFreshWardConfig();
+      if (typeof freshNewAchs !== 'undefined' && freshNewAchs.clear) freshNewAchs.clear();
       config.puppyFreshPhotos = [];
       config.puppyFreshDualPhotos = [];
       config.puppyFreshCurios = [];
       config.puppyFreshWard = [];
+      config.puppyFreshWardItems = [];
       config.puppyFreshSnap = false;
       config.puppyDmUnread = {};
       if (Array.isArray(config.puppyNotes)) {
@@ -55188,7 +55295,7 @@
   const spawnWalkTrailDot = (overrideTrailId = null, demoOffset = 0, customPos = null) => {
     const trId = overrideTrailId || config.puppyWalkTrail;
     if (!trId || trId === 'trail_none' || !config.puppyEnabled) return;
-    if (!customPos && config.puppyDesktopHidden) return;
+    if (config.puppyDesktopHidden) return;
     const tr = [...SHOP_PUP_TRAILS, ...SECRET_ADV_TRAILS, ...GACHA_TRAILS].find(t => t.id === trId);
     if (!tr) return;
     trailStepAlt = (trailStepAlt + 1) % 2;
@@ -66092,6 +66199,7 @@
         }
       } catch (_) {}
       if (typeof clearBubbleStack === 'function') clearBubbleStack();
+      try { doc.querySelectorAll('.st-px-trail-dot').forEach(el => el.remove()); } catch (_) {}
       syncPuppyDesktopHiddenUI();
       if (typeof showKaPolicyNotice === 'function') {
         showKaPolicyNotice('已隐藏桌面小狗（联机、串门、保活与背包照常运行），可在工具箱或背包设置随时召回');
@@ -79970,9 +80078,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const onMusicVisChange = () => {
       if (doc.hidden) return;
       if (!mpUserPaused && mpCurrent && mpAudio.src) {
-        recoverMusicAfterInterrupt();
-        setTimeout(() => { if (!doc.hidden && !mpUserPaused && (mpAudio.paused || (mpGainCtx && mpGainCtx.state !== 'running'))) recoverMusicAfterInterrupt(); }, 420);
-        setTimeout(() => { if (!doc.hidden && !mpUserPaused && (mpAudio.paused || (mpGainCtx && mpGainCtx.state !== 'running'))) recoverMusicAfterInterrupt(); }, 1100);
+        setTimeout(() => {
+          if (doc.hidden || mpUserPaused) return;
+          if (mpAudio.paused || (mpGainCtx && mpGainCtx.state !== 'running')) {
+            recoverMusicAfterInterrupt();
+          }
+        }, 120);
+        setTimeout(() => { if (!doc.hidden && !mpUserPaused && (mpAudio.paused || (mpGainCtx && mpGainCtx.state !== 'running'))) recoverMusicAfterInterrupt(); }, 520);
+        setTimeout(() => { if (!doc.hidden && !mpUserPaused && (mpAudio.paused || (mpGainCtx && mpGainCtx.state !== 'running'))) recoverMusicAfterInterrupt(); }, 1200);
       }
     };
     const onMusicTapResume = () => {
