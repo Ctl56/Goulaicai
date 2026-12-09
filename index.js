@@ -8887,6 +8887,33 @@
       color: #7c6658;
       line-height: 1.4;
     }
+
+    /* 补丁：QR 快捷栏平时收起（高度归零，内容下移补位），点输入框展开 */
+    html body #qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar {
+      position: static !important;
+      left: auto !important;
+      right: auto !important;
+      bottom: auto !important;
+      width: 100% !important;
+      display: flex !important;
+      order: -1 !important;
+      max-height: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      transition: max-height .2s ease .35s, opacity .15s ease .35s, visibility 0s linear .55s !important;
+    }
+    html body #form_sheld:focus-within #qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar#qr--bar {
+      max-height: 80px !important;
+      margin: 0 0 6px 0 !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      transition: max-height .2s ease, opacity .15s ease, visibility 0s !important;
+    }
   `;
   doc.head.appendChild(styleEl);
 
