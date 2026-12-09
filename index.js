@@ -8999,11 +8999,8 @@
       margin-bottom: 0 !important;
       min-height: 0 !important;
     }
-    .st-tb-pm-row2-empty {
-      display: none !important;
-    }
     .st-tb-pm-prompt-ctrl {
-      margin: 4px 0 0 0 !important;
+      margin: 0 !important;
       padding: 0 !important;
       flex: 0 0 auto !important;
       min-height: 0 !important;
@@ -9015,9 +9012,9 @@
     }
     .st-tb-pm-prompt-ctrl textarea {
       width: 100% !important;
-      height: 34dvh !important;
-      min-height: 180px !important;
-      max-height: 38dvh !important;
+      height: 43dvh !important;
+      min-height: 220px !important;
+      max-height: 46dvh !important;
       overflow-y: auto !important;
       -webkit-overflow-scrolling: touch !important;
       box-sizing: border-box !important;
@@ -74404,16 +74401,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             cPrompt.classList.add('st-tb-pm-prompt-ctrl');
           }
           const topBlock = directChildOf(row1, formRoot);
-          Array.from(formRoot.children).forEach((ch) => {
+          const children = Array.from(formRoot.children);
+          const promptIdx = cPrompt ? children.indexOf(cPrompt) : -1;
+          children.forEach((ch, idx) => {
             if (ch !== topBlock && ch !== cPrompt && !ch.contains(promptArea) && !ch.querySelector('textarea')) {
-              ch.classList.add('st-tb-pm-row2-compact');
-              const hasVisibleControl = Array.from(ch.querySelectorAll('input, select, textarea, button')).some((inp) => {
-                if (inp.type === 'hidden') return false;
-                const cs = win.getComputedStyle(inp);
-                return cs.display !== 'none' && cs.visibility !== 'hidden';
-              });
-              if (!hasVisibleControl && !(ch.textContent || '').trim()) {
-                ch.classList.add('st-tb-pm-row2-empty');
+              if (promptIdx === -1 || idx < promptIdx) {
+                ch.classList.add('st-tb-pm-row2-compact');
               }
             }
           });
