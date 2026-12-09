@@ -4079,6 +4079,53 @@
     }
     .st-se-float-bar.show { display: grid; }
     .st-se-float-bar .st-tb-mini-btn { text-align: center; justify-content: center; }
+    .st-se-inline-wrap {
+      display: block;
+      width: 100%;
+      margin: 4px 0 8px 0;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(128, 128, 128, 0.08);
+      border: 1px solid rgba(128, 128, 128, 0.28);
+      box-sizing: border-box;
+    }
+    .st-se-inline-ta {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      padding: 4px 6px;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      line-height: inherit;
+      resize: none;
+      overflow-y: hidden;
+      box-sizing: border-box;
+    }
+    .st-se-inline-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .st-se-inline-btn {
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.4;
+      border: 1px solid rgba(128, 128, 128, 0.3);
+      background: rgba(128, 128, 128, 0.14);
+      color: inherit;
+      cursor: pointer;
+    }
+    .st-se-inline-btn.primary {
+      background: var(--tb-accent, #5b8cff);
+      border-color: transparent;
+      color: #fff;
+    }
     .st-se-multi-bar {
       position: fixed;
       left: 50%;
@@ -72620,7 +72667,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   let sePendingTapTimer = null;
   const onChatParaClick = (e) => {
     if (config.storyQuickBarEnabled === false) return;
-    if (e.target && e.target.closest && e.target.closest('#st-tb-root')) return;
+    if (e.target && e.target.closest && (e.target.closest('#st-tb-root') || e.target.closest('.st-se-inline-wrap'))) return;
 
     const para = e.target && e.target.closest ? e.target.closest('#chat .mes_text p, #chat .mes_text blockquote') : null;
     if (!para) {
@@ -72775,36 +72822,205 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       if (seMultiBar) seMultiBar.classList.add('show');
     });
   }
+  let activeInlineEdit = null;
+  const closeInlineParaEditor = () => {
+    if (!activeInlineEdit) return;
+    try {
+      if (activeInlineEdit.wrap && activeInlineEdit.wrap.parentNode) activeInlineEdit.wrap.remove();
+      if (activeInlineEdit.para) activeInlineEdit.para.style.display = activeInlineEdit.origDisplay || '';
+    } catch (_) {}
+    activeInlineEdit = null;
+  };
+  const isExternalScriptWidget = (el) => {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.matches('button, [role="button"], .st-tb-masked, [data-dp], [data-comment]')) return true;
+    const cls = String(el.className || '');
+    return /(dp-|duanping|comment|danmu|badge|pill|widget|toolbar)/i.test(cls);
+  };
+  const getCleanParaTextAndWidgets = (para) => {
+    const widgets = [];
+    Array.from(para.children || []).forEach((ch) => {
+      if (isExternalScriptWidget(ch)) widgets.push(ch);
+    });
+    const clone = para.cloneNode(true);
+    Array.from(clone.querySelectorAll('*')).forEach((el) => {
+      if (isExternalScriptWidget(el)) el.remove();
+    });
+    const cleanText = String(clone.innerText || clone.textContent || '').trim();
+    return { cleanText, widgets };
+  };
+  const stripMdForMatch = (s) => String(s || '')
+    .replace(/[*_`~]/g, '')
+    .replace(/<\/?(q|em|strong|b|i|u|s|span|font|mark)[^>]*>/gi, '')
+    .replace(/^\s*>+\s*/gm, '')
+    .trim();
+  const findParaSegmentInRaw = (rawMes, cleanText) => {
+    const raw = String(rawMes || '');
+    if (!cleanText) return null;
+    const exactIdx = raw.indexOf(cleanText);
+    if (exactIdx >= 0) {
+      return { start: exactIdx, end: exactIdx + cleanText.length, rawSeg: raw.slice(exactIdx, exactIdx + cleanText.length) };
+    }
+    const lines = raw.split('\n');
+    let offset = 0;
+    const targetNorm = stripMdForMatch(cleanText);
+    const headNeedle = targetNorm.slice(0, Math.min(18, targetNorm.length));
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const lineNorm = stripMdForMatch(line);
+      if (lineNorm && (lineNorm === targetNorm || (headNeedle.length >= 6 && lineNorm.includes(headNeedle)))) {
+        return { start: offset, end: offset + line.length, rawSeg: line };
+      }
+      offset += line.length + 1;
+    }
+    return null;
+  };
+  const persistRawMesWithoutFullRerender = async (mid, nextRaw) => {
+    const ctx = getContext();
+    const chat = Array.isArray(ctx?.chat) ? ctx.chat : null;
+    if (!chat || !chat[mid]) return false;
+    chat[mid].mes = nextRaw;
+    if (Array.isArray(chat[mid].swipes) && typeof chat[mid].swipe_id === 'number') {
+      chat[mid].swipes[chat[mid].swipe_id] = nextRaw;
+    }
+    try {
+      if (typeof ctx.saveChat === 'function') await ctx.saveChat();
+      else if (typeof win.saveChatConditional === 'function') await win.saveChatConditional();
+    } catch (_) {}
+    try { if (typeof scheduleStatsSync === 'function') scheduleStatsSync(); } catch (_) {}
+    return true;
+  };
+  const startInlineParaEdit = (mid, paraEl) => {
+    if (!paraEl || mid < 0) return;
+    closeInlineParaEditor();
+    const ctx = getContext();
+    const rawMes = String(ctx?.chat?.[mid]?.mes || '');
+    const { cleanText, widgets } = getCleanParaTextAndWidgets(paraEl);
+    const seg = findParaSegmentInRaw(rawMes, cleanText);
+    if (!seg) {
+      openCleanStoryEditor(mid, cleanText);
+      cmNotify('该段含复杂格式，已为你打开纯净编辑窗');
+      return;
+    }
+    const origDisplay = paraEl.style.display || '';
+    paraEl.style.display = 'none';
+
+    const wrap = doc.createElement('div');
+    wrap.className = 'st-se-inline-wrap';
+    const ta = doc.createElement('textarea');
+    ta.className = 'st-se-inline-ta';
+    ta.value = seg.rawSeg;
+    const actions = doc.createElement('div');
+    actions.className = 'st-se-inline-actions';
+    const fullBtn = doc.createElement('button');
+    fullBtn.type = 'button';
+    fullBtn.className = 'st-se-inline-btn';
+    fullBtn.textContent = '整层弹窗';
+    const cancelBtn = doc.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'st-se-inline-btn';
+    cancelBtn.textContent = '取消';
+    const saveBtn = doc.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'st-se-inline-btn primary';
+    saveBtn.textContent = '保存';
+    actions.append(fullBtn, cancelBtn, saveBtn);
+    wrap.append(ta, actions);
+
+    paraEl.parentNode.insertBefore(wrap, paraEl.nextSibling);
+    const syncTaHeight = () => {
+      ta.style.height = 'auto';
+      ta.style.height = Math.max(44, ta.scrollHeight) + 'px';
+    };
+    syncTaHeight();
+    ta.addEventListener('input', syncTaHeight);
+    activeInlineEdit = { mid, para: paraEl, wrap, origDisplay };
+
+    cancelBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closeInlineParaEditor();
+    });
+    fullBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      closeInlineParaEditor();
+      openCleanStoryEditor(mid, cleanText);
+    });
+    saveBtn.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      const latestRaw = String(getContext()?.chat?.[mid]?.mes || '');
+      const latestSeg = findParaSegmentInRaw(latestRaw, cleanText) || seg;
+      const editedText = ta.value;
+      pushUndoSnapshot(mid, latestRaw);
+      const nextRaw = latestRaw.slice(0, latestSeg.start) + editedText + latestRaw.slice(latestSeg.end);
+      await persistRawMesWithoutFullRerender(mid, nextRaw);
+
+      // 仅原位更新当前段落 DOM，绝不重刷整层，完整保留段评等其他脚本的 DOM
+      try {
+        const curCtx = getContext();
+        const msgObj = curCtx?.chat?.[mid];
+        if (msgObj && typeof curCtx.messageFormatting === 'function') {
+          const rendered = curCtx.messageFormatting(editedText, msgObj.name, msgObj.is_system, msgObj.is_user, mid);
+          const tmp = doc.createElement('div');
+          tmp.innerHTML = rendered;
+          if (tmp.children.length === 1 && tmp.firstElementChild.matches('p, blockquote')) {
+            paraEl.innerHTML = tmp.firstElementChild.innerHTML;
+          } else if (tmp.children.length === 0) {
+            paraEl.textContent = editedText;
+          } else {
+            paraEl.innerHTML = tmp.innerHTML;
+          }
+        } else {
+          paraEl.textContent = editedText;
+        }
+        widgets.forEach((w) => {
+          try { paraEl.appendChild(w); } catch (_) {}
+        });
+      } catch (_) {
+        paraEl.textContent = editedText;
+      }
+      closeInlineParaEditor();
+      cmNotify('已原位保存该段（不影响其他脚本）');
+    });
+    setTimeout(() => {
+      try {
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+      } catch (_) {}
+    }, 20);
+  };
+
   if (seActEdit) {
     seActEdit.addEventListener('click', (e) => {
       e.stopPropagation();
       const mid = seActiveMesId;
-      const snip = String(seActiveParaEl?.innerText || '').trim();
+      const paraEl = seActiveParaEl;
       hideSeFloatBar();
-      if (mid >= 0) openCleanStoryEditor(mid, snip);
+      if (mid >= 0 && paraEl) startInlineParaEdit(mid, paraEl);
+      else if (mid >= 0) openCleanStoryEditor(mid, '');
     });
   }
   if (seActDel) {
     seActDel.addEventListener('click', async (e) => {
       e.stopPropagation();
       const mid = seActiveMesId;
-      const txt = String(seActiveParaEl?.innerText || '').trim();
+      const paraEl = seActiveParaEl;
       hideSeFloatBar();
-      if (mid < 0 || !txt) return;
+      if (mid < 0 || !paraEl) return;
+      const { cleanText } = getCleanParaTextAndWidgets(paraEl);
+      if (!cleanText) return;
       const ctx = getContext();
       const raw = String(ctx?.chat?.[mid]?.mes || '');
-      const parsed = splitVisibleAndHidden(raw);
-      const pos = parsed.visibleText.indexOf(txt);
-      if (pos < 0) {
-        openCleanStoryEditor(mid, txt);
+      const seg = findParaSegmentInRaw(raw, cleanText);
+      if (!seg) {
+        openCleanStoryEditor(mid, cleanText);
         cmNotify('该段含格式符号，已为你定位到纯净编辑窗');
         return;
       }
       pushUndoSnapshot(mid, raw);
-      const nextVis = (parsed.visibleText.slice(0, pos) + parsed.visibleText.slice(pos + txt.length)).replace(/\n{3,}/g, '\n\n').trim();
-      const nextRaw = reassembleVisibleAndHidden(nextVis, parsed);
-      await saveMessageRawText(mid, nextRaw);
-      cmNotify('已删除该段（点“编辑本段 -> 撤销还原”可撤回）');
+      const nextRaw = (raw.slice(0, seg.start) + raw.slice(seg.end)).replace(/\n{3,}/g, '\n\n').trim();
+      await persistRawMesWithoutFullRerender(mid, nextRaw);
+      try { paraEl.remove(); } catch (_) {}
+      cmNotify('已删除该段（未重刷整层，不影响其他脚本）');
     });
   }
   if (seActReroll) {
@@ -74487,6 +74703,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   }
 
   const cleanup = () => {
+    closeInlineParaEditor();
     doc.removeEventListener('click', onChatParaClick);
     exitSeMultiMode();
     doc.documentElement.classList.remove('st-tb-char-gallery');
