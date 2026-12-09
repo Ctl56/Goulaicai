@@ -72859,7 +72859,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     if (!cleanText) return null;
     const exactIdx = raw.indexOf(cleanText);
     if (exactIdx >= 0) {
-      return { start: exactIdx, end: exactIdx + cleanText.length, rawSeg: raw.slice(exactIdx, exactIdx + cleanText.length) };
+      let lineStart = raw.lastIndexOf('\n', exactIdx - 1);
+      lineStart = lineStart < 0 ? 0 : lineStart + 1;
+      const prefix = raw.slice(lineStart, exactIdx);
+      const start = /^[\u3000\s]+$/.test(prefix) ? lineStart : exactIdx;
+      return { start, end: exactIdx + cleanText.length, rawSeg: raw.slice(start, exactIdx + cleanText.length) };
     }
     const lines = raw.split('\n');
     let offset = 0;
@@ -72949,12 +72953,15 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       ev.stopPropagation();
       const latestRaw = String(getContext()?.chat?.[mid]?.mes || '');
       const latestSeg = findParaSegmentInRaw(latestRaw, cleanText) || seg;
-      const editedText = ta.value;
+      // 防止连续半角空格触发 Markdown 代码块，自动转为全角首行缩进
+      const editedText = ta.value
+        .replace(/^[ ]{2,}/gm, '\u3000\u3000')
+        .replace(/^[ ]/gm, '');
       pushUndoSnapshot(mid, latestRaw);
       const nextRaw = latestRaw.slice(0, latestSeg.start) + editedText + latestRaw.slice(latestSeg.end);
       await persistRawMesWithoutFullRerender(mid, nextRaw);
 
-      // 仅原位更新当前段落 DOM，绝不重刷整层，完整保留段评等其他脚本的 DOM
+      // 仅原位更新当前段落 DOM，绝不重刷整层，完整保留段评等其他脚本的 DOM 与首行缩进
       try {
         const curCtx = getContext();
         const msgObj = curCtx?.chat?.[mid];
@@ -72979,7 +72986,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         paraEl.textContent = editedText;
       }
       closeInlineParaEditor();
-      cmNotify('已原位保存该段（不影响其他脚本）');
+      cmNotify('已原位保存该段');
     });
     setTimeout(() => {
       try {
@@ -73020,7 +73027,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       const nextRaw = (raw.slice(0, seg.start) + raw.slice(seg.end)).replace(/\n{3,}/g, '\n\n').trim();
       await persistRawMesWithoutFullRerender(mid, nextRaw);
       try { paraEl.remove(); } catch (_) {}
-      cmNotify('已删除该段（未重刷整层，不影响其他脚本）');
+      cmNotify('已删除该段');
     });
   }
   if (seActReroll) {
