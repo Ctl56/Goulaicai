@@ -8987,24 +8987,46 @@
     .st-tb-pm-top-grid .notes {
       display: none !important;
     }
+    .st-tb-pm-top-block {
+      margin: 0 !important;
+      padding: 0 !important;
+      min-height: 0 !important;
+      height: auto !important;
+    }
     .st-tb-pm-row2-compact {
       margin: 0 !important;
       padding: 0 !important;
       min-height: 0 !important;
       height: auto !important;
       flex: 0 0 auto !important;
+      gap: 0 !important;
     }
-    .st-tb-pm-row2-compact > * {
+    .st-tb-pm-row2-compact * {
       margin-top: 0 !important;
       margin-bottom: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
       min-height: 0 !important;
     }
+    .st-tb-pm-row2-pill {
+      display: flex !important;
+      justify-content: flex-end !important;
+      align-items: center !important;
+      line-height: 1.2 !important;
+    }
+    .st-tb-pm-between-hide {
+      display: none !important;
+    }
     .st-tb-pm-prompt-ctrl {
-      margin: 0 !important;
+      margin: 2px 0 0 0 !important;
       padding: 0 !important;
       flex: 0 0 auto !important;
       min-height: 0 !important;
       height: auto !important;
+    }
+    .st-tb-pm-prompt-ctrl > *:not(textarea) {
+      margin-top: 0 !important;
+      padding-top: 0 !important;
     }
     .st-tb-pm-prompt-ctrl > label {
       margin-top: 0 !important;
@@ -9012,9 +9034,9 @@
     }
     .st-tb-pm-prompt-ctrl textarea {
       width: 100% !important;
-      height: 43dvh !important;
-      min-height: 220px !important;
-      max-height: 46dvh !important;
+      height: 52dvh !important;
+      min-height: 280px !important;
+      max-height: 56dvh !important;
       overflow-y: auto !important;
       -webkit-overflow-scrolling: touch !important;
       box-sizing: border-box !important;
@@ -74401,12 +74423,24 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             cPrompt.classList.add('st-tb-pm-prompt-ctrl');
           }
           const topBlock = directChildOf(row1, formRoot);
+          if (topBlock && topBlock !== row1) topBlock.classList.add('st-tb-pm-top-block');
           const children = Array.from(formRoot.children);
           const promptIdx = cPrompt ? children.indexOf(cPrompt) : -1;
           children.forEach((ch, idx) => {
             if (ch !== topBlock && ch !== cPrompt && !ch.contains(promptArea) && !ch.querySelector('textarea')) {
-              if (promptIdx === -1 || idx < promptIdx) {
+              if (promptIdx !== -1 && idx < promptIdx) {
                 ch.classList.add('st-tb-pm-row2-compact');
+                const hasCtl = Array.from(ch.querySelectorAll('input, select, textarea, button, i, svg, img')).some((el) => {
+                  if (el.type === 'hidden') return false;
+                  const cs = win.getComputedStyle(el);
+                  return cs.display !== 'none' && cs.visibility !== 'hidden';
+                });
+                const txt = (ch.textContent || '').trim();
+                if (!hasCtl && !txt) {
+                  ch.classList.add('st-tb-pm-between-hide');
+                } else if (!hasCtl && txt) {
+                  ch.classList.add('st-tb-pm-row2-pill');
+                }
               }
             }
           });
