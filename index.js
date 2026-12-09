@@ -4835,7 +4835,7 @@
       position: fixed !important;
       left: 50% !important;
       top: 50% !important;
-      transform: translate(-50%, -50%) !important;
+      transform: translate3d(-50%, -50%, 0) !important;
       display: grid !important;
       grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
       gap: 10px 4px !important;
@@ -4844,17 +4844,15 @@
       width: min(284px, calc(100vw - 38px)) !important;
       max-width: min(284px, calc(100vw - 38px)) !important;
       min-height: 280px !important;
-      max-height: min(74vh, 460px) !important;
-      overflow-y: auto !important;
-      overscroll-behavior: contain !important;
+      overflow: visible !important;
       padding: 20px 14px 18px !important;
       border-radius: 38px !important;
-      background: rgba(22, 22, 26, 0.72) !important;
-      backdrop-filter: blur(30px) saturate(185%) !important;
-      -webkit-backdrop-filter: blur(30px) saturate(185%) !important;
+      background: rgba(24, 24, 28, 0.62) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+      backdrop-filter: blur(28px) saturate(180%) !important;
       border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.24) !important;
-      animation: st-ios-dock-in 0.22s cubic-bezier(0.28, 1.28, 0.54, 1) both !important;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.30), inset 0 0.5px 0 rgba(255, 255, 255, 0.25) !important;
+      animation: none !important;
       box-sizing: border-box !important;
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-spacer {
@@ -5771,8 +5769,8 @@
       -webkit-text-stroke: 0 transparent !important;
       border-radius: var(--st-mask-bar-rad, 3px) !important;
       padding: var(--st-mask-bar-py, 0px) var(--st-mask-bar-px, 3px) !important;
-      line-height: 1.25 !important;
-      overflow: hidden !important;
+      line-height: inherit !important;
+      overflow: visible !important;
       user-select: none !important;
       -webkit-user-select: none !important;
     }
@@ -5802,7 +5800,8 @@
       box-shadow: none !important;
       padding: 0 4px !important;
       border-radius: 5px !important;
-      overflow: hidden !important;
+      line-height: inherit !important;
+      overflow: visible !important;
       user-select: none !important;
       -webkit-user-select: none !important;
     }
