@@ -8915,63 +8915,33 @@
       transition: max-height .2s ease, opacity .15s ease, visibility 0s !important;
     }
 
-    /* 补丁：预设提示词编辑弹窗 — 姓名独占第一行，角色/触发器/位置并排第二行 */
-    .st-tb-pm-edit-form,
-    .completion_prompt_manager_popup_entry_form {
-      display: flex !important;
-      flex-wrap: wrap !important;
-      align-items: flex-start !important;
-      gap: 10px 8px !important;
-    }
-    .st-tb-pm-edit-form > .st-tb-pm-name-ctrl,
+    /* 补丁：预设提示词编辑弹窗 — 仅让姓名独占第一行，角色/触发器/位置留在第二行，不动正文框 */
+    .st-tb-pm-name-ctrl,
     .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_name) {
-      order: 1 !important;
+      grid-column: 1 / -1 !important;
       flex: 0 0 100% !important;
       width: 100% !important;
       max-width: 100% !important;
       min-width: 0 !important;
       box-sizing: border-box !important;
     }
-    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl,
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_role),
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_triggers),
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_position) {
-      order: 2 !important;
-      flex: 1 1 calc(33.333% - 6px) !important;
-      width: calc(33.333% - 6px) !important;
-      max-width: calc(33.333% - 6px) !important;
-      min-width: 0 !important;
-      box-sizing: border-box !important;
-    }
-    .st-tb-pm-edit-form > .st-tb-pm-name-ctrl input,
-    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl input,
-    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl select,
-    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl button,
-    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl .select2-container,
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_name) input,
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_role) select,
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_triggers) select,
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_triggers) button,
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_position) select {
+    .st-tb-pm-name-ctrl input,
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_name) input {
       width: 100% !important;
       max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .st-tb-pm-meta-ctrl {
       min-width: 0 !important;
       box-sizing: border-box !important;
     }
-    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl small {
-      display: block !important;
-      font-size: 11px !important;
-      line-height: 1.35 !important;
-      word-break: break-word !important;
+    .st-tb-pm-edit-row-flex > .st-tb-pm-meta-ctrl {
+      flex: 1 1 0 !important;
     }
-    .st-tb-pm-edit-form > .st-tb-pm-extra-ctrl {
-      order: 3 !important;
-      min-width: 0 !important;
-    }
-    .st-tb-pm-edit-form > .st-tb-pm-prompt-ctrl,
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_prompt) {
-      order: 4 !important;
-      flex: 0 0 100% !important;
+    .st-tb-pm-meta-ctrl select,
+    .st-tb-pm-meta-ctrl button,
+    .st-tb-pm-meta-ctrl input,
+    .st-tb-pm-meta-ctrl .select2-container {
       width: 100% !important;
       max-width: 100% !important;
       min-width: 0 !important;
@@ -74283,8 +74253,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           while (cur && cur !== doc.body) { arr.push(cur); cur = cur.parentElement; }
           return arr;
         };
-        const a1 = getAncestors(nEl), a2 = getAncestors(rEl), a3 = getAncestors(pEl), a4 = getAncestors(promptArea);
-        const lca = a1.find(el => a2.includes(el) && a3.includes(el) && a4.includes(el));
+        const a1 = getAncestors(nEl), a2 = getAncestors(rEl), a3 = getAncestors(pEl);
+        const lca = a1.find(el => a2.includes(el) && a3.includes(el));
         if (!lca) return;
         const directChildOfLca = (el) => {
           let cur = el;
@@ -74295,19 +74265,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         const cRole = directChildOfLca(rEl);
         const cPos = directChildOfLca(pEl);
         const cTrig = tEl ? directChildOfLca(tEl) : null;
-        const cPrompt = directChildOfLca(promptArea);
         if (!cName || !cRole || !cPos || cName === cRole || cRole === cPos) return;
-        lca.classList.add('st-tb-pm-edit-form');
+        if (cName.contains(promptArea) || cRole.contains(promptArea) || cPos.contains(promptArea)) return;
+        const lcaDisp = win.getComputedStyle(lca).display || '';
+        if (lcaDisp.includes('flex')) lca.classList.add('st-tb-pm-edit-row-flex');
         cName.classList.add('st-tb-pm-name-ctrl');
         cRole.classList.add('st-tb-pm-meta-ctrl');
-        if (cTrig && cTrig !== cName && cTrig !== cPrompt) cTrig.classList.add('st-tb-pm-meta-ctrl');
+        if (cTrig && cTrig !== cName && !cTrig.contains(promptArea)) cTrig.classList.add('st-tb-pm-meta-ctrl');
         cPos.classList.add('st-tb-pm-meta-ctrl');
-        if (cPrompt && cPrompt !== cName) cPrompt.classList.add('st-tb-pm-prompt-ctrl');
-        Array.from(lca.children).forEach((ch) => {
-          if (ch !== cName && ch !== cRole && ch !== cTrig && ch !== cPos && ch !== cPrompt) {
-            ch.classList.add('st-tb-pm-extra-ctrl');
-          }
-        });
       });
     } catch (_) {}
   };
