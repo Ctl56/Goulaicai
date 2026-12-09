@@ -3197,10 +3197,110 @@
     activeFontId: '',
   };
 
+  const SERVER_BACKUP_KEY = 'goulaicai_backup_v1';
+  const CFG_BACKUP_DB_NAME = 'st_tb_cfg_backup_db_v1';
+  const scoreConfigProgress = (c) => {
+    if (!c || typeof c !== 'object') return 0;
+    let s = 0;
+    const owned = (Array.isArray(c.puppyOwnedOutfits) ? c.puppyOwnedOutfits.length : 0)
+      + (Array.isArray(c.puppyOwnedAccs) ? c.puppyOwnedAccs.length : 0)
+      + (Array.isArray(c.puppyOwnedCompanions) ? c.puppyOwnedCompanions.length : 0)
+      + (Array.isArray(c.puppyOwnedTrails) ? Math.max(0, c.puppyOwnedTrails.length - 1) : 0)
+      + (Array.isArray(c.puppyOwnedBubbles) ? c.puppyOwnedBubbles.length : 0)
+      + (Array.isArray(c.puppyOwnedAvatarFrames) ? c.puppyOwnedAvatarFrames.length : 0)
+      + (Array.isArray(c.puppyUnlockedTitles) ? c.puppyUnlockedTitles.length : 0);
+    s += owned * 10;
+    if (Array.isArray(c.puppyFriends) && c.puppyFriends.length) s += c.puppyFriends.length * 15;
+    if (Number(c.puppyCoins) > 0) s += 20;
+    if (Number(c.puppyAffinity) > 0) s += 30;
+    if (c.puppyName && String(c.puppyName).trim() && String(c.puppyName).trim() !== String(defaultConfig.puppyName || '').trim()) s += 15;
+    if (c.puppyPersonality && String(c.puppyPersonality).trim()) s += 15;
+    if (c.puppyOutfit && c.puppyOutfit !== 'none') s += 10;
+    if (Array.isArray(c.puppyAccs) && c.puppyAccs.length) s += 10;
+    if (c.puppyCompanion && c.puppyCompanion !== 'none') s += 10;
+    const st = c.puppyStats || {};
+    if ((Number(st.pets) || 0) + (Number(st.cares) || 0) + (Number(st.games) || 0) + (Number(st.coinsEarned) || 0) > 0) s += 20;
+    if (c.puppyGarden && (Number(c.puppyGarden.stage) > 0 || c.puppyGarden.flowerId)) s += 10;
+    if ((c.puppyDiary && Object.keys(c.puppyDiary).length) || (c.puppyAlbum && Object.keys(c.puppyAlbum).length) || (c.puppyDualAlbum && Object.keys(c.puppyDualAlbum).length) || (c.puppyCurios && Object.keys(c.puppyCurios).length)) s += 15;
+    if (c.puppyCloudId && /^[a-zA-Z0-9_-]{4,40}$/.test(c.puppyCloudId)) s += 5;
+    if (c.maskWords && String(c.maskWords).trim()) s += 5;
+    if (Array.isArray(c.maskStyleGroups) && c.maskStyleGroups.length) s += 5;
+    if (Array.isArray(c.fontRecipes) && c.fontRecipes.length) s += 5;
+    if (Array.isArray(c.novelBooks) && c.novelBooks.length) s += 5;
+    return s;
+  };
+  const readServerBackupSync = () => {
+    try {
+      const ctx = win.SillyTavern?.getContext?.();
+      const raw = ctx?.extensionSettings?.[SERVER_BACKUP_KEY];
+      if (!raw) return null;
+      const obj = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      return (obj && typeof obj === 'object') ? obj : null;
+    } catch (_) { return null; }
+  };
+  const stripHeavyBase64ForServer = (val, depth = 0) => {
+    if (depth > 8 || val == null) return val;
+    if (typeof val === 'string') {
+      if (val.startsWith('data:image/') && val.length > 8000) return '';
+      return val;
+    }
+    if (Array.isArray(val)) return val.map(item => stripHeavyBase64ForServer(item, depth + 1));
+    if (typeof val === 'object') {
+      const out = {};
+      Object.keys(val).forEach(k => {
+        if (k === 'puppyDmHistory' && val[k] && typeof val[k] === 'object') {
+          const dmSlim = {};
+          Object.keys(val[k]).forEach(fid => {
+            const arr = val[k][fid];
+            if (!Array.isArray(arr)) return;
+            dmSlim[fid] = arr.slice(-25).map(m => (m && typeof m === 'object' ? { ...m, img: (typeof m.img === 'string' && m.img.startsWith('data:image/') && m.img.length > 2000) ? '' : m.img } : m));
+          });
+          out[k] = dmSlim;
+        } else {
+          out[k] = stripHeavyBase64ForServer(val[k], depth + 1);
+        }
+      });
+      return out;
+    }
+    return val;
+  };
+
+  let __stConfigCorruptLock = false;
+  let __stStartupHydrating = true;
+  let __stRecoveredFromBackupSource = '';
   let config = { ...defaultConfig };
+  let __localRawSaved = '';
+  let __localParsedOk = false;
   try {
-    const saved = win.localStorage.getItem(STORAGE_KEY);
-    if (saved) config = { ...defaultConfig, ...JSON.parse(saved) };
+    __localRawSaved = win.localStorage.getItem(STORAGE_KEY) || '';
+    if (__localRawSaved) {
+      const parsedLocal = JSON.parse(__localRawSaved);
+      if (parsedLocal && typeof parsedLocal === 'object') {
+        config = { ...defaultConfig, ...parsedLocal };
+        __localParsedOk = true;
+      } else {
+        __stConfigCorruptLock = true;
+      }
+    }
+  } catch (_) {
+    if (__localRawSaved && __localRawSaved.length > 2) {
+      __stConfigCorruptLock = true;
+      try { win.localStorage.setItem(STORAGE_KEY + '_corrupt_bak', __localRawSaved); } catch (__) {}
+    }
+  }
+  // 启动同步防丢检查：若 localStorage 为空/损坏/接近重置，立即尝试从酒馆服务端 extensionSettings 恢复
+  try {
+    const srvBak = readServerBackupSync();
+    if (srvBak) {
+      const localScore = __localParsedOk ? scoreConfigProgress(config) : -1;
+      const srvScore = scoreConfigProgress(srvBak);
+      if (!__localParsedOk || (localScore <= 5 && srvScore >= 15)) {
+        config = { ...defaultConfig, ...srvBak };
+        __stConfigCorruptLock = false;
+        __stRecoveredFromBackupSource = '酒馆服务端备份';
+        try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (__) {}
+      }
+    }
   } catch (_) {}
   try {
     const hidFlag = win.localStorage.getItem('st_tb_pup_hidden_v1');
@@ -3325,48 +3425,154 @@
     });
   };
 
-  const saveConfig = () => {
+  const cfgBackupIdb = {
+    _dbP: null,
+    open() {
+      if (this._dbP) return this._dbP;
+      if (!win.indexedDB) return Promise.resolve(null);
+      this._dbP = new Promise((resolve) => {
+        try {
+          const req = win.indexedDB.open(CFG_BACKUP_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('snapshots')) db.createObjectStore('snapshots');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+      return this._dbP;
+    },
+    async put(key, val) {
+      if (!key || !val) return;
+      try {
+        const db = await this.open();
+        if (!db) return;
+        await new Promise((resolve) => {
+          const tx = db.transaction('snapshots', 'readwrite');
+          tx.objectStore('snapshots').put(val, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (_) {}
+    },
+    async get(key) {
+      if (!key) return null;
+      try {
+        const db = await this.open();
+        if (!db) return null;
+        return await new Promise((resolve) => {
+          const tx = db.transaction('snapshots', 'readonly');
+          const req = tx.objectStore('snapshots').get(key);
+          req.onsuccess = () => resolve((req.result && typeof req.result === 'object') ? req.result : null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) { return null; }
+    },
+  };
+
+  let __srvBackupTimer = null;
+  let __idbBackupTimer = null;
+  const flushServerBackupNow = (force = false) => {
+    try {
+      const ctx = win.SillyTavern?.getContext?.();
+      if (!ctx || !ctx.extensionSettings) return false;
+      const curScore = scoreConfigProgress(config);
+      if (!force) {
+        if (__stConfigCorruptLock || __stStartupHydrating) return false;
+        const prev = readServerBackupSync();
+        const prevScore = scoreConfigProgress(prev);
+        if (prevScore >= 15 && curScore <= 5) return false;
+      }
+      const slim = stripHeavyBase64ForServer(config);
+      slim.__glcBackupTs = Date.now();
+      slim.__glcBackupScore = curScore;
+      ctx.extensionSettings[SERVER_BACKUP_KEY] = slim;
+      if (typeof ctx.saveSettingsDebounced === 'function') ctx.saveSettingsDebounced();
+      else if (typeof win.saveSettingsDebounced === 'function') win.saveSettingsDebounced();
+      return true;
+    } catch (_) { return false; }
+  };
+  const flushIdbBackupNow = (force = false) => {
+    try {
+      if (!force && (__stConfigCorruptLock || __stStartupHydrating)) return;
+      const curScore = scoreConfigProgress(config);
+      const snap = JSON.parse(JSON.stringify(config));
+      snap.__glcBackupTs = Date.now();
+      snap.__glcBackupScore = curScore;
+      cfgBackupIdb.get('latest').then(prev => {
+        const prevScore = scoreConfigProgress(prev);
+        if (!force && prevScore >= 15 && curScore <= 5) return;
+        cfgBackupIdb.put('latest', snap);
+        if (curScore >= 15 || force) cfgBackupIdb.put('prev_rich', snap);
+      }).catch(() => {});
+    } catch (_) {}
+  };
+  const scheduleRedundantBackups = (force = false) => {
+    if (force) {
+      clearTimeout(__srvBackupTimer);
+      clearTimeout(__idbBackupTimer);
+      flushIdbBackupNow(true);
+      flushServerBackupNow(true);
+      return;
+    }
+    clearTimeout(__idbBackupTimer);
+    __idbBackupTimer = setTimeout(() => flushIdbBackupNow(false), 600);
+    clearTimeout(__srvBackupTimer);
+    __srvBackupTimer = setTimeout(() => flushServerBackupNow(false), 2400);
+  };
+
+  const saveConfig = (opts = {}) => {
+    const force = Boolean(opts && opts.force);
+    if (__stConfigCorruptLock && !force) return;
+    if (force) __stConfigCorruptLock = false;
     if (typeof scheduleCloudPupPush === 'function') scheduleCloudPupPush();
     try { win.localStorage.setItem('st_tb_pup_hidden_v1', config.puppyDesktopHidden ? '1' : '0'); } catch (_) {}
     try { offloadDmImagesToIdb(); } catch (_) {}
+    let lsSaved = false;
     try {
       win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-      return;
+      lsSaved = true;
     } catch (_) {}
-    // localStorage 满容自愈：优先清理较早的私聊大图缓存，确保隐藏小狗、私信已读、面板尺寸等核心配置绝不丢失
-    try {
-      const dmHist = config.puppyDmHistory;
-      if (dmHist && typeof dmHist === 'object') {
-        const imgs = [];
-        Object.keys(dmHist).forEach(fid => {
-          const arr = dmHist[fid];
-          if (!Array.isArray(arr)) return;
-          arr.forEach(m => {
-            if (m && typeof m.img === 'string' && m.img.length > 200) {
-              imgs.push({ m, ts: Number(m.ts || 0) });
+    if (!lsSaved) {
+      // localStorage 满容自愈：优先清理较早的私聊大图缓存，确保隐藏小狗、私信已读、面板尺寸等核心配置绝不丢失
+      try {
+        const dmHist = config.puppyDmHistory;
+        if (dmHist && typeof dmHist === 'object') {
+          const imgs = [];
+          Object.keys(dmHist).forEach(fid => {
+            const arr = dmHist[fid];
+            if (!Array.isArray(arr)) return;
+            arr.forEach(m => {
+              if (m && typeof m.img === 'string' && m.img.length > 200) {
+                imgs.push({ m, ts: Number(m.ts || 0) });
+              }
+            });
+          });
+          imgs.sort((a, b) => a.ts - b.ts);
+          for (let i = 0; i < imgs.length; i++) {
+            imgs[i].m.img = '';
+            if (!imgs[i].m.text) imgs[i].m.text = '[图片缓存已自动清理以释放空间]';
+            try {
+              win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+              lsSaved = true;
+              break;
+            } catch (_) {}
+          }
+        }
+        // 极端情况：若仍超限，裁剪私聊记录至每好友最近 30 条后再试
+        if (!lsSaved && dmHist && typeof dmHist === 'object') {
+          Object.keys(dmHist).forEach(fid => {
+            if (Array.isArray(dmHist[fid]) && dmHist[fid].length > 30) {
+              dmHist[fid] = dmHist[fid].slice(-30);
             }
           });
-        });
-        imgs.sort((a, b) => a.ts - b.ts);
-        for (let i = 0; i < imgs.length; i++) {
-          imgs[i].m.img = '';
-          if (!imgs[i].m.text) imgs[i].m.text = '[图片缓存已自动清理以释放空间]';
-          try {
-            win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-            return;
-          } catch (_) {}
+          win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+          lsSaved = true;
         }
-      }
-      // 极端情况：若仍超限，裁剪私聊记录至每好友最近 30 条后再试
-      if (dmHist && typeof dmHist === 'object') {
-        Object.keys(dmHist).forEach(fid => {
-          if (Array.isArray(dmHist[fid]) && dmHist[fid].length > 30) {
-            dmHist[fid] = dmHist[fid].slice(-30);
-          }
-        });
-        win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
+    scheduleRedundantBackups(force);
   };
 
   let bookmarkMap = {};
@@ -10185,8 +10391,9 @@
             <button class="st-px-btn care" id="st-tb-data-export" type="button">导出存档 (JSON)</button>
             <button class="st-px-btn" id="st-tb-data-import" type="button">导入恢复存档</button>
           </div>
+          <button class="st-px-btn" id="st-tb-data-cloud-restore" type="button" style="width:100%;margin-bottom:5px;">从云端找回小狗（凭旧好友码 / 串门码）</button>
           <input id="st-tb-data-file" type="file" accept=".json,application/json" style="display:none;" />
-          <div class="st-px-note">小狗速度与透明度独立生效，建议定期导出 JSON 备份收藏与相册。</div>
+          <div class="st-px-note">已开启本地 + IndexedDB + 酒馆服务端三层自动防丢备份；若意外重置且云端有旧数据，可点上方按钮凭旧好友码找回小狗。</div>
         </div>
       </div>
     </div>
@@ -40277,7 +40484,9 @@
   const ensureMyCloudId = () => {
     if (!config.puppyCloudId || !/^[a-zA-Z0-9_-]{4,40}$/.test(config.puppyCloudId)) {
       config.puppyCloudId = 'pup_' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
-      try { saveConfig(); } catch (_) {}
+      if (!__stConfigCorruptLock && !__stStartupHydrating) {
+        try { saveConfig(); } catch (_) {}
+      }
     }
     return config.puppyCloudId;
   };
@@ -44433,7 +44642,7 @@
           <button type="button" class="st-px-btn st-fr-del" style="height:19px;padding:0 4px;font-size:9px;color:#a94442;" title="删除好友">×</button>
         </div>
       </div>
-      <div style="font-size:9.5px;opacity:0.78;margin-top:2px;">${escapeHtmlSimple(gardenHint)}</div>`;
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:9.5px;opacity:0.78;margin-top:2px;"><span>${escapeHtmlSimple(gardenHint)}</span>${fr.cloudId ? `<button type="button" class="st-px-btn st-fr-copycid" style="height:17px;padding:0 5px;font-size:8.5px;opacity:0.85;flex-shrink:0;" title="复制TA的好友码（用于云端找回小狗）">复制ID</button>` : ''}</div>`;
     topRow.appendChild(info);
     card.appendChild(topRow);
 
@@ -44448,6 +44657,11 @@
       <button type="button" class="st-px-btn st-fr-poke" style="height:21px;font-size:9.5px;padding:0 2px;">贴贴</button>
       <button type="button" class="st-px-btn st-fr-coadv" style="height:21px;font-size:9.5px;padding:0 2px;grid-column:span 2;">组队探险</button>`;
     info.querySelector('.st-fr-bond')?.addEventListener('click', () => openFriendBondModal(fr.cloudId));
+    info.querySelector('.st-fr-copycid')?.addEventListener('click', () => {
+      if (!fr.cloudId) return;
+      copyVisitCodeReliable(fr.cloudId);
+      openPixelPupNoticeModal('已复制好友码', `已复制「${fr.name || '小伙伴'}」的好友码：${fr.cloudId}（可用于从云端找回小狗）`, '好哒');
+    });
     info.querySelector('.st-fr-star')?.addEventListener('click', () => {
       fr.starred = !fr.starred;
       saveConfig();
@@ -56963,10 +57177,13 @@
           const parsed = JSON.parse(String(reader.result || '{}'));
           if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
           Object.assign(config, parsed);
-          saveConfig();
+          saveConfig({ force: true });
           syncPuppyBagUI();
           updatePupStatBars();
           applyPupCosmeticSkins();
+          if (typeof renderGarden === 'function') renderGarden();
+          if (typeof renderPupShop === 'function') renderPupShop();
+          if (typeof renderPupVisitPanel === 'function') renderPupVisitPanel();
           if (config.puppyEnabled) {
             drawPuppyScene();
             showPuppyBubble('存档恢复成功! 欢迎回来~', 2400);
@@ -56979,6 +57196,242 @@
       reader.readAsText(f);
     });
   }
+
+  // 从云端旧好友码 / 串门码一键找回小狗（外观、名字、性格、当前穿戴自动解锁、花园与原云端ID重连）
+  const dataCloudRestoreBtn = root.querySelector('#st-tb-data-cloud-restore');
+  const openCloudPuppyRestoreModal = () => {
+    doc.querySelector('#st-tb-cloud-restore-mask')?.remove();
+    const mask = doc.createElement('div');
+    mask.id = 'st-tb-cloud-restore-mask';
+    mask.style.cssText = 'position:fixed;inset:0;z-index:10020;background:rgba(18,16,22,0.52);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:auto;';
+    mask.innerHTML = `
+      <div style="width:min(340px,calc(100vw - 28px));max-height:min(82vh,540px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;background:var(--px-bg,#fffdf9);color:var(--px-fg,#54444a);border:2px solid var(--px-border,#bfa4ae);box-shadow:0 12px 32px rgba(0,0,0,0.28);font-size:11.5px;line-height:1.55;box-sizing:border-box;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <b style="font-size:13px;">从云端找回小狗</b>
+          <button type="button" id="st-cr-close" class="st-px-btn" style="height:22px;padding:0 7px;font-size:11px;">×</button>
+        </div>
+        <div style="font-size:10.5px;opacity:0.84;">输入你以前的<b>好友码</b>（例如 <code>pup_xxxxxx</code>，可让加过你的好友在「好友列表」里帮你点复制）或以前发过的<b>串门码</b>（<code>GLC:...</code>）：</div>
+        <div style="display:flex;gap:5px;">
+          <input id="st-cr-input" type="text" class="st-px-in" placeholder="粘贴旧好友码 pup_... 或 GLC:..." style="flex:1;min-width:0;height:28px;font-size:11px;padding:0 8px;box-sizing:border-box;background:#fff !important;color:#333 !important;border:1.5px solid var(--px-border,#bfa4ae) !important;" />
+          <button type="button" id="st-cr-fetch" class="st-px-btn active" style="height:28px;padding:0 10px;font-size:11px;flex-shrink:0;">查询</button>
+        </div>
+        <div id="st-cr-status" style="font-size:10.5px;min-height:16px;color:#b85d79;"></div>
+        <div id="st-cr-preview" style="display:none;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:rgba(0,0,0,0.03);border:1px solid var(--px-border,#bfa4ae);"></div>
+        <button type="button" id="st-cr-apply" class="st-px-btn care" style="display:none;width:100%;height:30px;font-size:11.5px;font-weight:700;">确认恢复这只小狗</button>
+        <div style="font-size:9.5px;opacity:0.72;line-height:1.45;">说明：云端保存了你的<b>原好友码（自动重连所有好友与留言板）、小狗名字、性格、毛色细节、当时穿戴的服装/配饰/跟宠/足迹/气泡/头像框（恢复时自动解锁进衣柜）及花园当前花苗</b>。金币、未穿戴库存与好感度仅存本地，云端不包含。</div>
+      </div>`;
+    const close = () => mask.remove();
+    mask.querySelector('#st-cr-close')?.addEventListener('click', close);
+    mask.addEventListener('click', (e) => { if (e.target === mask) close(); });
+
+    const inpEl = mask.querySelector('#st-cr-input');
+    const fetchBtn = mask.querySelector('#st-cr-fetch');
+    const statusEl = mask.querySelector('#st-cr-status');
+    const previewEl = mask.querySelector('#st-cr-preview');
+    const applyBtn = mask.querySelector('#st-cr-apply');
+    let fetchedParsed = null;
+    let fetchedCloudId = '';
+
+    const persNameOf = (pid) => {
+      const m = Array.isArray(PUP_PERSONALITIES) ? PUP_PERSONALITIES.find(x => x && x.id === pid) : null;
+      return m ? m.name : (pid || '默认');
+    };
+
+    fetchBtn?.addEventListener('click', async () => {
+      const raw = String(inpEl?.value || '').trim();
+      if (!raw) { statusEl.textContent = '请先粘贴旧好友码或串门码哦~'; return; }
+      statusEl.style.color = '#6b5a62';
+      statusEl.textContent = '正在连接云端查询…';
+      previewEl.style.display = 'none';
+      applyBtn.style.display = 'none';
+      fetchedParsed = null;
+      fetchedCloudId = '';
+      try {
+        let parsed = null;
+        let cid = '';
+        if (/^(GLC|GLCPUP):/i.test(raw)) {
+          parsed = decodePupVisitCard(raw);
+          cid = (parsed && parsed.cloudId) ? parsed.cloudId : '';
+        } else {
+          cid = raw.replace(/[^a-zA-Z0-9_-]/g, '');
+          if (cid.length < 4) { statusEl.style.color = '#c0392b'; statusEl.textContent = '好友码格式不正确，请核对后再试。'; return; }
+          const baseUrl = getCloudBaseUrl();
+          const resp = await fetchWithTimeout(`${baseUrl}/pup?id=${encodeURIComponent(cid)}`, { cache: 'no-store' }, 10000);
+          if (!resp.ok) { statusEl.style.color = '#c0392b'; statusEl.textContent = '云端未找到该好友码的数据，请确认拼写是否正确。'; return; }
+          const data = await resp.json().catch(() => null);
+          if (!data || !data.code) { statusEl.style.color = '#c0392b'; statusEl.textContent = '云端返回为空，未找到对应小狗记录。'; return; }
+          parsed = decodePupVisitCard(data.code);
+          if (parsed && parsed.cloudId) cid = parsed.cloudId;
+        }
+        if (!parsed || parsed.isReturn || !parsed.look) {
+          statusEl.style.color = '#c0392b';
+          statusEl.textContent = '未能解析出有效的小狗云端名片。';
+          return;
+        }
+        fetchedParsed = parsed;
+        fetchedCloudId = cid;
+        const lk = parsed.look || {};
+        const accCnt = Array.isArray(lk.accs) ? lk.accs.length : 0;
+        const gd = parsed.garden || {};
+        const gardenTxt = gd.flowerName ? `${gd.flowerName}（阶段 ${gd.stage || 0}）` : '暂无';
+        previewEl.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div id="st-cr-avatar-slot"></div>
+            <div style="flex:1;min-width:0;font-size:10.5px;">
+              <div><b>${escapeHtmlSimple(parsed.name || '小狗')}</b> · 性格：${escapeHtmlSimple(persNameOf(parsed.pers))}</div>
+              <div style="opacity:0.78;">云端ID：${escapeHtmlSimple(cid || '未绑定')}</div>
+              <div style="opacity:0.78;">服装：${escapeHtmlSimple(lk.outfit && lk.outfit !== 'none' ? lk.outfit : '无')} · 配饰：${accCnt}件 · 跟宠：${escapeHtmlSimple(lk.comp && lk.comp !== 'none' ? lk.comp : '无')}</div>
+              <div style="opacity:0.78;">花园：${escapeHtmlSimple(gardenTxt)}</div>
+            </div>
+          </div>`;
+        if (typeof makeFriendAvatarCanvas === 'function') {
+          previewEl.querySelector('#st-cr-avatar-slot')?.appendChild(makeFriendAvatarCanvas(lk));
+        }
+        statusEl.style.color = '#2b7a4b';
+        statusEl.textContent = '已找到云端小狗数据！确认无误后点击下方按钮恢复：';
+        previewEl.style.display = 'flex';
+        applyBtn.style.display = 'block';
+      } catch (_) {
+        statusEl.style.color = '#c0392b';
+        statusEl.textContent = '查询超时或网络异常，请稍后再试。';
+      }
+    });
+
+    applyBtn?.addEventListener('click', () => {
+      if (!fetchedParsed || !fetchedParsed.look) return;
+      const p = fetchedParsed;
+      const lk = p.look || {};
+      const pushUnique = (arrName, val, ignoreVals = []) => {
+        if (!val || ignoreVals.includes(val)) return;
+        if (!Array.isArray(config[arrName])) config[arrName] = [];
+        if (!config[arrName].includes(val)) config[arrName].push(val);
+      };
+      if (fetchedCloudId && /^[a-zA-Z0-9_-]{4,40}$/.test(fetchedCloudId)) config.puppyCloudId = fetchedCloudId;
+      if (p.name) config.puppyName = String(p.name).slice(0, 14);
+      if (p.pers) { config.puppyPersonality = p.pers; config.puppyPersonalityLocked = true; }
+      if (lk.fur) config.puppyFur = lk.fur;
+      if (lk.ear) config.puppyEar = lk.ear;
+      if (lk.collar) config.puppyCollar = lk.collar;
+      if (lk.outline) config.puppyOutline = lk.outline;
+      config.puppyShowCollar = lk.showCollar !== false;
+      config.puppyOnesieShowEars = Boolean(lk.onesieShowEars);
+      if (lk.outfit) {
+        config.puppyOutfit = lk.outfit;
+        pushUnique('puppyOwnedOutfits', lk.outfit, ['none', 'daisy_skirt', 'sky_pleat_skirt', 'butter_apron', 'pink_tulip_skirt']);
+      }
+      if (Array.isArray(lk.accs)) {
+        config.puppyAccs = lk.accs.filter(Boolean).slice(0, 4);
+        config.puppyAccOffsets = { ...(config.puppyAccOffsets || {}), ...(lk.accOffsets || {}) };
+        config.puppyAccs.forEach(a => pushUnique('puppyOwnedAccs', a, ['none', 'bow', 'crown', 'sprout', 'flower', 'glasses', 'scarf', 'halo', 'earmuff', 'star']));
+      }
+      if (lk.comp) {
+        config.puppyCompanion = lk.comp;
+        pushUnique('puppyOwnedCompanions', lk.comp, ['none']);
+      }
+      if (lk.trail) {
+        config.puppyWalkTrail = lk.trail;
+        pushUnique('puppyOwnedTrails', lk.trail, ['trail_paw']);
+      }
+      if (lk.bubble) {
+        config.puppyBubbleSkin = lk.bubble;
+        pushUnique('puppyOwnedBubbles', lk.bubble, ['bub_default']);
+      }
+      if (lk.avatarFrame) {
+        config.puppyAvatarFrame = lk.avatarFrame;
+        pushUnique('puppyOwnedAvatarFrames', lk.avatarFrame, ['af_custom']);
+      }
+      if (p.garden && Number(p.garden.stage) > 0 && p.garden.flowerId) {
+        config.puppyGarden = { ...(config.puppyGarden || {}), stage: Number(p.garden.stage), flowerId: p.garden.flowerId, flowerName: p.garden.flowerName || '' };
+      }
+      config.puppyEnabled = true;
+      config.puppyDesktopHidden = false;
+      saveConfig({ force: true });
+      if (typeof syncPuppyBagUI === 'function') syncPuppyBagUI();
+      if (typeof updatePupStatBars === 'function') updatePupStatBars();
+      if (typeof applyPupCosmeticSkins === 'function') applyPupCosmeticSkins();
+      if (typeof renderGarden === 'function') renderGarden();
+      if (typeof renderPupShop === 'function') renderPupShop();
+      if (typeof renderPupVisitPanel === 'function') renderPupVisitPanel();
+      if (typeof drawPuppyScene === 'function') drawPuppyScene();
+      if (typeof pollCloudInbox === 'function') setTimeout(() => { try { pollCloudInbox(); } catch (_) {} }, 500);
+      close();
+      if (config.puppyEnabled && typeof showPuppyBubble === 'function') {
+        showPuppyBubble(`汪！${config.puppyName || '我'}从云端回来找你啦~`, 3200);
+      }
+      if (typeof openPixelPupNoticeModal === 'function') {
+        openPixelPupNoticeModal('云端找回成功', `已恢复「${config.puppyName || '小狗'}」的原云端ID、性格、毛色与穿戴装扮，并已同步写入三层防丢备份！`, '太好了');
+      }
+    });
+
+    root.appendChild(mask);
+  };
+  if (dataCloudRestoreBtn) {
+    dataCloudRestoreBtn.addEventListener('click', openCloudPuppyRestoreModal);
+  }
+
+  // 启动异步三层防丢校验（IndexedDB + 延迟就绪的 SillyTavern extensionSettings）
+  const applyRecoveredConfigToUI = (restoredObj, srcLabel) => {
+    if (!restoredObj || typeof restoredObj !== 'object') return;
+    Object.assign(config, defaultConfig, restoredObj);
+    __stConfigCorruptLock = false;
+    try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (_) {}
+    if (typeof syncPuppyBagUI === 'function') syncPuppyBagUI();
+    if (typeof updatePupStatBars === 'function') updatePupStatBars();
+    if (typeof applyPupCosmeticSkins === 'function') applyPupCosmeticSkins();
+    if (typeof renderGarden === 'function') renderGarden();
+    if (typeof renderPupShop === 'function') renderPupShop();
+    if (typeof renderPupVisitPanel === 'function') renderPupVisitPanel();
+    if (typeof drawPuppyScene === 'function') drawPuppyScene();
+    if (config.puppyEnabled && typeof showPuppyBubble === 'function') {
+      showPuppyBubble(`已自动从${srcLabel}找回你的小狗存档~`, 3400);
+    }
+  };
+  (async () => {
+    try {
+      const candidates = [];
+      const addCand = (obj, label) => {
+        if (obj && typeof obj === 'object') candidates.push({ obj, label, score: scoreConfigProgress(obj), ts: Number(obj.__glcBackupTs || 0) });
+      };
+      addCand(await cfgBackupIdb.get('latest'), '本地 IndexedDB 备份');
+      addCand(await cfgBackupIdb.get('prev_rich'), '本地高进度备份');
+      addCand(readServerBackupSync(), '酒馆服务端备份');
+      const curScore = __stConfigCorruptLock ? -1 : scoreConfigProgress(config);
+      candidates.sort((a, b) => (b.score - a.score) || (b.ts - a.ts));
+      const best = candidates[0];
+      if (best && (__stConfigCorruptLock || (curScore <= 5 && best.score >= 15))) {
+        applyRecoveredConfigToUI(best.obj, best.label);
+      } else if (__stRecoveredFromBackupSource && config.puppyEnabled && typeof showPuppyBubble === 'function') {
+        setTimeout(() => showPuppyBubble(`已自动从${__stRecoveredFromBackupSource}恢复你的小狗存档~`, 3400), 1200);
+      }
+    } catch (_) {}
+    __stStartupHydrating = false;
+    if (!__stConfigCorruptLock) {
+      if (!config.puppyCloudId) ensureMyCloudId();
+      if (scoreConfigProgress(config) > 5) {
+        flushIdbBackupNow(false);
+        if (!flushServerBackupNow(false)) {
+          setTimeout(() => flushServerBackupNow(false), 1800);
+          setTimeout(() => flushServerBackupNow(false), 4500);
+        }
+      } else {
+        // 若首次检查时 SillyTavern.getContext() 尚未就绪，延迟二次检查服务端备份
+        const delayedCheck = () => {
+          if (scoreConfigProgress(config) > 5) return;
+          const srv = readServerBackupSync();
+          if (srv && scoreConfigProgress(srv) >= 15) {
+            applyRecoveredConfigToUI(srv, '酒馆服务端备份');
+            flushIdbBackupNow(false);
+          }
+        };
+        setTimeout(delayedCheck, 1200);
+        setTimeout(delayedCheck, 3200);
+      }
+    }
+  })();
+  try {
+    win.addEventListener('pagehide', () => { try { flushServerBackupNow(false); } catch (_) {} });
+    win.addEventListener('beforeunload', () => { try { flushServerBackupNow(false); } catch (_) {} });
+  } catch (_) {}
 
   // 等 AI 回复摇铃提醒监听器（监测 SillyTavern 生成按钮/停止按钮状态变化）
   const pupBgNotifyBtn = root.querySelector('#st-tb-pup-bgnotify-toggle');
@@ -84151,7 +84604,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             <div><b>2. 正文原地编辑 & 兼容段评脚本</b><br/>位置：双击正文段落 →「编辑本段」<br/>支持直接在段落内修改并保留首行缩进，无需整层重渲染，修改或删段后不再影响「晋江段落评论」等段评脚本内容</div>
             <div><b>3. 一键打码层级加固 & 分组打码</b><br/>位置：工具箱 → 一键打码<br/>提升打码样式优先级，修复外部字体管理器导致模糊失效的问题；支持切换「统一样式 / 分组样式」，可为不同词组独立配色与样式并实时预览</div>
             <div><b>4. 预设编辑弹窗 & QR 栏布局优化</b><br/>位置：预设条目编辑页 / 输入框快捷回复栏<br/>紧凑排版顶部信息并拉高提示词编辑框，底部取消保存按钮同屏可见；快捷回复栏闲置自动收起、聚焦输入框自动展开</div>
-            <div><b>5. 稳定性与细节修复</b><br/>优化草稿防丢与音乐中断恢复、首页最近聊天折叠防误触、思考链滚动与进入聊天定位、桌宠打工结算保留等体验</div>
+            <div><b>5. 小狗存档三层自动防丢 & 云端找回</b><br/>位置：小狗背包 → 设置 → 数据存档备份与恢复<br/>新增本地 + IndexedDB + 酒馆服务端三层自动防丢备份与防覆盖保护，清缓存或换链接后自动恢复；支持凭旧好友码 / 串门码一键从云端找回小狗外观与原好友码</div>
           </div>
           <button type="button" id="st-tb-update-note-ok" class="st-tb-btn primary" style="width:100%;height:32px;border-radius:10px;font-weight:700;cursor:pointer;">知道了</button>
         </div>
