@@ -4716,14 +4716,12 @@
       border-color: transparent !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07) !important;
     }
-    /* iOS 小白点专属样式（外层仅定位不动，内层 .st-ios-orb 原地果冻 Q 弹 + 实心同心圆：外#292929 / 二圈#5a5a5a / 一圈#969696 / 内圆#ffffff 44%） */
-    @keyframes st-ios-jelly {
-      0%   { transform: scale(1.09, 0.88); }
-      24%  { transform: scale(0.90, 1.11); }
-      46%  { transform: scale(1.06, 0.94); }
-      66%  { transform: scale(0.97, 1.03); }
-      84%  { transform: scale(1.02, 0.99); }
-      100% { transform: scale(1, 1); }
+    /* iOS 小白点专属样式（外层仅定位不动，内层 .st-ios-orb 原地微放大 Q 弹；拖动时整体放大且内白圆放大遮住里外两圈） */
+    @keyframes st-ios-pop-bounce {
+      0%   { transform: scale(1.08); }
+      38%  { transform: scale(1.15); }
+      70%  { transform: scale(0.97); }
+      100% { transform: scale(1); }
     }
     #st-tb-badge:not(.bstyle-ios) > .st-ios-orb {
       display: none !important;
@@ -4775,14 +4773,18 @@
       transform-origin: 50% 50%;
       pointer-events: none;
       will-change: transform;
-      transition: transform 0.14s ease-out;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     #st-tb-badge.bstyle-ios.ios-pressed > .st-ios-orb {
-      transform: scale(1.07, 0.90);
-      transition: transform 0.09s ease-out;
+      transform: scale(1.08);
+      transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    #st-tb-badge.bstyle-ios.dragging > .st-ios-orb {
+      transform: scale(1.13);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     #st-tb-badge.bstyle-ios.ios-pop > .st-ios-orb {
-      animation: st-ios-jelly 0.48s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+      animation: st-ios-pop-bounce 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
     }
     /* 从里往外第2圈（无白边，占半径7%，直径72%；1+2圈=14%=最外第3圈14%） */
     #st-tb-badge.bstyle-ios > .st-ios-orb::before {
@@ -4796,7 +4798,7 @@
       box-sizing: border-box;
       pointer-events: none;
     }
-    /* 最内实心圆（直径44%，更协调不显大）+ 从里往外第1圈（占半径7%，直径58%） */
+    /* 最内实心圆（直径44%）+ 从里往外第1圈（占半径7%，直径58%）；拖动时内圆平滑放大到72%遮住一二两圈 */
     #st-tb-badge.bstyle-ios > .st-ios-orb::after {
       content: "";
       position: absolute;
@@ -4806,6 +4808,12 @@
       background: #ffffff;
       box-shadow: 0 0 0 calc(var(--ios-badge-size, 44px) * 0.07) #969696;
       pointer-events: none;
+      transition: width 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
+    }
+    #st-tb-badge.bstyle-ios.dragging > .st-ios-orb::after {
+      width: 72%;
+      height: 72%;
+      box-shadow: 0 0 0 0 transparent;
     }
     #st-tb-quick-dock.qstyle-frost {
       background: color-mix(in srgb, var(--tb-bg) 58%, transparent) !important;
@@ -13189,7 +13197,7 @@
       void badge.offsetWidth;
       badge.classList.add('ios-pop');
       clearTimeout(iosPopTimer);
-      iosPopTimer = setTimeout(() => badge && badge.classList.remove('ios-pop'), 500);
+      iosPopTimer = setTimeout(() => badge && badge.classList.remove('ios-pop'), 380);
     }
   };
 
@@ -14963,12 +14971,16 @@
             style: String(g.style || 'bar'),
             color: String(g.color || '').trim(),
             customText: String(g.customText || ''),
+            barRadius: g.barRadius !== undefined ? Number(g.barRadius) : null,
+            barPadY: g.barPadY !== undefined ? Number(g.barPadY) : null,
+            barPadX: g.barPadX !== undefined ? Number(g.barPadX) : null,
+            blurPx: g.blurPx !== undefined ? Number(g.blurPx) : null,
           });
         });
       });
     } else {
       getMaskWordList().forEach(w => {
-        map.set(w.toLowerCase(), { word: w, style: '', color: '', customText: '' });
+        map.set(w.toLowerCase(), { word: w, style: '', color: '', customText: '', barRadius: null, barPadY: null, barPadX: null, blurPx: null });
       });
     }
     return map;
@@ -15031,6 +15043,15 @@
               else if (st === 'blur') { span.style.setProperty('--st-mask-blur-col', col); span.style.setProperty('--st-mask-blur-op', '0.78'); }
               else if (st === 'custom') span.style.setProperty('--st-mask-custom-col', col);
             }
+            if (rule) {
+              if (st === 'bar') {
+                if (rule.barRadius !== null && !Number.isNaN(rule.barRadius)) span.style.setProperty('--st-mask-bar-rad', `${clamp(rule.barRadius, 0, 14)}px`);
+                if (rule.barPadY !== null && !Number.isNaN(rule.barPadY)) span.style.setProperty('--st-mask-bar-py', `${clamp(rule.barPadY, 0, 8)}px`);
+                if (rule.barPadX !== null && !Number.isNaN(rule.barPadX)) span.style.setProperty('--st-mask-bar-px', `${clamp(rule.barPadX, 0, 14)}px`);
+              } else if ((st === 'blur' || st === 'frosted') && rule.blurPx !== null && !Number.isNaN(rule.blurPx)) {
+                span.style.setProperty('--st-mask-blur', `${clamp(rule.blurPx, 2, 14)}px`);
+              }
+            }
 
             if (st === 'custom') {
               let masked;
@@ -15063,7 +15084,41 @@
   const maskGrpSummaryEl = root.querySelector('#st-tb-mask-grp-summary');
   const maskGrpListEl = root.querySelector('#st-tb-mask-grp-list');
   const maskGrpAddBtn = root.querySelector('#st-tb-mask-grp-add');
-  const MASK_GRP_SWATCHES = ['#222226', '#e8839b', '#6ea8fe', '#7bc47f', '#f0a85a', '#a98eda'];
+  let activeQuickMaskSync = null;
+
+  const ensureDefaultMaskGroup = () => {
+    if (!Array.isArray(config.maskStyleGroups)) config.maskStyleGroups = [];
+    if (config.maskStyleGroups.length === 0) {
+      config.maskStyleGroups.push({
+        id: 'mg_' + Date.now() + '_1',
+        words: String(config.maskWords || '').trim(),
+        style: config.maskStyle || 'bar',
+        color: String(config.maskBarColor || ''),
+        barRadius: clamp(Number(config.maskBarRadius ?? 3), 0, 14),
+        barPadY: clamp(Number(config.maskBarPadY ?? 0), 0, 8),
+        barPadX: clamp(Number(config.maskBarPadX ?? 3), 0, 14),
+        blurPx: clamp(Number(config.maskBlurPx ?? 6), 2, 14),
+        customText: '',
+        on: true,
+      });
+    }
+  };
+
+  const createNewMaskGroup = () => {
+    if (!Array.isArray(config.maskStyleGroups)) config.maskStyleGroups = [];
+    config.maskStyleGroups.push({
+      id: 'mg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      words: '',
+      style: 'bar',
+      color: '',
+      barRadius: clamp(Number(config.maskBarRadius ?? 3), 0, 14),
+      barPadY: clamp(Number(config.maskBarPadY ?? 0), 0, 8),
+      barPadX: clamp(Number(config.maskBarPadX ?? 3), 0, 14),
+      blurPx: clamp(Number(config.maskBlurPx ?? 6), 2, 14),
+      customText: '',
+      on: true,
+    });
+  };
 
   const syncMaskModeTabs = () => {
     const isGrp = !!config.maskGroupMode;
@@ -15075,45 +15130,87 @@
 
   const applyMaskPreviewStyle = (el, g) => {
     const st = String(g.style || 'bar');
-    const col = /^#[0-9a-f]{6}$/i.test(String(g.color || '')) ? g.color : '#222226';
-    el.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1.25;padding:1px 6px;border-radius:4px;user-select:none;min-width:38px;transition:all 0.15s ease;';
+    const hasCol = /^#[0-9a-f]{6}$/i.test(String(g.color || ''));
+    const col = hasCol ? g.color : '#2c2c30';
+    const bRad = clamp(Number(g.barRadius ?? config.maskBarRadius ?? 3), 0, 14);
+    const bPy = clamp(Number(g.barPadY ?? config.maskBarPadY ?? 0), 0, 8);
+    const bPx = clamp(Number(g.barPadX ?? config.maskBarPadX ?? 3), 0, 14);
+    const bBlur = clamp(Number(g.blurPx ?? config.maskBlurPx ?? 6), 2, 14);
+    el.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1.25;user-select:none;min-width:36px;transition:all 0.15s ease;';
     if (st === 'bar') {
       el.textContent = '示例词';
       el.style.background = col;
       el.style.color = 'transparent';
+      el.style.borderRadius = `${bRad}px`;
+      el.style.padding = `${bPy}px ${bPx}px`;
     } else if (st === 'blur') {
       el.textContent = '示例词';
-      el.style.color = col;
-      el.style.filter = 'blur(3.2px)';
-      el.style.opacity = '0.85';
+      el.style.color = hasCol ? col : 'inherit';
+      el.style.filter = `blur(${Math.min(5, bBlur * 0.55).toFixed(1)}px)`;
+      el.style.opacity = hasCol ? '0.82' : '0.6';
+      el.style.padding = '1px 4px';
     } else if (st === 'frosted') {
       el.textContent = '示例词';
-      el.style.background = `color-mix(in srgb, ${col} 34%, transparent)`;
+      el.style.background = hasCol ? `color-mix(in srgb, ${col} 34%, transparent)` : 'rgba(255,255,255,0.28)';
       el.style.color = 'transparent';
-      el.style.textShadow = `0 0 5px color-mix(in srgb, ${col} 70%, transparent)`;
-      el.style.border = `1px solid color-mix(in srgb, ${col} 28%, transparent)`;
+      el.style.textShadow = `0 0 ${Math.min(6, bBlur * 0.7).toFixed(1)}px ${hasCol ? `color-mix(in srgb, ${col} 70%, transparent)` : 'rgba(145,145,158,0.65)'}`;
+      el.style.border = `1px solid ${hasCol ? `color-mix(in srgb, ${col} 28%, transparent)` : 'rgba(145,145,158,0.25)'}`;
+      el.style.borderRadius = '5px';
+      el.style.padding = '1px 5px';
     } else {
       el.textContent = (g.customText && g.customText.trim()) ? g.customText.trim() : (config.maskCustomText || '○');
-      el.style.color = col;
+      el.style.color = hasCol ? col : 'inherit';
       el.style.fontWeight = '600';
+      el.style.padding = '1px 5px';
+      el.style.borderRadius = '4px';
       el.style.background = 'color-mix(in srgb, var(--tb-text) 5%, transparent)';
     }
   };
 
-  const renderMaskGroupsUI = () => {
-    syncMaskModeTabs();
-    if (!maskGrpListEl) return;
+  const renderMaskGroupsInto = (listEl, summaryEl, rerenderAll) => {
+    if (!listEl) return;
     const groups = Array.isArray(config.maskStyleGroups) ? config.maskStyleGroups : [];
     const totalWords = groups.reduce((acc, x) => acc + (x && x.on !== false ? String(x.words || '').split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean).length : 0), 0);
-    if (maskGrpSummaryEl) maskGrpSummaryEl.textContent = `打码分组 · ${groups.length} 组 · ${totalWords} 词`;
-    maskGrpListEl.innerHTML = '';
+    if (summaryEl) summaryEl.textContent = `打码分组 · ${groups.length} 组 · ${totalWords} 词`;
+    listEl.innerHTML = '';
+
+    const makeRangeRow = (label, min, max, step, initVal, unit, onVal) => {
+      const row = doc.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:11px;';
+      const lbl = doc.createElement('span');
+      lbl.style.cssText = 'width:48px;flex-shrink:0;opacity:0.82;';
+      lbl.textContent = label;
+      const inp = doc.createElement('input');
+      inp.type = 'range';
+      inp.min = String(min);
+      inp.max = String(max);
+      inp.step = String(step);
+      inp.value = String(initVal);
+      inp.style.cssText = 'flex:1;min-width:0;';
+      const valSpan = doc.createElement('span');
+      valSpan.style.cssText = 'width:32px;text-align:right;font-variant-numeric:tabular-nums;opacity:0.85;';
+      valSpan.textContent = `${initVal}${unit}`;
+      inp.addEventListener('input', () => {
+        const v = Number(inp.value);
+        valSpan.textContent = `${v}${unit}`;
+        onVal(v, false);
+      });
+      inp.addEventListener('change', () => onVal(Number(inp.value), true));
+      row.append(lbl, inp, valSpan);
+      return row;
+    };
 
     groups.forEach((g, idx) => {
       if (!g.style) g.style = 'bar';
-      const card = doc.createElement('div');
-      card.style.cssText = `padding:8px 9px;border-radius:10px;background:var(--tb-card,rgba(127,127,127,0.06));border:1px solid var(--tb-border);display:flex;flex-direction:column;gap:7px;opacity:${g.on === false ? '0.55' : '1'};`;
+      if (g.barRadius === undefined) g.barRadius = clamp(Number(config.maskBarRadius ?? 3), 0, 14);
+      if (g.barPadY === undefined) g.barPadY = clamp(Number(config.maskBarPadY ?? 0), 0, 8);
+      if (g.barPadX === undefined) g.barPadX = clamp(Number(config.maskBarPadX ?? 3), 0, 14);
+      if (g.blurPx === undefined) g.blurPx = clamp(Number(config.maskBlurPx ?? 6), 2, 14);
 
-      // Header: 实时预览 + 分组号与词数 + 启停/删除
+      const card = doc.createElement('div');
+      card.style.cssText = `padding:8px 9px;border-radius:10px;background:var(--tb-card,rgba(127,127,127,0.06));border:1px solid var(--tb-border);display:flex;flex-direction:column;gap:6px;opacity:${g.on === false ? '0.55' : '1'};`;
+
+      // Header: 分组号 + 实时预览 + 词数 + 启停/删除
       const headRow = doc.createElement('div');
       headRow.style.cssText = 'display:flex;align-items:center;gap:6px;';
       const grpTitle = doc.createElement('span');
@@ -15141,11 +15238,11 @@
       delBtn.textContent = '×';
       headRow.append(grpTitle, previewEl, cntEl, sp, tgBtn, delBtn);
 
-      // 样式切换胶囊（4 选 1，无需原生下拉框）
+      // 样式切换胶囊（4 选 1）
       const styleRow = doc.createElement('div');
       styleRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;';
       const styleBtns = [];
-      [['bar', '黑条'], ['blur', '模糊'], ['frosted', '毛玻璃'], ['custom', '自定义']].forEach(([val, lbl]) => {
+      [['blur', '模糊'], ['frosted', '毛玻璃'], ['bar', '黑条'], ['custom', '自定义']].forEach(([val, lbl]) => {
         const b = doc.createElement('button');
         b.type = 'button';
         b.className = `st-tb-pill${g.style === val ? ' active' : ''}`;
@@ -15154,6 +15251,8 @@
         b.addEventListener('click', () => {
           g.style = val;
           styleBtns.forEach(x => x.btn.classList.toggle('active', x.val === val));
+          barBox.style.display = val === 'bar' ? 'flex' : 'none';
+          blurBox.style.display = (val === 'blur' || val === 'frosted') ? 'flex' : 'none';
           custWrap.style.display = val === 'custom' ? 'flex' : 'none';
           applyMaskPreviewStyle(previewEl, g);
           saveConfig();
@@ -15163,54 +15262,77 @@
         styleRow.appendChild(b);
       });
 
-      // 颜色快捷圆点 + 自定义取色器
+      // 颜色选择器（纯取色器 + 默认重置，不堆多余预设色点）
       const colRow = doc.createElement('div');
-      colRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+      colRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;';
       const colLbl = doc.createElement('span');
-      colLbl.style.cssText = 'font-size:11px;opacity:0.72;margin-right:2px;';
-      colLbl.textContent = '颜色';
-      colRow.appendChild(colLbl);
-
-      const curCol = /^#[0-9a-f]{6}$/i.test(String(g.color || '')) ? g.color.toLowerCase() : '#222226';
-      const swatchEls = [];
-      const refreshSwatches = (activeHex) => {
-        const low = String(activeHex || '').toLowerCase();
-        swatchEls.forEach(({ hex, dot }) => {
-          const on = hex === low;
-          dot.style.boxShadow = on ? `0 0 0 2px var(--tb-bg,#fff), 0 0 0 3.5px ${hex}` : 'inset 0 0 0 1px rgba(0,0,0,0.14)';
-          dot.style.transform = on ? 'scale(1.08)' : 'scale(1)';
-        });
-      };
-      MASK_GRP_SWATCHES.forEach((hex) => {
-        const dot = doc.createElement('button');
-        dot.type = 'button';
-        dot.style.cssText = `width:18px;height:18px;border-radius:50%;border:none;padding:0;cursor:pointer;background:${hex};transition:transform 0.12s ease,box-shadow 0.12s ease;`;
-        dot.addEventListener('click', () => {
-          g.color = hex;
-          colInp.value = hex;
-          refreshSwatches(hex);
-          applyMaskPreviewStyle(previewEl, g);
-          saveConfig();
-          if (config.maskEnabled) applyMasks();
-        });
-        swatchEls.push({ hex, dot });
-        colRow.appendChild(dot);
-      });
+      colLbl.style.cssText = 'opacity:0.82;';
+      colLbl.textContent = '遮挡颜色';
+      const colAct = doc.createElement('div');
+      colAct.style.cssText = 'display:flex;align-items:center;gap:5px;';
       const colInp = doc.createElement('input');
       colInp.type = 'color';
       colInp.className = 'st-vph-round-col';
-      colInp.style.cssText = 'width:19px;height:19px;margin-left:auto;';
-      colInp.value = curCol;
-      colInp.title = '自定义颜色';
+      colInp.style.cssText = 'width:20px;height:20px;';
+      colInp.value = /^#[0-9a-f]{6}$/i.test(String(g.color || '')) ? g.color : '#2c2c30';
+      const colReset = doc.createElement('button');
+      colReset.type = 'button';
+      colReset.className = `st-tb-mini-btn${!g.color ? ' active' : ''}`;
+      colReset.style.cssText = 'height:20px;min-height:20px;padding:0 6px;font-size:10px;';
+      colReset.textContent = '默认';
       colInp.addEventListener('input', () => {
         g.color = colInp.value;
-        refreshSwatches(colInp.value);
+        colReset.classList.remove('active');
+        applyMaskPreviewStyle(previewEl, g);
+        if (config.maskEnabled) scheduleApplyMasks();
+      });
+      colInp.addEventListener('change', () => scheduleSaveConfig());
+      colReset.addEventListener('click', () => {
+        g.color = '';
+        colInp.value = '#2c2c30';
+        colReset.classList.add('active');
         applyMaskPreviewStyle(previewEl, g);
         saveConfig();
         if (config.maskEnabled) applyMasks();
       });
-      refreshSwatches(curCol);
-      colRow.appendChild(colInp);
+      colAct.append(colInp, colReset);
+      colRow.append(colLbl, colAct);
+
+      // 黑条尺寸滑条（圆角 / 上下内距 / 左右内距）
+      const barBox = doc.createElement('div');
+      barBox.style.cssText = `display:${g.style === 'bar' ? 'flex' : 'none'};flex-direction:column;gap:4px;`;
+      barBox.append(
+        makeRangeRow('圆角', 0, 14, 1, clamp(Number(g.barRadius ?? 3), 0, 14), 'px', (v, commit) => {
+          g.barRadius = v;
+          applyMaskPreviewStyle(previewEl, g);
+          if (config.maskEnabled) scheduleApplyMasks();
+          if (commit) scheduleSaveConfig();
+        }),
+        makeRangeRow('上下内距', 0, 8, 1, clamp(Number(g.barPadY ?? 0), 0, 8), 'px', (v, commit) => {
+          g.barPadY = v;
+          applyMaskPreviewStyle(previewEl, g);
+          if (config.maskEnabled) scheduleApplyMasks();
+          if (commit) scheduleSaveConfig();
+        }),
+        makeRangeRow('左右内距', 0, 14, 1, clamp(Number(g.barPadX ?? 3), 0, 14), 'px', (v, commit) => {
+          g.barPadX = v;
+          applyMaskPreviewStyle(previewEl, g);
+          if (config.maskEnabled) scheduleApplyMasks();
+          if (commit) scheduleSaveConfig();
+        })
+      );
+
+      // 模糊 / 毛玻璃强度滑条
+      const blurBox = doc.createElement('div');
+      blurBox.style.cssText = `display:${(g.style === 'blur' || g.style === 'frosted') ? 'flex' : 'none'};flex-direction:column;gap:4px;`;
+      blurBox.append(
+        makeRangeRow('模糊强度', 2, 14, 0.5, clamp(Number(g.blurPx ?? 6), 2, 14), 'px', (v, commit) => {
+          g.blurPx = v;
+          applyMaskPreviewStyle(previewEl, g);
+          if (config.maskEnabled) scheduleApplyMasks();
+          if (commit) scheduleSaveConfig();
+        })
+      );
 
       // 自定义符号输入（仅 custom 时显示）
       const custWrap = doc.createElement('div');
@@ -15249,7 +15371,7 @@
       const wordsBar = doc.createElement('div');
       wordsBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:4px;';
       const wordsLbl = doc.createElement('span');
-      wordsLbl.style.cssText = 'font-size:11px;opacity:0.72;';
+      wordsLbl.style.cssText = 'font-size:11px;opacity:0.76;';
       wordsLbl.textContent = '该组词汇';
       const quickAct = doc.createElement('div');
       quickAct.style.cssText = 'display:flex;gap:4px;';
@@ -15283,7 +15405,7 @@
       const wordsInp = doc.createElement('textarea');
       wordsInp.className = 'st-tb-textarea';
       wordsInp.rows = 2;
-      wordsInp.style.cssText = 'min-height:42px;max-height:84px;font-size:11.5px;padding:5px 7px;width:100%;box-sizing:border-box;resize:vertical;';
+      wordsInp.style.cssText = 'min-height:40px;max-height:80px;font-size:11.5px;padding:5px 7px;width:100%;box-sizing:border-box;resize:vertical;';
       wordsInp.placeholder = '输入该组打码词汇，逗号或换行隔开';
       wordsInp.value = String(g.words || '');
       wordsInp.addEventListener('input', () => {
@@ -15297,19 +15419,25 @@
       tgBtn.addEventListener('click', () => {
         g.on = g.on === false;
         saveConfig();
-        renderMaskGroupsUI();
+        rerenderAll();
         if (config.maskEnabled) applyMasks();
       });
       delBtn.addEventListener('click', () => {
         config.maskStyleGroups = (config.maskStyleGroups || []).filter(x => x.id !== g.id);
         saveConfig();
-        renderMaskGroupsUI();
+        rerenderAll();
         if (config.maskEnabled) applyMasks();
       });
 
-      card.append(headRow, styleRow, colRow, custWrap, wordsBar, wordsInp);
-      maskGrpListEl.appendChild(card);
+      card.append(headRow, styleRow, colRow, barBox, blurBox, custWrap, wordsBar, wordsInp);
+      listEl.appendChild(card);
     });
+  };
+
+  const renderMaskGroupsUI = () => {
+    syncMaskModeTabs();
+    renderMaskGroupsInto(maskGrpListEl, maskGrpSummaryEl, renderMaskGroupsUI);
+    if (typeof activeQuickMaskSync === 'function') activeQuickMaskSync();
   };
 
   if (maskModeUnifiedBtn) {
@@ -15323,17 +15451,7 @@
   if (maskModeGroupedBtn) {
     maskModeGroupedBtn.addEventListener('click', () => {
       config.maskGroupMode = true;
-      if (!Array.isArray(config.maskStyleGroups)) config.maskStyleGroups = [];
-      if (config.maskStyleGroups.length === 0) {
-        config.maskStyleGroups.push({
-          id: 'mg_' + Date.now() + '_1',
-          words: String(config.maskWords || '').trim(),
-          style: config.maskStyle || 'bar',
-          color: '#e8839b',
-          customText: '',
-          on: true,
-        });
-      }
+      ensureDefaultMaskGroup();
       saveConfig();
       renderMaskGroupsUI();
       if (config.maskEnabled) applyMasks();
@@ -15341,16 +15459,7 @@
   }
   if (maskGrpAddBtn) {
     maskGrpAddBtn.addEventListener('click', () => {
-      if (!Array.isArray(config.maskStyleGroups)) config.maskStyleGroups = [];
-      const pickCol = MASK_GRP_SWATCHES[(config.maskStyleGroups.length + 1) % MASK_GRP_SWATCHES.length];
-      config.maskStyleGroups.push({
-        id: 'mg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        words: '',
-        style: 'bar',
-        color: pickCol,
-        customText: '',
-        on: true,
-      });
+      createNewMaskGroup();
       saveConfig();
       renderMaskGroupsUI();
     });
@@ -66095,7 +66204,7 @@
     qm.id = 'st-tb-quick-mask-pop';
     qm.style.cssText = 'position:fixed;inset:0;z-index:10040;background:transparent;pointer-events:none;';
     const box = doc.createElement('div');
-    box.style.cssText = 'width:min(310px,92vw);background:var(--tb-bg,#faf6f7);color:var(--tb-text,#333);border:1px solid var(--tb-border,#ccc);border-radius:10px;padding:12px;box-shadow:0 3px 10px rgba(0,0,0,0.12);box-sizing:border-box;font-size:12px;pointer-events:auto;';
+    box.style.cssText = 'width:min(316px,92vw);max-height:min(78vh,540px);overflow-y:auto;overscroll-behavior:contain;background:var(--tb-bg,#faf6f7);color:var(--tb-text,#333);border:1px solid var(--tb-border,#ccc);border-radius:10px;padding:12px;box-shadow:0 3px 10px rgba(0,0,0,0.12);box-sizing:border-box;font-size:12px;pointer-events:auto;';
     const curBlur = clamp(Number(config.maskBlurPx) || 6, 2, 14);
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
@@ -66103,62 +66212,94 @@
         <button type="button" id="st-qm-close" class="st-tb-mini-btn">关闭</button>
       </div>
       <button type="button" id="st-qm-toggle" class="st-tb-btn ${config.maskEnabled ? '' : 'primary'}" style="width:100%;margin-bottom:8px;">${config.maskEnabled ? '关闭打码（已开启）' : '开启打码'}</button>
-      <div style="font-size:11px;opacity:0.8;margin-bottom:4px;">遮挡效果</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;">
-        <button type="button" class="st-tb-pill st-qm-st" data-ms="blur">模糊</button>
-        <button type="button" class="st-tb-pill st-qm-st" data-ms="frosted">毛玻璃</button>
-        <button type="button" class="st-tb-pill st-qm-st" data-ms="bar">黑条</button>
-        <button type="button" class="st-tb-pill st-qm-st" data-ms="custom">自定义</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;">
+        <button type="button" id="st-qm-mode-unified" class="st-tb-pill">统一样式</button>
+        <button type="button" id="st-qm-mode-grouped" class="st-tb-pill">分组样式</button>
       </div>
-      <div id="st-qm-blur-row" style="display:${(config.maskStyle === 'blur' || config.maskStyle === 'frosted') ? 'flex' : 'none'};align-items:center;gap:6px;margin-bottom:8px;font-size:11px;">
-        <span style="flex-shrink:0;">模糊强度</span>
-        <input id="st-qm-blur" type="range" min="2" max="14" step="0.5" value="${curBlur}" style="flex:1;min-width:0;" />
-        <span id="st-qm-blur-v" style="width:34px;text-align:right;">${curBlur}px</span>
-      </div>
-      <div id="st-qm-bar-box" style="display:${config.maskStyle === 'bar' ? 'flex' : 'none'};flex-direction:column;gap:5px;margin-bottom:8px;font-size:11px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-          <span>黑条颜色</span>
-          <div style="display:flex;align-items:center;gap:5px;">
-            <input id="st-qm-bar-col" class="st-vph-round-col" type="color" value="${escapeHtmlSimple(config.maskBarColor || '#2c2c30')}" style="width:20px;height:20px;" />
-            <button type="button" id="st-qm-bar-col-reset" class="st-tb-mini-btn">默认</button>
+      <div id="st-qm-unified-wrap">
+        <div style="font-size:11px;opacity:0.8;margin-bottom:4px;">遮挡效果</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;">
+          <button type="button" class="st-tb-pill st-qm-st" data-ms="blur">模糊</button>
+          <button type="button" class="st-tb-pill st-qm-st" data-ms="frosted">毛玻璃</button>
+          <button type="button" class="st-tb-pill st-qm-st" data-ms="bar">黑条</button>
+          <button type="button" class="st-tb-pill st-qm-st" data-ms="custom">自定义</button>
+        </div>
+        <div id="st-qm-blur-row" style="display:${(config.maskStyle === 'blur' || config.maskStyle === 'frosted') ? 'flex' : 'none'};align-items:center;gap:6px;margin-bottom:8px;font-size:11px;">
+          <span style="flex-shrink:0;">模糊强度</span>
+          <input id="st-qm-blur" type="range" min="2" max="14" step="0.5" value="${curBlur}" style="flex:1;min-width:0;" />
+          <span id="st-qm-blur-v" style="width:34px;text-align:right;">${curBlur}px</span>
+        </div>
+        <div id="st-qm-bar-box" style="display:${config.maskStyle === 'bar' ? 'flex' : 'none'};flex-direction:column;gap:5px;margin-bottom:8px;font-size:11px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span>黑条颜色</span>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <input id="st-qm-bar-col" class="st-vph-round-col" type="color" value="${escapeHtmlSimple(config.maskBarColor || '#2c2c30')}" style="width:20px;height:20px;" />
+              <button type="button" id="st-qm-bar-col-reset" class="st-tb-mini-btn">默认</button>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="width:48px;flex-shrink:0;">圆角</span>
+            <input id="st-qm-bar-rad" type="range" min="0" max="14" step="1" value="${clamp(Number(config.maskBarRadius ?? 3), 0, 14)}" style="flex:1;min-width:0;" />
+            <span id="st-qm-bar-rad-v" style="width:30px;text-align:right;">${clamp(Number(config.maskBarRadius ?? 3), 0, 14)}px</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="width:48px;flex-shrink:0;">上下内距</span>
+            <input id="st-qm-bar-py" type="range" min="0" max="8" step="1" value="${clamp(Number(config.maskBarPadY ?? 0), 0, 8)}" style="flex:1;min-width:0;" />
+            <span id="st-qm-bar-py-v" style="width:30px;text-align:right;">${clamp(Number(config.maskBarPadY ?? 0), 0, 8)}px</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="width:48px;flex-shrink:0;">左右内距</span>
+            <input id="st-qm-bar-px" type="range" min="0" max="14" step="1" value="${clamp(Number(config.maskBarPadX ?? 3), 0, 14)}" style="flex:1;min-width:0;" />
+            <span id="st-qm-bar-px-v" style="width:30px;text-align:right;">${clamp(Number(config.maskBarPadX ?? 3), 0, 14)}px</span>
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span style="width:48px;flex-shrink:0;">圆角</span>
-          <input id="st-qm-bar-rad" type="range" min="0" max="14" step="1" value="${clamp(Number(config.maskBarRadius ?? 3), 0, 14)}" style="flex:1;min-width:0;" />
-          <span id="st-qm-bar-rad-v" style="width:30px;text-align:right;">${clamp(Number(config.maskBarRadius ?? 3), 0, 14)}px</span>
+        <div id="st-qm-cust-row" style="display:${config.maskStyle === 'custom' ? 'flex' : 'none'};align-items:center;gap:6px;margin-bottom:8px;font-size:11px;">
+          <span style="flex-shrink:0;">替换字符</span>
+          <input id="st-qm-cust" class="st-tb-input" type="text" maxlength="10" value="${escapeHtmlSimple(config.maskCustomText || '○')}" style="flex:1;min-width:0;height:26px;" />
         </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span style="width:48px;flex-shrink:0;">上下内距</span>
-          <input id="st-qm-bar-py" type="range" min="0" max="8" step="1" value="${clamp(Number(config.maskBarPadY ?? 0), 0, 8)}" style="flex:1;min-width:0;" />
-          <span id="st-qm-bar-py-v" style="width:30px;text-align:right;">${clamp(Number(config.maskBarPadY ?? 0), 0, 8)}px</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px;flex-wrap:wrap;">
+          <span style="font-size:11px;opacity:0.8;">打码词</span>
+          <div style="display:flex;gap:3px;flex-wrap:wrap;">
+            <button type="button" id="st-qm-add-char" class="st-tb-mini-btn">+角色</button>
+            <button type="button" id="st-qm-add-user" class="st-tb-mini-btn">+用户</button>
+            <button type="button" id="st-qm-add-both" class="st-tb-mini-btn">+双名</button>
+            <button type="button" id="st-qm-clr-words" class="st-tb-mini-btn">清空</button>
+          </div>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span style="width:48px;flex-shrink:0;">左右内距</span>
-          <input id="st-qm-bar-px" type="range" min="0" max="14" step="1" value="${clamp(Number(config.maskBarPadX ?? 3), 0, 14)}" style="flex:1;min-width:0;" />
-          <span id="st-qm-bar-px-v" style="width:30px;text-align:right;">${clamp(Number(config.maskBarPadX ?? 3), 0, 14)}px</span>
-        </div>
+        <textarea id="st-qm-words" class="st-tb-textarea" rows="3" placeholder="每行一个，或用逗号/空格分隔..." style="width:100%;box-sizing:border-box;margin-bottom:4px;">${escapeHtmlSimple(config.maskWords || '')}</textarea>
       </div>
-      <div id="st-qm-cust-row" style="display:${config.maskStyle === 'custom' ? 'flex' : 'none'};align-items:center;gap:6px;margin-bottom:8px;font-size:11px;">
-        <span style="flex-shrink:0;">替换字符</span>
-        <input id="st-qm-cust" class="st-tb-input" type="text" maxlength="10" value="${escapeHtmlSimple(config.maskCustomText || '○')}" style="flex:1;min-width:0;height:26px;" />
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px;flex-wrap:wrap;">
-        <span style="font-size:11px;opacity:0.8;">打码词</span>
-        <div style="display:flex;gap:3px;flex-wrap:wrap;">
-          <button type="button" id="st-qm-add-char" class="st-tb-mini-btn">+角色</button>
-          <button type="button" id="st-qm-add-user" class="st-tb-mini-btn">+用户</button>
-          <button type="button" id="st-qm-add-both" class="st-tb-mini-btn">+双名</button>
-          <button type="button" id="st-qm-clr-words" class="st-tb-mini-btn">清空</button>
+      <div id="st-qm-grouped-wrap" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+          <span id="st-qm-grp-summary" style="font-size:11px;opacity:0.82;">打码分组 · 0 组</span>
+          <button type="button" id="st-qm-grp-add" class="st-tb-mini-btn active">+ 新增分组</button>
         </div>
+        <div id="st-qm-grp-list" style="display:flex;flex-direction:column;gap:7px;"></div>
       </div>
-      <textarea id="st-qm-words" class="st-tb-textarea" rows="3" placeholder="每行一个，或用逗号/空格分隔..." style="width:100%;box-sizing:border-box;margin-bottom:4px;">${escapeHtmlSimple(config.maskWords || '')}</textarea>
     `;
+    const qmUnifiedWrap = box.querySelector('#st-qm-unified-wrap');
+    const qmGroupedWrap = box.querySelector('#st-qm-grouped-wrap');
+    const qmModeUnified = box.querySelector('#st-qm-mode-unified');
+    const qmModeGrouped = box.querySelector('#st-qm-mode-grouped');
+    const qmGrpSummary = box.querySelector('#st-qm-grp-summary');
+    const qmGrpList = box.querySelector('#st-qm-grp-list');
+    const qmGrpAdd = box.querySelector('#st-qm-grp-add');
     const syncQm = () => {
       const tb = box.querySelector('#st-qm-toggle');
       if (tb) {
         tb.textContent = config.maskEnabled ? '关闭打码（已开启）' : '开启打码';
         tb.classList.toggle('primary', !config.maskEnabled);
+      }
+      const isGrp = !!config.maskGroupMode;
+      if (qmModeUnified) qmModeUnified.classList.toggle('active', !isGrp);
+      if (qmModeGrouped) qmModeGrouped.classList.toggle('active', isGrp);
+      if (qmUnifiedWrap) qmUnifiedWrap.style.display = isGrp ? 'none' : '';
+      if (qmGroupedWrap) qmGroupedWrap.style.display = isGrp ? '' : 'none';
+      if (isGrp && qmGrpList) {
+        renderMaskGroupsInto(qmGrpList, qmGrpSummary, () => {
+          syncQm();
+          renderMaskGroupsInto(maskGrpListEl, maskGrpSummaryEl, renderMaskGroupsUI);
+          syncMaskModeTabs();
+        });
       }
       box.querySelectorAll('.st-qm-st').forEach(b => b.classList.toggle('active', b.dataset.ms === config.maskStyle));
       const br = box.querySelector('#st-qm-blur-row');
@@ -66168,8 +66309,27 @@
       const cr = box.querySelector('#st-qm-cust-row');
       if (cr) cr.style.display = config.maskStyle === 'custom' ? 'flex' : 'none';
     };
+    activeQuickMaskSync = () => { if (qm.isConnected) syncQm(); else activeQuickMaskSync = null; };
     syncQm();
-    box.querySelector('#st-qm-close').addEventListener('click', () => qm.remove());
+    if (qmModeUnified) qmModeUnified.addEventListener('click', () => {
+      config.maskGroupMode = false;
+      saveConfig();
+      renderMaskGroupsUI();
+      if (config.maskEnabled) applyMasks();
+    });
+    if (qmModeGrouped) qmModeGrouped.addEventListener('click', () => {
+      config.maskGroupMode = true;
+      ensureDefaultMaskGroup();
+      saveConfig();
+      renderMaskGroupsUI();
+      if (config.maskEnabled) applyMasks();
+    });
+    if (qmGrpAdd) qmGrpAdd.addEventListener('click', () => {
+      createNewMaskGroup();
+      saveConfig();
+      renderMaskGroupsUI();
+    });
+    box.querySelector('#st-qm-close').addEventListener('click', () => { activeQuickMaskSync = null; qm.remove(); });
     box.querySelector('#st-qm-toggle').addEventListener('click', () => { toggleMaskState(); syncQm(); });
     box.querySelectorAll('.st-qm-st').forEach(b => b.addEventListener('click', () => {
       config.maskStyle = b.dataset.ms;
@@ -83330,7 +83490,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             <span style="font-size:11px;opacity:0.6;">2026-12-10</span>
           </div>
           <div style="overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px;">
-            <div><b>1. 新增 iOS 风格悬浮球 & 贴边模式升级</b><br/>位置：工具箱 → 悬浮球样式选「iOS球」 / 悬浮球「贴边」<br/>纯圆实心同心圆外观，支持独立调大小与透明度，点击时变实心并带原地果冻 Q 弹动效；开启贴边后点空白处自动回贴边，贴边条支持自由拖动换边</div>
+            <div><b>1. 新增 iOS 风格悬浮球 & 贴边模式升级</b><br/>位置：工具箱 → 悬浮球样式选「iOS球」 / 悬浮球「贴边」<br/>纯圆实心同心圆外观，支持独立调大小与透明度，点击时变实心并带原地微放大 Q 弹动效，拖动时整体放大且内白圆放大遮住里外两圈；开启贴边后点空白处自动回贴边，贴边条支持自由拖动换边</div>
             <div><b>2. 正文原地编辑 & 兼容段评脚本</b><br/>位置：双击正文段落 →「编辑本段」<br/>支持直接在段落内修改并保留首行缩进，无需整层重渲染，修改或删段后不再影响「晋江段落评论」等段评脚本内容</div>
             <div><b>3. 一键打码层级加固 & 分组打码</b><br/>位置：工具箱 → 一键打码<br/>提升打码样式优先级，修复外部字体管理器导致模糊失效的问题；支持切换「统一样式 / 分组样式」，可为不同词组独立配色与样式并实时预览</div>
             <div><b>4. 预设编辑弹窗 & QR 栏布局优化</b><br/>位置：预设条目编辑页 / 输入框快捷回复栏<br/>紧凑排版顶部信息并拉高提示词编辑框，底部取消保存按钮同屏可见；快捷回复栏闲置自动收起、聚焦输入框自动展开</div>
