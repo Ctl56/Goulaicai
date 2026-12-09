@@ -4750,9 +4750,12 @@
       opacity: 0 !important;
     }
     #st-tb-badge.bstyle-ios.ios-awake,
-    #st-tb-badge.bstyle-ios.ios-pressed,
-    #st-tb-badge.bstyle-ios.dragging {
+    #st-tb-badge.bstyle-ios.ios-pressed {
       opacity: 1 !important;
+    }
+    #st-tb-badge.bstyle-ios.dragging {
+      opacity: 0.72 !important;
+      transition: opacity 0.16s ease !important;
     }
     #st-tb-badge.bstyle-ios.ios-pressed {
       transition: opacity 0.08s ease !important;
@@ -14971,6 +14974,8 @@
             style: String(g.style || 'bar'),
             color: String(g.color || '').trim(),
             customText: String(g.customText || ''),
+            customImg: String(g.customImg || '').trim(),
+            customImgH: g.customImgH !== undefined ? Number(g.customImgH) : 22,
             barRadius: g.barRadius !== undefined ? Number(g.barRadius) : null,
             barPadY: g.barPadY !== undefined ? Number(g.barPadY) : null,
             barPadX: g.barPadX !== undefined ? Number(g.barPadX) : null,
@@ -14980,10 +14985,20 @@
       });
     } else {
       getMaskWordList().forEach(w => {
-        map.set(w.toLowerCase(), { word: w, style: '', color: '', customText: '', barRadius: null, barPadY: null, barPadX: null, blurPx: null });
+        map.set(w.toLowerCase(), { word: w, style: '', color: '', customText: '', customImg: '', customImgH: 22, barRadius: null, barPadY: null, barPadX: null, blurPx: null });
       });
     }
     return map;
+  };
+
+  const renderMaskImgIntoSpan = (span, imgSrc, imgH = 22) => {
+    span.textContent = '';
+    const img = doc.createElement('img');
+    img.className = 'st-tb-mask-img';
+    img.src = imgSrc;
+    img.alt = '打码图';
+    img.style.cssText = `height:${clamp(Number(imgH) || 22, 14, 42)}px;width:auto;max-width:140px;vertical-align:-0.24em;object-fit:contain;border-radius:3px;display:inline-block;pointer-events:none;margin:0 1px;`;
+    span.appendChild(img);
   };
 
   const applyMasks = () => {
@@ -15054,15 +15069,22 @@
             }
 
             if (st === 'custom') {
-              let masked;
-              if (rule && rule.customText && rule.customText.trim()) {
-                const rawC = rule.customText.trim();
-                masked = config.maskRepeat ? (Array.from(rawC)[0] || '○').repeat(Math.max(1, Array.from(origWord).length)) : rawC;
+              if (rule && rule.customImg) {
+                const imgH = clamp(Number(rule.customImgH) || 22, 14, 42);
+                span.dataset.maskedImg = rule.customImg;
+                span.dataset.maskedImgH = String(imgH);
+                renderMaskImgIntoSpan(span, rule.customImg, imgH);
               } else {
-                masked = getCustomMaskDisplay(origWord);
+                let masked;
+                if (rule && rule.customText && rule.customText.trim()) {
+                  const rawC = rule.customText.trim();
+                  masked = config.maskRepeat ? (Array.from(rawC)[0] || '○').repeat(Math.max(1, Array.from(origWord).length)) : rawC;
+                } else {
+                  masked = getCustomMaskDisplay(origWord);
+                }
+                span.dataset.masked = masked;
+                span.textContent = masked;
               }
-              span.dataset.masked = masked;
-              span.textContent = masked;
             } else {
               span.textContent = origWord;
             }
@@ -15158,12 +15180,24 @@
       el.style.borderRadius = '5px';
       el.style.padding = '1px 5px';
     } else {
-      el.textContent = (g.customText && g.customText.trim()) ? g.customText.trim() : (config.maskCustomText || '○');
-      el.style.color = hasCol ? col : 'inherit';
-      el.style.fontWeight = '600';
-      el.style.padding = '1px 5px';
-      el.style.borderRadius = '4px';
-      el.style.background = 'color-mix(in srgb, var(--tb-text) 5%, transparent)';
+      if (g.customImg && String(g.customImg).trim()) {
+        el.textContent = '';
+        el.style.padding = '1px 3px';
+        el.style.borderRadius = '4px';
+        el.style.background = 'color-mix(in srgb, var(--tb-text) 5%, transparent)';
+        const pImg = doc.createElement('img');
+        pImg.src = String(g.customImg).trim();
+        pImg.alt = '打码图';
+        pImg.style.cssText = 'height:18px;width:auto;max-width:64px;object-fit:contain;border-radius:3px;display:block;';
+        el.appendChild(pImg);
+      } else {
+        el.textContent = (g.customText && g.customText.trim()) ? g.customText.trim() : (config.maskCustomText || '○');
+        el.style.color = hasCol ? col : 'inherit';
+        el.style.fontWeight = '600';
+        el.style.padding = '1px 5px';
+        el.style.borderRadius = '4px';
+        el.style.background = 'color-mix(in srgb, var(--tb-text) 5%, transparent)';
+      }
     }
   };
 
@@ -15334,9 +15368,9 @@
         })
       );
 
-      // 自定义符号输入（仅 custom 时显示）
+      // 自定义符号 / 图片打码（仅 custom 时显示，支持图链与本地上传）
       const custWrap = doc.createElement('div');
-      custWrap.style.cssText = `display:${g.style === 'custom' ? 'flex' : 'none'};flex-direction:column;gap:4px;`;
+      custWrap.style.cssText = `display:${g.style === 'custom' ? 'flex' : 'none'};flex-direction:column;gap:5px;`;
       const custInp = doc.createElement('input');
       custInp.type = 'text';
       custInp.className = 'st-tb-input';
@@ -15365,7 +15399,115 @@
         saveConfig();
         if (config.maskEnabled) scheduleApplyMasks();
       });
-      custWrap.append(custInp, custChips);
+
+      const imgRow = doc.createElement('div');
+      imgRow.style.cssText = 'display:flex;align-items:center;gap:4px;';
+      const imgUrlInp = doc.createElement('input');
+      imgUrlInp.type = 'text';
+      imgUrlInp.className = 'st-tb-input';
+      imgUrlInp.style.cssText = 'height:25px;font-size:11px;flex:1;min-width:0;';
+      imgUrlInp.placeholder = '图片链接（填图链或右侧上传图片）';
+      const curImgStr = String(g.customImg || '');
+      imgUrlInp.value = curImgStr.startsWith('data:') ? '（已上传本地图片）' : curImgStr;
+
+      const imgUploadBtn = doc.createElement('button');
+      imgUploadBtn.type = 'button';
+      imgUploadBtn.className = 'st-tb-mini-btn';
+      imgUploadBtn.style.cssText = 'height:24px;min-height:24px;padding:0 6px;font-size:10.5px;flex-shrink:0;';
+      imgUploadBtn.textContent = '上传图';
+
+      const imgClearBtn = doc.createElement('button');
+      imgClearBtn.type = 'button';
+      imgClearBtn.className = 'st-tb-mini-btn';
+      imgClearBtn.style.cssText = `height:24px;min-height:24px;padding:0 6px;font-size:10.5px;flex-shrink:0;display:${curImgStr ? 'inline-flex' : 'none'};`;
+      imgClearBtn.textContent = '清图';
+
+      const imgFileInp = doc.createElement('input');
+      imgFileInp.type = 'file';
+      imgFileInp.accept = 'image/*';
+      imgFileInp.style.display = 'none';
+
+      const imgHRow = makeRangeRow('图片高度', 14, 42, 1, clamp(Number(g.customImgH ?? 22), 14, 42), 'px', (v, commit) => {
+        g.customImgH = v;
+        if (config.maskEnabled) scheduleApplyMasks();
+        if (commit) scheduleSaveConfig();
+      });
+      imgHRow.style.display = curImgStr ? 'flex' : 'none';
+
+      const syncImgControls = () => {
+        const hasImg = !!String(g.customImg || '').trim();
+        imgClearBtn.style.display = hasImg ? 'inline-flex' : 'none';
+        imgHRow.style.display = hasImg ? 'flex' : 'none';
+      };
+
+      imgUrlInp.addEventListener('input', () => {
+        const v = imgUrlInp.value.trim();
+        if (v === '（已上传本地图片）') return;
+        g.customImg = v;
+        syncImgControls();
+        applyMaskPreviewStyle(previewEl, g);
+        saveConfig();
+        if (config.maskEnabled) scheduleApplyMasks();
+      });
+
+      imgUploadBtn.addEventListener('click', () => { imgFileInp.value = ''; imgFileInp.click(); });
+      imgFileInp.addEventListener('change', () => {
+        const file = imgFileInp.files && imgFileInp.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          if (!dataUrl) return;
+          const finishSaveImg = (finalUrl) => {
+            g.customImg = finalUrl;
+            imgUrlInp.value = '（已上传本地图片）';
+            syncImgControls();
+            applyMaskPreviewStyle(previewEl, g);
+            saveConfig();
+            if (config.maskEnabled) applyMasks();
+          };
+          if (file.type === 'image/gif' && file.size <= 350 * 1024) {
+            finishSaveImg(dataUrl);
+            return;
+          }
+          const tmpImg = new Image();
+          tmpImg.onload = () => {
+            try {
+              const maxH = 96, maxW = 240;
+              let w = tmpImg.naturalWidth || tmpImg.width || 64;
+              let h = tmpImg.naturalHeight || tmpImg.height || 64;
+              const ratio = Math.min(1, maxH / h, maxW / w);
+              w = Math.max(1, Math.round(w * ratio));
+              h = Math.max(1, Math.round(h * ratio));
+              const cv = doc.createElement('canvas');
+              cv.width = w;
+              cv.height = h;
+              const c2d = cv.getContext('2d');
+              if (c2d) {
+                c2d.drawImage(tmpImg, 0, 0, w, h);
+                finishSaveImg(cv.toDataURL('image/png'));
+                return;
+              }
+            } catch (_) {}
+            finishSaveImg(dataUrl);
+          };
+          tmpImg.onerror = () => finishSaveImg(dataUrl);
+          tmpImg.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      imgClearBtn.addEventListener('click', () => {
+        g.customImg = '';
+        imgUrlInp.value = '';
+        syncImgControls();
+        applyMaskPreviewStyle(previewEl, g);
+        saveConfig();
+        if (config.maskEnabled) applyMasks();
+      });
+
+      imgRow.append(imgUrlInp, imgUploadBtn, imgClearBtn, imgFileInp);
+      custWrap.append(custInp, custChips, imgRow, imgHRow);
 
       // 词汇输入 + 快捷填角色/用户名
       const wordsBar = doc.createElement('div');
@@ -16699,9 +16841,13 @@
     const revealed = target.classList.toggle('revealed');
     if (target.dataset.style === 'custom') {
       runWithoutObserve(() => {
-        target.textContent = revealed
-          ? (target.dataset.orig ?? '')
-          : (target.dataset.masked ?? getCustomMaskDisplay(target.dataset.orig ?? ''));
+        if (revealed) {
+          target.textContent = target.dataset.orig ?? '';
+        } else if (target.dataset.maskedImg) {
+          renderMaskImgIntoSpan(target, target.dataset.maskedImg, Number(target.dataset.maskedImgH) || 22);
+        } else {
+          target.textContent = target.dataset.masked ?? getCustomMaskDisplay(target.dataset.orig ?? '');
+        }
       });
     }
   };
