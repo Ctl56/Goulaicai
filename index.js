@@ -8915,14 +8915,19 @@
       transition: max-height .2s ease, opacity .15s ease, visibility 0s !important;
     }
 
-    /* 补丁：预设提示词编辑弹窗 — 姓名独占第一行，角色/触发器/位置并排第二行，不动正文框 */
+    /* 补丁：预设提示词编辑弹窗 — 姓名独占第一行，角色/触发器/位置并排第二行，收紧间距并拉高正文框 */
+    .st-tb-pm-form-root {
+      gap: 6px !important;
+    }
     .st-tb-pm-top-grid {
       display: grid !important;
       grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      gap: 10px 8px !important;
+      gap: 6px 6px !important;
       align-items: start !important;
       width: 100% !important;
       max-width: 100% !important;
+      margin-bottom: 0 !important;
+      padding-bottom: 0 !important;
       box-sizing: border-box !important;
     }
     .st-tb-pm-top-grid > .st-tb-pm-name-ctrl {
@@ -8958,11 +8963,27 @@
       min-width: 0 !important;
       box-sizing: border-box !important;
     }
-    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl small {
-      display: block !important;
-      font-size: 11px !important;
-      line-height: 1.35 !important;
-      word-break: break-word !important;
+    .st-tb-pm-top-grid > .st-tb-pm-name-ctrl small,
+    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl small,
+    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl .notes {
+      display: none !important;
+    }
+    .st-tb-pm-row2-compact {
+      margin: 0 !important;
+      padding: 0 !important;
+      min-height: 0 !important;
+    }
+    .st-tb-pm-prompt-ctrl {
+      margin-top: 2px !important;
+      padding-top: 0 !important;
+      flex: 1 1 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      min-height: 0 !important;
+    }
+    .st-tb-pm-prompt-ctrl textarea {
+      flex: 1 1 auto !important;
+      min-height: 44vh !important;
     }
   `;
   doc.head.appendChild(styleEl);
@@ -74325,6 +74346,21 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             ch.classList.add('st-tb-pm-full-ctrl');
           }
         });
+        const aPrompt = getAncestors(promptArea);
+        const formRoot = aName.find(el => aPrompt.includes(el));
+        if (formRoot) {
+          formRoot.classList.add('st-tb-pm-form-root');
+          const cPrompt = directChildOf(promptArea, formRoot);
+          if (cPrompt && cPrompt !== row1 && !cPrompt.contains(row1)) {
+            cPrompt.classList.add('st-tb-pm-prompt-ctrl');
+          }
+          const topBlock = directChildOf(row1, formRoot);
+          Array.from(formRoot.children).forEach((ch) => {
+            if (ch !== topBlock && ch !== cPrompt && !ch.contains(promptArea) && !ch.querySelector('textarea')) {
+              ch.classList.add('st-tb-pm-row2-compact');
+            }
+          });
+        }
       });
     } catch (_) {}
   };
