@@ -8915,37 +8915,54 @@
       transition: max-height .2s ease, opacity .15s ease, visibility 0s !important;
     }
 
-    /* 补丁：预设提示词编辑弹窗 — 仅让姓名独占第一行，角色/触发器/位置留在第二行，不动正文框 */
-    .st-tb-pm-name-ctrl,
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_name) {
+    /* 补丁：预设提示词编辑弹窗 — 姓名独占第一行，角色/触发器/位置并排第二行，不动正文框 */
+    .st-tb-pm-top-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 10px 8px !important;
+      align-items: start !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .st-tb-pm-top-grid > .st-tb-pm-name-ctrl {
       grid-column: 1 / -1 !important;
-      flex: 0 0 100% !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl {
+      grid-column: auto !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .st-tb-pm-top-grid > .st-tb-pm-full-ctrl {
+      grid-column: 1 / -1 !important;
       width: 100% !important;
       max-width: 100% !important;
       min-width: 0 !important;
       box-sizing: border-box !important;
     }
-    .st-tb-pm-name-ctrl input,
-    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_name) input {
-      width: 100% !important;
-      max-width: 100% !important;
-      box-sizing: border-box !important;
-    }
-    .st-tb-pm-meta-ctrl {
-      min-width: 0 !important;
-      box-sizing: border-box !important;
-    }
-    .st-tb-pm-edit-row-flex > .st-tb-pm-meta-ctrl {
-      flex: 1 1 0 !important;
-    }
-    .st-tb-pm-meta-ctrl select,
-    .st-tb-pm-meta-ctrl button,
-    .st-tb-pm-meta-ctrl input,
-    .st-tb-pm-meta-ctrl .select2-container {
+    .st-tb-pm-top-grid > .st-tb-pm-name-ctrl input,
+    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl select,
+    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl button,
+    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl input,
+    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl .select2-container {
       width: 100% !important;
       max-width: 100% !important;
       min-width: 0 !important;
       box-sizing: border-box !important;
+    }
+    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl small {
+      display: block !important;
+      font-size: 11px !important;
+      line-height: 1.35 !important;
+      word-break: break-word !important;
     }
   `;
   doc.head.appendChild(styleEl);
@@ -74218,12 +74235,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       }
       scope.querySelectorAll('.completion_prompt_manager_popup_entry_form, .completion_prompt_manager_popup_entry, .popup, dialog').forEach(el => candidates.push(el));
       candidates.forEach((box) => {
-        const nameInput = box.querySelector('#completion_prompt_manager_popup_entry_form_name, input[name="name"]');
-        const roleSel = box.querySelector('#completion_prompt_manager_popup_entry_form_role, select[name="role"]');
-        const posSel = box.querySelector('#completion_prompt_manager_popup_entry_form_position, select[name="injection_position"]');
+        if (!box || !box.isConnected) return;
+        let nEl = box.querySelector('#completion_prompt_manager_popup_entry_form_name, input[name="name"]');
+        let rEl = box.querySelector('#completion_prompt_manager_popup_entry_form_role, select[name="role"]');
+        let tEl = box.querySelector('#completion_prompt_manager_popup_entry_form_triggers, select[name="injection_trigger"]');
+        let pEl = box.querySelector('#completion_prompt_manager_popup_entry_form_position, select[name="injection_position"]');
         const promptArea = box.querySelector('#completion_prompt_manager_popup_entry_form_prompt, textarea[name="content"], textarea');
-        let trigEl = box.querySelector('#completion_prompt_manager_popup_entry_form_triggers, select[name="injection_trigger"]');
-        let nEl = nameInput, rEl = roleSel, pEl = posSel, tEl = trigEl;
         if (!nEl || !rEl || !pEl) {
           const labels = Array.from(box.querySelectorAll('label, span, div, h4'));
           const findFieldByText = (re, sel) => {
@@ -74232,7 +74249,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               const txt = (lb.textContent || '').trim();
               if (re.test(txt)) {
                 let p = lb.parentElement;
-                for (let d = 0; d < 3 && p && p !== box; d++) {
+                for (let d = 0; d < 4 && p && p !== box; d++) {
                   const found = p.querySelector(sel);
                   if (found) return found;
                   p = p.parentElement;
@@ -74241,10 +74258,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             }
             return null;
           };
-          nEl = nEl || findFieldByText(/^(姓名|名称|Name)$/i, 'input');
-          rEl = rEl || findFieldByText(/^(角色|Role)$/i, 'select');
-          tEl = tEl || findFieldByText(/^(触发器|Triggers?)$/i, 'select, button, [role="combobox"], .multiselect');
-          pEl = pEl || findFieldByText(/^(位置|Position)$/i, 'select');
+          nEl = nEl || findFieldByText(/^(姓名|名称|Name)\s*$/i, 'input');
+          rEl = rEl || findFieldByText(/^(角色|Role)\s*$/i, 'select');
+          tEl = tEl || findFieldByText(/^(触发器|Triggers?)\s*$/i, 'select, button, [role="combobox"], .multiselect');
+          pEl = pEl || findFieldByText(/^(位置|Position)\s*$/i, 'select');
         }
         if (!nEl || !rEl || !pEl || !promptArea) return;
         const getAncestors = (el) => {
@@ -74253,29 +74270,73 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           while (cur && cur !== doc.body) { arr.push(cur); cur = cur.parentElement; }
           return arr;
         };
-        const a1 = getAncestors(nEl), a2 = getAncestors(rEl), a3 = getAncestors(pEl);
-        const lca = a1.find(el => a2.includes(el) && a3.includes(el));
-        if (!lca) return;
-        const directChildOfLca = (el) => {
+        const directChildOf = (el, parent) => {
           let cur = el;
-          while (cur && cur.parentElement !== lca) cur = cur.parentElement;
+          while (cur && cur.parentElement !== parent) cur = cur.parentElement;
           return cur;
         };
-        const cName = directChildOfLca(nEl);
-        const cRole = directChildOfLca(rEl);
-        const cPos = directChildOfLca(pEl);
-        const cTrig = tEl ? directChildOfLca(tEl) : null;
-        if (!cName || !cRole || !cPos || cName === cRole || cRole === cPos) return;
-        if (cName.contains(promptArea) || cRole.contains(promptArea) || cPos.contains(promptArea)) return;
-        const lcaDisp = win.getComputedStyle(lca).display || '';
-        if (lcaDisp.includes('flex')) lca.classList.add('st-tb-pm-edit-row-flex');
+        // 先找姓名和角色的最近公共父容器（通常是第一行）
+        const aName = getAncestors(nEl);
+        const aRole = getAncestors(rEl);
+        const row1 = aName.find(el => aRole.includes(el));
+        if (!row1) return;
+        const cName = directChildOf(nEl, row1);
+        const cRole = directChildOf(rEl, row1);
+        const cTrig = tEl && row1.contains(tEl) ? directChildOf(tEl, row1) : null;
+        if (!cName || !cRole || cName === cRole) return;
+        if (cName.contains(promptArea) || cRole.contains(promptArea)) return;
+
+        // 找位置字段的控件容器（可能就在 row1 里，也可能在下一行 row2 里）
+        let cPos = null;
+        if (row1.contains(pEl)) {
+          cPos = directChildOf(pEl, row1);
+        } else {
+          const aPos = getAncestors(pEl);
+          const formRoot = aName.find(el => aPos.includes(el));
+          if (formRoot) {
+            const row2 = directChildOf(pEl, formRoot);
+            if (row2 && !row2.contains(row1) && !row2.contains(promptArea)) {
+              const aPos2 = getAncestors(pEl);
+              // 取位置控件最贴近的包裹块（带 label/small 的那一块）
+              let posCtrl = pEl.parentElement;
+              while (posCtrl && posCtrl.parentElement !== row2 && !posCtrl.querySelector('label, small')) {
+                posCtrl = posCtrl.parentElement;
+              }
+              if (posCtrl && posCtrl !== row2 && !posCtrl.contains(promptArea)) {
+                cPos = posCtrl;
+              } else {
+                cPos = row2;
+              }
+              if (cPos && cPos.parentElement !== row1 && !cPos.contains(promptArea)) {
+                row1.appendChild(cPos);
+              }
+            }
+          }
+        }
+        if (!cPos || cPos === cName || cPos === cRole) return;
+
+        row1.classList.add('st-tb-pm-top-grid');
         cName.classList.add('st-tb-pm-name-ctrl');
         cRole.classList.add('st-tb-pm-meta-ctrl');
-        if (cTrig && cTrig !== cName && !cTrig.contains(promptArea)) cTrig.classList.add('st-tb-pm-meta-ctrl');
+        if (cTrig && cTrig !== cName && cTrig !== cRole) cTrig.classList.add('st-tb-pm-meta-ctrl');
         cPos.classList.add('st-tb-pm-meta-ctrl');
+        Array.from(row1.children).forEach((ch) => {
+          if (ch !== cName && ch !== cRole && ch !== cTrig && ch !== cPos) {
+            ch.classList.add('st-tb-pm-full-ctrl');
+          }
+        });
       });
     } catch (_) {}
   };
+  const onPmEditClickTrigger = (e) => {
+    const t = e && e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#completion_prompt_manager_list, .prompt-manager-inspect-action, .completion_prompt_manager_prompt_controls')) {
+      setTimeout(() => tagPromptEditPopupLayout(doc), 60);
+      setTimeout(() => tagPromptEditPopupLayout(doc), 220);
+    }
+  };
+  doc.addEventListener('click', onPmEditClickTrigger, true);
   if (doc.body) {
     tagPromptEditPopupLayout(doc);
     pmEditPopupObserver = new MutationObserver((muts) => {
@@ -74289,7 +74350,6 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     });
     pmEditPopupObserver.observe(doc.body, { childList: true, subtree: true });
   }
-
 
   const cleanup = () => {
     doc.removeEventListener('click', onChatParaClick);
@@ -74338,6 +74398,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       chatObserver.disconnect();
       chatObserver = null;
     }
+    doc.removeEventListener('click', onPmEditClickTrigger, true);
     if (pmEditPopupObserver) {
       pmEditPopupObserver.disconnect();
       pmEditPopupObserver = null;
