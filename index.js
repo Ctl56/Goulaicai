@@ -3166,6 +3166,8 @@
     dupChatOwnerMapResetV2: false,
     dupChatOwnerMapResetV3: false,
     maskCustomText: '○',
+    maskCustomImg: '',
+    maskCustomImgH: 22,
     maskRepeat: false,
     maskWords: '',
     maskGroupMode: false,
@@ -4823,10 +4825,10 @@
       pointer-events: none !important;
       transition: opacity 0.16s ease !important;
     }
-    /* iOS 小白点专属展开菜单（居中深色磨砂圆角方块 + 圆形图标网格） */
+    /* iOS AssistiveTouch 真实展开面板（深灰通透毛玻璃圆角方块 + 无外圈纯白细线悬浮图标 + 极简文字） */
     @keyframes st-ios-dock-in {
-      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.74); }
-      70%  { opacity: 1; transform: translate(-50%, -50%) scale(1.025); }
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.76); }
+      72%  { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
       100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios.open {
@@ -4836,80 +4838,93 @@
       transform: translate(-50%, -50%) !important;
       display: grid !important;
       grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      gap: 16px 8px !important;
-      align-items: start !important;
+      gap: 6px 4px !important;
+      align-items: center !important;
       justify-items: center !important;
-      width: min(292px, calc(100vw - 36px)) !important;
-      max-width: min(292px, calc(100vw - 36px)) !important;
-      max-height: min(74vh, 460px) !important;
+      width: min(276px, calc(100vw - 40px)) !important;
+      max-width: min(276px, calc(100vw - 40px)) !important;
+      max-height: min(72vh, 440px) !important;
       overflow-y: auto !important;
       overscroll-behavior: contain !important;
-      padding: 22px 16px 20px !important;
-      border-radius: 34px !important;
-      background: rgba(34, 34, 36, 0.85) !important;
-      backdrop-filter: blur(26px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.14) !important;
-      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.44) !important;
-      animation: st-ios-dock-in 0.24s cubic-bezier(0.34, 1.38, 0.64, 1) both !important;
+      padding: 16px 12px 14px !important;
+      border-radius: 28px !important;
+      background: rgba(28, 28, 30, 0.72) !important;
+      backdrop-filter: blur(32px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
+      border: 0.5px solid rgba(255, 255, 255, 0.14) !important;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.36) !important;
+      animation: st-ios-dock-in 0.22s cubic-bezier(0.28, 1.28, 0.54, 1) both !important;
       box-sizing: border-box !important;
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn {
+      position: relative !important;
       display: flex !important;
       flex-direction: column !important;
       align-items: center !important;
-      justify-content: flex-start !important;
+      justify-content: center !important;
       gap: 6px !important;
       width: 100% !important;
       height: auto !important;
-      min-height: 0 !important;
-      padding: 2px 0 !important;
+      min-height: 70px !important;
+      padding: 10px 4px 8px !important;
       margin: 0 !important;
       line-height: 1.2 !important;
+      border-radius: 16px !important;
       background: transparent !important;
       border: none !important;
       box-shadow: none !important;
-      color: rgba(255, 255, 255, 0.94) !important;
+      color: rgba(255, 255, 255, 0.92) !important;
       opacity: 1 !important;
       cursor: pointer !important;
+      transition: background 0.16s ease, transform 0.12s ease !important;
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn:active {
+      transform: scale(0.92) !important;
+      background: rgba(255, 255, 255, 0.12) !important;
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn.active {
+      background: rgba(255, 255, 255, 0.15) !important;
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn.active::after {
+      content: "";
+      position: absolute;
+      top: 7px;
+      right: 10px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-ic {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
+      width: 30px;
+      height: 30px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(255, 255, 255, 0.13);
-      border: 1.5px solid rgba(255, 255, 255, 0.52);
-      color: #ffffff;
-      transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-      box-sizing: border-box;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.94);
     }
-    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn:active .st-ios-qd-ic {
-      transform: scale(0.91);
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-ic svg {
+      width: 26px;
+      height: 26px;
+      stroke-width: 1.6;
     }
-    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn.active .st-ios-qd-ic {
-      background: #0a84ff;
-      border-color: #0a84ff;
-      color: #ffffff;
-      box-shadow: 0 0 14px rgba(10, 132, 255, 0.45);
-    }
-    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn[data-qd="__edit__"] .st-ios-qd-ic {
-      border-style: dashed;
-      border-color: rgba(255, 255, 255, 0.42);
-      background: rgba(255, 255, 255, 0.08);
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn[data-qd="__edit__"] {
+      opacity: 0.72 !important;
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-lbl {
-      font-size: 11.5px;
-      font-weight: 500;
-      color: rgba(255, 255, 255, 0.94);
+      font-size: 11px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.9);
       text-align: center;
-      max-width: 78px;
+      max-width: 76px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      line-height: 1.25;
+      line-height: 1.2;
+      letter-spacing: 0.15px;
     }
     #st-tb-quick-dock.qstyle-frost {
       background: color-mix(in srgb, var(--tb-bg) 58%, transparent) !important;
@@ -10753,6 +10768,17 @@
                     <input type="checkbox" id="st-tb-mask-repeat" />
                     <span>按原词字数重复首字符（如 3 个字 → ○○○）</span>
                   </label>
+                  <div style="display:flex;align-items:center;gap:4px;margin-top:5px;">
+                    <input class="st-tb-input" id="st-tb-mask-cust-img" type="text" placeholder="图片链接（填图链或右侧上传图片）" style="height:25px;font-size:11px;flex:1;min-width:0;" />
+                    <button class="st-tb-mini-btn" id="st-tb-mask-cust-img-up" type="button" style="height:24px;min-height:24px;padding:0 6px;font-size:10.5px;flex-shrink:0;">上传图</button>
+                    <button class="st-tb-mini-btn" id="st-tb-mask-cust-img-clr" type="button" style="height:24px;min-height:24px;padding:0 6px;font-size:10.5px;flex-shrink:0;display:none;">清图</button>
+                    <input type="file" id="st-tb-mask-cust-img-file" accept="image/*" style="display:none;" />
+                  </div>
+                  <div id="st-tb-mask-cust-imgh-row" style="display:none;align-items:center;gap:6px;margin-top:4px;font-size:11px;">
+                    <span style="width:48px;flex-shrink:0;opacity:0.82;">图片高度</span>
+                    <input id="st-tb-mask-cust-imgh" type="range" min="14" max="42" step="1" value="22" style="flex:1;min-width:0;" />
+                    <span id="st-tb-mask-cust-imgh-val" style="width:32px;text-align:right;font-variant-numeric:tabular-nums;">22px</span>
+                  </div>
                 </div>
                 <div class="st-tb-label" style="margin-top:6px;">
                   <span>打码词汇 · <span id="st-tb-mask-count">0 个词</span></span>
@@ -15078,7 +15104,7 @@
       });
     } else {
       getMaskWordList().forEach(w => {
-        map.set(w.toLowerCase(), { word: w, style: '', color: '', customText: '', customImg: '', customImgH: 22, barRadius: null, barPadY: null, barPadX: null, blurPx: null });
+        map.set(w.toLowerCase(), { word: w, style: '', color: '', customText: '', customImg: String(config.maskCustomImg || '').trim(), customImgH: clamp(Number(config.maskCustomImgH ?? 22), 14, 42), barRadius: null, barPadY: null, barPadX: null, blurPx: null });
       });
     }
     return map;
@@ -15668,6 +15694,100 @@
       listEl.appendChild(card);
     });
   };
+
+  const compressMaskImageFile = (file, onDone) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      if (!dataUrl) return;
+      if (file.type === 'image/gif' && file.size <= 350 * 1024) { onDone(dataUrl); return; }
+      const tmpImg = new Image();
+      tmpImg.onload = () => {
+        try {
+          const maxH = 96, maxW = 240;
+          let w = tmpImg.naturalWidth || tmpImg.width || 64;
+          let h = tmpImg.naturalHeight || tmpImg.height || 64;
+          const ratio = Math.min(1, maxH / h, maxW / w);
+          w = Math.max(1, Math.round(w * ratio));
+          h = Math.max(1, Math.round(h * ratio));
+          const cv = doc.createElement('canvas');
+          cv.width = w; cv.height = h;
+          const c2d = cv.getContext('2d');
+          if (c2d) { c2d.drawImage(tmpImg, 0, 0, w, h); onDone(cv.toDataURL('image/png')); return; }
+        } catch (_) {}
+        onDone(dataUrl);
+      };
+      tmpImg.onerror = () => onDone(dataUrl);
+      tmpImg.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const tbCustImgInp = root.querySelector('#st-tb-mask-cust-img');
+  const tbCustImgUp = root.querySelector('#st-tb-mask-cust-img-up');
+  const tbCustImgClr = root.querySelector('#st-tb-mask-cust-img-clr');
+  const tbCustImgFile = root.querySelector('#st-tb-mask-cust-img-file');
+  const tbCustImgHRow = root.querySelector('#st-tb-mask-cust-imgh-row');
+  const tbCustImgH = root.querySelector('#st-tb-mask-cust-imgh');
+  const tbCustImgHVal = root.querySelector('#st-tb-mask-cust-imgh-val');
+
+  const syncUnifiedMaskImgUI = () => {
+    const raw = String(config.maskCustomImg || '').trim();
+    const hVal = clamp(Number(config.maskCustomImgH ?? 22), 14, 42);
+    if (tbCustImgInp) tbCustImgInp.value = raw.startsWith('data:') ? '（已上传本地图片）' : raw;
+    if (tbCustImgClr) tbCustImgClr.style.display = raw ? 'inline-flex' : 'none';
+    if (tbCustImgHRow) tbCustImgHRow.style.display = raw ? 'flex' : 'none';
+    if (tbCustImgH) tbCustImgH.value = String(hVal);
+    if (tbCustImgHVal) tbCustImgHVal.textContent = `${hVal}px`;
+  };
+  if (tbCustImgInp) {
+    tbCustImgInp.addEventListener('input', () => {
+      const v = tbCustImgInp.value.trim();
+      if (v === '（已上传本地图片）') return;
+      config.maskCustomImg = v;
+      syncUnifiedMaskImgUI();
+      saveConfig();
+      if (typeof activeQuickMaskSync === 'function') activeQuickMaskSync();
+      if (config.maskEnabled) scheduleApplyMasks();
+    });
+  }
+  if (tbCustImgUp && tbCustImgFile) {
+    tbCustImgUp.addEventListener('click', () => { tbCustImgFile.value = ''; tbCustImgFile.click(); });
+    tbCustImgFile.addEventListener('change', () => {
+      const f = tbCustImgFile.files && tbCustImgFile.files[0];
+      if (!f) return;
+      compressMaskImageFile(f, (url) => {
+        config.maskCustomImg = url;
+        syncUnifiedMaskImgUI();
+        saveConfig();
+        if (typeof activeQuickMaskSync === 'function') activeQuickMaskSync();
+        if (config.maskEnabled) applyMasks();
+      });
+    });
+  }
+  if (tbCustImgClr) {
+    tbCustImgClr.addEventListener('click', () => {
+      config.maskCustomImg = '';
+      syncUnifiedMaskImgUI();
+      saveConfig();
+      if (typeof activeQuickMaskSync === 'function') activeQuickMaskSync();
+      if (config.maskEnabled) applyMasks();
+    });
+  }
+  if (tbCustImgH) {
+    tbCustImgH.addEventListener('input', () => {
+      const v = clamp(Number(tbCustImgH.value) || 22, 14, 42);
+      config.maskCustomImgH = v;
+      if (tbCustImgHVal) tbCustImgHVal.textContent = `${v}px`;
+      if (config.maskEnabled) scheduleApplyMasks();
+    });
+    tbCustImgH.addEventListener('change', () => {
+      scheduleSaveConfig();
+      if (typeof activeQuickMaskSync === 'function') activeQuickMaskSync();
+    });
+  }
+  syncUnifiedMaskImgUI();
 
   const renderMaskGroupsUI = () => {
     syncMaskModeTabs();
@@ -66510,6 +66630,17 @@
             <input type="checkbox" id="st-qm-repeat" ${config.maskRepeat ? 'checked' : ''} />
             <span>按原词字数重复首字符（如 3 个字 → ○○○）</span>
           </label>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <input id="st-qm-cust-img" class="st-tb-input" type="text" placeholder="图片链接（填图链或右侧上传图片）" style="height:25px;font-size:11px;flex:1;min-width:0;" />
+            <button type="button" id="st-qm-cust-img-up" class="st-tb-mini-btn" style="height:24px;min-height:24px;padding:0 6px;font-size:10.5px;flex-shrink:0;">上传图</button>
+            <button type="button" id="st-qm-cust-img-clr" class="st-tb-mini-btn" style="height:24px;min-height:24px;padding:0 6px;font-size:10.5px;flex-shrink:0;display:none;">清图</button>
+            <input type="file" id="st-qm-cust-img-file" accept="image/*" style="display:none;" />
+          </div>
+          <div id="st-qm-cust-imgh-row" style="display:none;align-items:center;gap:6px;font-size:11px;">
+            <span style="width:48px;flex-shrink:0;opacity:0.82;">图片高度</span>
+            <input id="st-qm-cust-imgh" type="range" min="14" max="42" step="1" value="${clamp(Number(config.maskCustomImgH ?? 22), 14, 42)}" style="flex:1;min-width:0;" />
+            <span id="st-qm-cust-imgh-v" style="width:32px;text-align:right;">${clamp(Number(config.maskCustomImgH ?? 22), 14, 42)}px</span>
+          </div>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px;flex-wrap:wrap;">
           <span style="font-size:11px;opacity:0.8;">打码词</span>
@@ -66686,6 +66817,67 @@
         syncUI();
         if (config.maskEnabled) applyMasks();
       });
+    }
+    const qmImgInp = box.querySelector('#st-qm-cust-img');
+    const qmImgUp = box.querySelector('#st-qm-cust-img-up');
+    const qmImgClr = box.querySelector('#st-qm-cust-img-clr');
+    const qmImgFile = box.querySelector('#st-qm-cust-img-file');
+    const qmImgHRow = box.querySelector('#st-qm-cust-imgh-row');
+    const qmImgH = box.querySelector('#st-qm-cust-imgh');
+    const qmImgHV = box.querySelector('#st-qm-cust-imgh-v');
+    const syncQmImgUI = () => {
+      const raw = String(config.maskCustomImg || '').trim();
+      const hv = clamp(Number(config.maskCustomImgH ?? 22), 14, 42);
+      if (qmImgInp) qmImgInp.value = raw.startsWith('data:') ? '（已上传本地图片）' : raw;
+      if (qmImgClr) qmImgClr.style.display = raw ? 'inline-flex' : 'none';
+      if (qmImgHRow) qmImgHRow.style.display = raw ? 'flex' : 'none';
+      if (qmImgH) qmImgH.value = String(hv);
+      if (qmImgHV) qmImgHV.textContent = `${hv}px`;
+    };
+    syncQmImgUI();
+    if (qmImgInp) {
+      qmImgInp.addEventListener('input', () => {
+        const v = qmImgInp.value.trim();
+        if (v === '（已上传本地图片）') return;
+        config.maskCustomImg = v;
+        syncQmImgUI();
+        syncUnifiedMaskImgUI();
+        saveConfig();
+        if (config.maskEnabled) scheduleApplyMasks();
+      });
+    }
+    if (qmImgUp && qmImgFile) {
+      qmImgUp.addEventListener('click', () => { qmImgFile.value = ''; qmImgFile.click(); });
+      qmImgFile.addEventListener('change', () => {
+        const f = qmImgFile.files && qmImgFile.files[0];
+        if (!f) return;
+        compressMaskImageFile(f, (url) => {
+          config.maskCustomImg = url;
+          syncQmImgUI();
+          syncUnifiedMaskImgUI();
+          saveConfig();
+          if (config.maskEnabled) applyMasks();
+        });
+      });
+    }
+    if (qmImgClr) {
+      qmImgClr.addEventListener('click', () => {
+        config.maskCustomImg = '';
+        syncQmImgUI();
+        syncUnifiedMaskImgUI();
+        saveConfig();
+        if (config.maskEnabled) applyMasks();
+      });
+    }
+    if (qmImgH) {
+      qmImgH.addEventListener('input', () => {
+        const v = clamp(Number(qmImgH.value) || 22, 14, 42);
+        config.maskCustomImgH = v;
+        if (qmImgHV) qmImgHV.textContent = `${v}px`;
+        syncUnifiedMaskImgUI();
+        if (config.maskEnabled) scheduleApplyMasks();
+      });
+      qmImgH.addEventListener('change', () => scheduleSaveConfig());
     }
     const wordsInp = box.querySelector('#st-qm-words');
     const applyQmWords = (nextStr) => {
