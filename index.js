@@ -72397,7 +72397,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   let seInputSnapTimer = null;
 
   // 屏蔽非正文标签块（thinking / thought / draft / details / status / memory / style / HTML注释 / 隐藏块）
-  const SE_HIDDEN_BLOCK_RE = /<(thinking|thought|think|draft|details|status|memory|summary|style|script|cot|scratchpad|ooc|meta|system|note|草稿|思考|思维链|状态栏|备忘|总结)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<div\b[^>]*style\s*=\s*["'][^"']*display\s*:\s*none[^"']*["'][^>]*>[\s\S]*?<\/div>/gi;
+  const SE_HIDDEN_BLOCK_RE = /<(thinking|thought|think|draft|details|status|memory|summary|style|script|cot|scratchpad|ooc|meta|system|note|comment|comments|duanping|dp|danmu|review|annotation|草稿|思考|思维链|状态栏|备忘|总结|段评|评论|弹幕)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<div\b[^>]*style\s*=\s*["'][^"']*display\s*:\s*none[^"']*["'][^>]*>[\s\S]*?<\/div>/gi;
 
   const splitVisibleAndHidden = (rawMes) => {
     const tokens = [];
@@ -72463,15 +72463,83 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     if (arr.length > 15) arr.shift();
   };
 
+  // 兼容 Rainday·晋江段落评论：在修改正文前后自动迁移 chatMetadata 中的 bodyHash / sourceId 索引，避免段评丢失
+  const rdpcHash = (value) => {
+    const s = String(value);
+    let a = 2166136261, b = 5381;
+    for (let i = 0; i < s.length; i++) {
+      a = Math.imul(a ^ s.charCodeAt(i), 16777619);
+      b = Math.imul(b, 33) ^ s.charCodeAt(i);
+    }
+    return (a >>> 0).toString(36) + '-' + (b >>> 0).toString(36) + '-' + s.length.toString(36);
+  };
+  const rdpcEntryInfo = (ctx, targetIdx) => {
+    const chat = Array.isArray(ctx?.chat) ? ctx.chat : null;
+    if (!chat || !chat[targetIdx]) return null;
+    const occ = new Map();
+    for (let i = 0; i <= targetIdx; i++) {
+      const m = chat[i];
+      const raw = typeof m?.mes === 'string' ? m.mes : '';
+      const stamp = String(m?.send_date || '');
+      const fallback = stamp ? '' : String(m?.swipes?.[0] || raw);
+      const base = [m?.is_user ? 'user' : 'assistant', m?.name || '', stamp, fallback].join('\u001f');
+      const num = occ.get(base) || 0;
+      occ.set(base, num + 1);
+      if (i === targetIdx) {
+        const sourceId = rdpcHash(base) + ':' + num;
+        const bodyHash = rdpcHash(raw);
+        return { sourceId, bodyHash, key: sourceId + '/' + bodyHash };
+      }
+    }
+    return null;
+  };
+  const rdpcNorm = (v) => String(v == null ? '' : v).replace(/[\u200b\u200c\u200d\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+  const migrateRdpcRecord = async (ctx, mid, oldInfo, origText = '', nextText = '') => {
+    try {
+      const store = ctx?.chatMetadata?.rainday_paragraph_comments_v1;
+      if (!store || !store.records || !oldInfo) return;
+      const rec = store.records[oldInfo.key];
+      if (!rec) return;
+      const newInfo = rdpcEntryInfo(ctx, mid);
+      if (!newInfo) return;
+      if (newInfo.key !== oldInfo.key) {
+        delete store.records[oldInfo.key];
+        rec.key = newInfo.key;
+        rec.sourceId = newInfo.sourceId;
+        rec.bodyHash = newInfo.bodyHash;
+        store.records[newInfo.key] = rec;
+      }
+      if (origText && nextText && Array.isArray(rec.paragraphs)) {
+        const oldNorm = rdpcNorm(stripMdForMatch(origText));
+        const newNorm = rdpcNorm(stripMdForMatch(nextText));
+        if (oldNorm && newNorm && oldNorm !== newNorm) {
+          rec.paragraphs.forEach((p) => {
+            if (!p || !p.quote) return;
+            const qNorm = rdpcNorm(p.quote);
+            if (qNorm && oldNorm.includes(qNorm) && !newNorm.includes(qNorm)) {
+              const tail = newNorm.slice(-Math.min(28, newNorm.length));
+              if (tail.length >= 2) {
+                p.quote = tail;
+                p.text = newNorm;
+              }
+            }
+          });
+        }
+      }
+      if (typeof ctx.saveMetadata === 'function') await ctx.saveMetadata();
+    } catch (_) {}
+  };
   const saveMessageRawText = async (mesId, newRawMes) => {
     const idx = Number(mesId);
     const ctx = getContext();
     const chat = Array.isArray(ctx?.chat) ? ctx.chat : null;
     if (!chat || !chat[idx]) return false;
+    const oldRdpc = rdpcEntryInfo(ctx, idx);
     chat[idx].mes = newRawMes;
     if (Array.isArray(chat[idx].swipes) && typeof chat[idx].swipe_id === 'number') {
       chat[idx].swipes[chat[idx].swipe_id] = newRawMes;
     }
+    await migrateRdpcRecord(ctx, idx, oldRdpc);
     try {
       if (typeof ctx.saveChat === 'function') await ctx.saveChat();
       else if (typeof win.saveChatConditional === 'function') await win.saveChatConditional();
@@ -72833,9 +72901,18 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   };
   const isExternalScriptWidget = (el) => {
     if (!el || el.nodeType !== 1) return false;
-    if (el.matches('button, [role="button"], .st-tb-masked, [data-dp], [data-comment]')) return true;
-    const cls = String(el.className || '');
-    return /(dp-|duanping|comment|danmu|badge|pill|widget|toolbar)/i.test(cls);
+    const tag = String(el.tagName || '').toUpperCase();
+    // 纯文本排版标签不视作外部脚本组件
+    if (['Q', 'EM', 'STRONG', 'B', 'U', 'S', 'DEL', 'MARK', 'CODE', 'BR', 'SUB', 'SUP'].includes(tag)) return false;
+    if (tag === 'I' && !el.className && !el.id && !el.getAttribute('role') && !el.getAttribute('onclick')) return false;
+    if (['DIV', 'BUTTON', 'DETAILS', 'SUMMARY', 'ASIDE', 'SECTION', 'ARTICLE', 'SVG', 'IMG', 'FORM', 'INPUT', 'SELECT'].includes(tag)) return true;
+    if (el.matches('[role="button"], .st-tb-masked, [onclick], [data-dp], [data-comment]')) return true;
+    if (el.id || (el.dataset && Object.keys(el.dataset).length > 0)) return true;
+    if (tag === 'SPAN' || tag === 'A' || tag === 'I') {
+      const cls = String(el.className || '').trim();
+      if (cls && !/^(monospace|ql-|hljs)/i.test(cls)) return true;
+    }
+    return false;
   };
   const getCleanParaTextAndWidgets = (para) => {
     const widgets = [];
@@ -72879,14 +72956,16 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     }
     return null;
   };
-  const persistRawMesWithoutFullRerender = async (mid, nextRaw) => {
+  const persistRawMesWithoutFullRerender = async (mid, nextRaw, origSeg = '', newSeg = '') => {
     const ctx = getContext();
     const chat = Array.isArray(ctx?.chat) ? ctx.chat : null;
     if (!chat || !chat[mid]) return false;
+    const oldRdpc = rdpcEntryInfo(ctx, mid);
     chat[mid].mes = nextRaw;
     if (Array.isArray(chat[mid].swipes) && typeof chat[mid].swipe_id === 'number') {
       chat[mid].swipes[chat[mid].swipe_id] = nextRaw;
     }
+    await migrateRdpcRecord(ctx, mid, oldRdpc, origSeg, newSeg);
     try {
       if (typeof ctx.saveChat === 'function') await ctx.saveChat();
       else if (typeof win.saveChatConditional === 'function') await win.saveChatConditional();
@@ -72959,7 +73038,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         .replace(/^[ ]/gm, '');
       pushUndoSnapshot(mid, latestRaw);
       const nextRaw = latestRaw.slice(0, latestSeg.start) + editedText + latestRaw.slice(latestSeg.end);
-      await persistRawMesWithoutFullRerender(mid, nextRaw);
+      await persistRawMesWithoutFullRerender(mid, nextRaw, latestSeg.rawSeg, editedText);
 
       // 仅原位更新当前段落 DOM，绝不重刷整层，完整保留段评等其他脚本的 DOM 与首行缩进
       try {
