@@ -4825,7 +4825,7 @@
       pointer-events: none !important;
       transition: opacity 0.16s ease !important;
     }
-    /* iOS AssistiveTouch 原生展开面板（按实机截图：深黑磨砂大圆角方块 + 3×3中空环形布局 + 纯白实心SF风格大图标） */
+    /* iOS AssistiveTouch 原生磨砂展开面板（通透毛玻璃方框 + 对称中空3×3 + FontAwesome6 精致纯白图标） */
     @keyframes st-ios-dock-in {
       0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.76); }
       72%  { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
@@ -4838,26 +4838,26 @@
       transform: translate(-50%, -50%) !important;
       display: grid !important;
       grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      gap: 14px 6px !important;
+      gap: 10px 4px !important;
       align-items: center !important;
       justify-items: center !important;
-      width: min(290px, calc(100vw - 36px)) !important;
-      max-width: min(290px, calc(100vw - 36px)) !important;
-      min-height: 274px !important;
+      width: min(284px, calc(100vw - 38px)) !important;
+      max-width: min(284px, calc(100vw - 38px)) !important;
+      min-height: 280px !important;
       max-height: min(74vh, 460px) !important;
       overflow-y: auto !important;
       overscroll-behavior: contain !important;
-      padding: 22px 14px 20px !important;
-      border-radius: 36px !important;
-      background: rgba(16, 16, 18, 0.88) !important;
-      backdrop-filter: blur(28px) saturate(160%) !important;
-      -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
-      border: 0.5px solid rgba(255, 255, 255, 0.15) !important;
-      box-shadow: 0 22px 56px rgba(0, 0, 0, 0.52) !important;
+      padding: 20px 14px 18px !important;
+      border-radius: 38px !important;
+      background: rgba(34, 34, 38, 0.54) !important;
+      backdrop-filter: blur(30px) saturate(185%) !important;
+      -webkit-backdrop-filter: blur(30px) saturate(185%) !important;
+      border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.24) !important;
       animation: st-ios-dock-in 0.22s cubic-bezier(0.28, 1.28, 0.54, 1) both !important;
       box-sizing: border-box !important;
     }
-    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-center {
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-spacer {
       width: 100%;
       height: 68px;
       pointer-events: none;
@@ -4868,7 +4868,7 @@
       flex-direction: column !important;
       align-items: center !important;
       justify-content: center !important;
-      gap: 8px !important;
+      gap: 7px !important;
       width: 100% !important;
       height: auto !important;
       min-height: 68px !important;
@@ -4895,33 +4895,50 @@
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn.active::after {
       content: "";
       position: absolute;
-      top: 4px;
+      top: 5px;
       right: 12px;
       width: 5px;
       height: 5px;
       border-radius: 50%;
       background: #30d158;
-      box-shadow: 0 0 6px rgba(48, 209, 88, 0.85);
+      box-shadow: 0 0 6px rgba(48, 209, 88, 0.9);
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-ic {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: transparent;
       border: none;
-      color: #ffffff;
+      color: rgba(255, 255, 255, 0.96);
+      font-size: 27px;
+      line-height: 1;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
     }
-    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-ic svg {
-      width: 36px;
-      height: 36px;
-      display: block;
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-home-ic {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-home-ic::after {
+      content: "";
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 0 2.5px rgba(255, 255, 255, 0.36);
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-lbl {
       font-size: 11.5px;
       font-weight: 400;
-      color: rgba(255, 255, 255, 0.92);
+      color: rgba(255, 255, 255, 0.94);
       text-align: center;
       max-width: 80px;
       overflow: hidden;
@@ -4929,6 +4946,7 @@
       white-space: nowrap;
       line-height: 1.2;
       letter-spacing: 0.2px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     }
     #st-tb-quick-dock.qstyle-frost {
       background: color-mix(in srgb, var(--tb-bg) 58%, transparent) !important;
@@ -77588,55 +77606,39 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     return filtered.length ? filtered : QUICK_DOCK_DEFAULT.map(x => ({ ...x }));
   };
 
-  const getIosQuickDockSvg = (id) => {
-    const sf = (d) => `<svg viewBox="0 0 36 36" width="36" height="36" fill="currentColor" xmlns="http://www.w3.org/2000/svg">${d}</svg>`;
-    const map = {
-      // 沉浸：苹果同款手机轮廓
-      imm: sf('<rect x="10.5" y="4.5" width="15" height="27" rx="3.2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="15.5" y1="28" x2="20.5" y2="28" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
-      // 打码：实心白眼睛+斜杠
-      mask: sf('<path d="M18 10.5c-6.8 0-12 4.9-13.5 7.5 1.5 2.6 6.7 7.5 13.5 7.5s12-4.9 13.5-7.5c-1.5-2.6-6.7-7.5-13.5-7.5zm0 11.5a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/><line x1="6.5" y1="29.5" x2="29.5" y2="6.5" stroke="#101012" stroke-width="4.4" stroke-linecap="round"/><line x1="6.5" y1="29.5" x2="29.5" y2="6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),
-      // 阅读：实心白翻开书本
-      reader: sf('<path d="M17 10.2C14.7 8.8 11.2 8.2 7 8.5c-.8.1-1.5.7-1.5 1.5v16c0 .9.8 1.5 1.6 1.5 3.9-.3 7.2.3 9.9 1.7V10.2zm2 0v19c2.7-1.4 6-2 9.9-1.7.8 0 1.6-.6 1.6-1.5V10c0-.8-.7-1.4-1.5-1.5-4.2-.3-7.7.3-10 1.7z"/>'),
-      // 藏唤狗 / 小狗：实心白狗爪
-      bag: sf('<ellipse cx="12.5" cy="12" rx="2.7" ry="3.6"/><ellipse cx="23.5" cy="12" rx="2.7" ry="3.6"/><ellipse cx="7.8" cy="18.2" rx="2.4" ry="3.2" transform="rotate(-18 7.8 18.2)"/><ellipse cx="28.2" cy="18.2" rx="2.4" ry="3.2" transform="rotate(18 28.2 18.2)"/><path d="M11.2 24.4c0-3.5 3-6.4 6.8-6.4s6.8 2.9 6.8 6.4c0 2.5-1.8 4.1-4.1 4.1-1.2 0-2-.5-2.7-.5s-1.5.5-2.7.5c-2.3 0-4.1-1.6-4.1-4.1z"/>'),
-      puppy: sf('<ellipse cx="12.5" cy="12" rx="2.7" ry="3.6"/><ellipse cx="23.5" cy="12" rx="2.7" ry="3.6"/><ellipse cx="7.8" cy="18.2" rx="2.4" ry="3.2" transform="rotate(-18 7.8 18.2)"/><ellipse cx="28.2" cy="18.2" rx="2.4" ry="3.2" transform="rotate(18 28.2 18.2)"/><path d="M11.2 24.4c0-3.5 3-6.4 6.8-6.4s6.8 2.9 6.8 6.4c0 2.5-1.8 4.1-4.1 4.1-1.2 0-2-.5-2.7-.5s-1.5.5-2.7.5c-2.3 0-4.1-1.6-4.1-4.1z"/>'),
-      // 隐藏：苹果同款主画面同心白圆
-      hide: sf('<circle cx="18" cy="18" r="12.5" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/><circle cx="18" cy="18" r="9.8" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="1.6"/><circle cx="18" cy="18" r="7.2" fill="currentColor"/>'),
-      // 保活：实心白铃铛（同截图通知中心）
-      keepalive: sf('<path d="M18 6a2 2 0 0 0-2 2v.6A7.6 7.6 0 0 0 10.5 16v4.6l-2 2.4c-.5.6-.1 1.5.7 1.5h17.6c.8 0 1.2-.9.7-1.5l-2-2.4V16A7.6 7.6 0 0 0 20 8.6V8a2 2 0 0 0-2-2zm-3 20a3 3 0 0 0 6 0h-6z"/>'),
-      // 防手滑：实心白盾牌
-      guard: sf('<path d="M18 5.5l10.5 4.2v7.6c0 6.5-4.5 11.7-10.5 13.7-6-2-10.5-7.2-10.5-13.7V9.7L18 5.5z"/>'),
-      // 局部重roll：苹果同款圆角方块内四向箭头
-      partialreroll: sf('<rect x="6" y="6" width="24" height="24" rx="5.5"/><path d="M18 10v16M10 18h16M18 10l-3 3M18 10l3 3M18 26l-3-3M18 26l3-3M10 18l3-3M10 18l3 3M26 18l-3-3M26 18l-3 3" fill="none" stroke="#101012" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'),
-      // 回开头 / 跳楼层 / 回底
-      jumptop: sf('<rect x="8" y="7" width="20" height="3" rx="1.5"/><path d="M18 12.5l9 9.5a1.5 1.5 0 0 1-1.1 2.5H10.1A1.5 1.5 0 0 1 9 22l9-9.5z"/>'),
-      tobottom: sf('<rect x="8" y="26" width="20" height="3" rx="1.5"/><path d="M18 23.5l-9-9.5a1.5 1.5 0 0 1 1.1-2.5h15.8a1.5 1.5 0 0 1 1.1 2.5l-9 9.5z"/>'),
-      jumpfloor: sf('<path d="M14 6l-1.5 24M23.5 6L22 30M7 13.5h22M6 22.5h22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'),
-      // 防丢草稿：实心白文档
-      draftrescue: sf('<path d="M10 5.5h10.5L27 12v17a2.5 2.5 0 0 1-2.5 2.5h-14.5A2.5 2.5 0 0 1 7.5 29V8A2.5 2.5 0 0 1 10 5.5zm9.5 1.8V13h5.7"/>'),
-      // 氛围：苹果同款实心五角星
-      ambient: sf('<path d="M18 5.2l3.7 7.6 8.3 1.2-6 5.8 1.4 8.3L18 24.1l-7.4 4 1.4-8.3-6-5.8 8.3-1.2L18 5.2z"/>'),
-      // 正文编辑：实心白铅笔
-      storyedit: sf('<path d="M24.6 6.4a3.2 3.2 0 0 1 4.5 4.5L14.5 25.5l-6.8 1.8 1.8-6.8L24.6 6.4z"/>'),
-      // 折楼：实心双层卡片
-      fold: sf('<rect x="6" y="7" width="24" height="8" rx="3"/><rect x="6" y="18.5" width="24" height="10.5" rx="3" opacity="0.65"/>'),
-      // 角色/面具
-      curchar: sf('<circle cx="18" cy="12" r="5.2"/><path d="M7.5 29c0-5.4 4.7-9.2 10.5-9.2s10.5 3.8 10.5 9.2v1H7.5v-1z"/>'),
-      chars: sf('<circle cx="14.5" cy="12.5" r="4.5"/><path d="M5.5 28.5c0-4.7 4-8 9-8s9 3.3 9 8v1h-18v-1z"/><circle cx="24.5" cy="14" r="3.4" opacity="0.75"/><path d="M23.5 21.5c3.5.4 6.5 3 6.5 7v1h-5.2" opacity="0.75"/>'),
-      persona: sf('<path d="M6 12.5c0-2.5 2-4.5 4.5-4.5h15c2.5 0 4.5 2 4.5 4.5v5.5c0 5-5 8.5-12 8.5S6 23 6 18v-5.5zm7.5 3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zm9 0a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z" fill-rule="evenodd"/>'),
-      // 预设 / 编辑：苹果同款控制中心双开关（同截图右下角！）
-      preset: sf('<rect x="6.5" y="7.5" width="23" height="9.2" rx="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="11.5" cy="12.1" r="2.7"/><rect x="6.5" y="19.3" width="23" height="9.2" rx="4.6"/><circle cx="24.5" cy="23.9" r="2.7" fill="#101012"/>'),
-      __edit__: sf('<rect x="6.5" y="7.5" width="23" height="9.2" rx="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="11.5" cy="12.1" r="2.7"/><rect x="6.5" y="19.3" width="23" height="9.2" rx="4.6"/><circle cx="24.5" cy="23.9" r="2.7" fill="#101012"/>'),
-      // 换图 / 正文 / 字体 / 主题 / 短语 / 替词 / 音乐
-      imgswap: sf('<rect x="5.5" y="7.5" width="25" height="21" rx="4"/><circle cx="13" cy="14" r="2.4" fill="#101012"/><path d="M8 26l6.5-7 5 4.8 3.5-3.5L28.5 26H8z" fill="#101012"/>'),
-      readstyle: sf('<rect x="6" y="8" width="24" height="3.2" rx="1.6"/><rect x="6" y="16.4" width="19" height="3.2" rx="1.6"/><rect x="6" y="24.8" width="14" height="3.2" rx="1.6"/>'),
-      font: sf('<path d="M16.2 7h3.6L28 29h-3.8l-1.9-5.4h-8.6L11.8 29H8L16.2 7zm-.9 13.4h5.4L18 12.2l-2.7 8.2z"/>'),
-      theme: sf('<circle cx="18" cy="18" r="12.2"/><circle cx="13.5" cy="14.5" r="2" fill="#101012"/><circle cx="22.5" cy="14.5" r="2" fill="#101012"/><circle cx="18" cy="22.5" r="2.2" fill="#101012"/>'),
-      phrases: sf('<path d="M6.5 9.5A3.5 3.5 0 0 1 10 6h16a3.5 3.5 0 0 1 3.5 3.5v11A3.5 3.5 0 0 1 26 24H14l-5.8 4.4c-.7.5-1.7 0-1.7-.9V9.5z"/>'),
-      textreplace: sf('<path d="M8 13h17l-4.5-4.5M28 23H11l4.5 4.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
-      musicplayer: sf('<path d="M14 25.5V9.8l14-2.8v14.8a4.2 4.2 0 1 1-2.6-3.9V12.2l-8.8 1.8v11.5a4.2 4.2 0 1 1-2.6-3.9z"/>'),
+  const getIosQuickDockIconHtml = (id) => {
+    if (id === 'hide') return '<span class="st-ios-qd-home-ic" aria-hidden="true"></span>';
+    const faMap = {
+      imm: 'fa-solid fa-mobile-screen',
+      mask: 'fa-solid fa-eye-slash',
+      reader: 'fa-solid fa-book-open',
+      bag: 'fa-solid fa-paw',
+      puppy: 'fa-solid fa-paw',
+      keepalive: 'fa-solid fa-bell',
+      guard: 'fa-solid fa-shield-halved',
+      partialreroll: 'fa-solid fa-arrows-rotate',
+      jumptop: 'fa-solid fa-arrow-up',
+      jumpfloor: 'fa-solid fa-hashtag',
+      tobottom: 'fa-solid fa-arrow-down',
+      draftrescue: 'fa-solid fa-file-lines',
+      ambient: 'fa-solid fa-star',
+      storyedit: 'fa-solid fa-pen',
+      fold: 'fa-solid fa-layer-group',
+      curchar: 'fa-solid fa-user',
+      chars: 'fa-solid fa-users',
+      persona: 'fa-solid fa-mask',
+      preset: 'fa-solid fa-sliders',
+      imgswap: 'fa-solid fa-image',
+      readstyle: 'fa-solid fa-align-left',
+      font: 'fa-solid fa-font',
+      theme: 'fa-solid fa-palette',
+      phrases: 'fa-solid fa-comment-dots',
+      textreplace: 'fa-solid fa-right-left',
+      musicplayer: 'fa-solid fa-music',
+      __edit__: 'fa-solid fa-sliders',
     };
-    return map[id] || sf('<path d="M18 5.2l3.7 7.6 8.3 1.2-6 5.8 1.4 8.3L18 24.1l-7.4 4 1.4-8.3-6-5.8 8.3-1.2L18 5.2z"/>');
+    const cls = faMap[id] || 'fa-solid fa-star';
+    return `<i class="${cls}" aria-hidden="true"></i>`;
   };
 
   const renderQuickDock = () => {
@@ -77646,7 +77648,6 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const items = getQuickDockItems();
     quickDockEl.innerHTML = '';
     const allEntries = [...items.map(it => ({ id: it.id, label: it.label, isEdit: false })), { id: '__edit__', label: '编辑', isEdit: true }];
-    const useRingEmptyCenter = isIosMenu && allEntries.length >= 5 && allEntries.length <= 8;
     const appendBtn = (id, label, isEdit = false) => {
       const b = doc.createElement('button');
       b.type = 'button';
@@ -77654,7 +77655,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       b.dataset.qd = id;
       if (isEdit) b.title = '直接自定义快捷面板与悬浮球手势';
       if (isIosMenu) {
-        b.innerHTML = `<span class="st-ios-qd-ic">${getIosQuickDockSvg(id)}</span><span class="st-ios-qd-lbl">${escapeHtmlSimple(label)}</span>`;
+        b.innerHTML = `<span class="st-ios-qd-ic">${getIosQuickDockIconHtml(id)}</span><span class="st-ios-qd-lbl">${escapeHtmlSimple(label)}</span>`;
       } else {
         b.textContent = label;
         const bRad2 = Number.isFinite(Number(config.quickDockBtnRadius)) ? clamp(Number(config.quickDockBtnRadius), 0, 20) : 12;
@@ -77664,15 +77665,34 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       }
       quickDockEl.appendChild(b);
     };
-    allEntries.forEach((entry, idx) => {
-      if (useRingEmptyCenter && idx === 4) {
-        const blank = doc.createElement('div');
-        blank.className = 'st-ios-qd-center';
-        blank.setAttribute('aria-hidden', 'true');
-        quickDockEl.appendChild(blank);
+    const appendSpacer = () => {
+      const sp = doc.createElement('div');
+      sp.className = 'st-ios-qd-spacer';
+      sp.setAttribute('aria-hidden', 'true');
+      quickDockEl.appendChild(sp);
+    };
+    if (isIosMenu && allEntries.length >= 4 && allEntries.length <= 8) {
+      // 对称 3×3 中空环形排布（4/5/6/7/8 项均居中对称，绝不偏斜）
+      const slotMap = {
+        4: [1, 3, 5, 7],
+        5: [1, 3, 5, 6, 8],
+        6: [0, 1, 2, 3, 5, 7],
+        7: [0, 1, 2, 3, 5, 6, 8],
+        8: [0, 1, 2, 3, 5, 6, 7, 8],
+      };
+      const slots = slotMap[allEntries.length];
+      let ei = 0;
+      for (let s = 0; s < 9; s++) {
+        if (slots.includes(s) && ei < allEntries.length) {
+          const e = allEntries[ei++];
+          appendBtn(e.id, e.label, e.isEdit);
+        } else {
+          appendSpacer();
+        }
       }
-      appendBtn(entry.id, entry.label, entry.isEdit);
-    });
+    } else {
+      allEntries.forEach(e => appendBtn(e.id, e.label, e.isEdit));
+    }
     syncQuickDockUI();
   };
 
