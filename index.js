@@ -3144,8 +3144,11 @@
     uiFontSize: 12,
     activeTab: 'overview',
     hidden: false,
+    edgeDockMode: false,
     fullHidden: false,
     dockSide: 'right',
+    badgeIosSize: 44,
+    badgeIosOpacity: 78,
     posX: null,
     posY: 54,
     panelX: null,
@@ -4711,6 +4714,55 @@
       border-color: transparent !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07) !important;
     }
+    /* iOS 小白点专属样式（不显示楼层，独立大小与透明度） */
+    #st-tb-badge.bstyle-ios {
+      width: var(--ios-badge-size, 44px) !important;
+      height: var(--ios-badge-size, 44px) !important;
+      min-width: var(--ios-badge-size, 44px) !important;
+      min-height: var(--ios-badge-size, 44px) !important;
+      padding: 0 !important;
+      gap: 0 !important;
+      justify-content: center !important;
+      align-items: center !important;
+      border-radius: calc(var(--ios-badge-size, 44px) * 0.27) !important;
+      background: rgba(28, 28, 32, 0.72) !important;
+      backdrop-filter: blur(14px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.18) !important;
+      opacity: var(--ios-badge-opacity, 0.78);
+      position: fixed;
+    }
+    #st-tb-badge.bstyle-ios.hidden {
+      opacity: 0 !important;
+    }
+    #st-tb-badge.bstyle-ios.dragging {
+      opacity: min(1, calc(var(--ios-badge-opacity, 0.78) + 0.16)) !important;
+    }
+    #st-tb-badge.bstyle-ios > * {
+      display: none !important;
+    }
+    #st-tb-badge.bstyle-ios::before {
+      content: "";
+      position: absolute;
+      width: 68%;
+      height: 68%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-sizing: border-box;
+      pointer-events: none;
+    }
+    #st-tb-badge.bstyle-ios::after {
+      content: "";
+      position: absolute;
+      width: 44%;
+      height: 44%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 0 0 2.5px rgba(255, 255, 255, 0.24), 0 1px 4px rgba(0, 0, 0, 0.18);
+      pointer-events: none;
+    }
     #st-tb-quick-dock.qstyle-frost {
       background: color-mix(in srgb, var(--tb-bg) 58%, transparent) !important;
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -4908,7 +4960,8 @@
       transition: opacity 0.12s ease, width 0.12s ease;
     }
 
-    #st-tb-edge-tab:hover { opacity: 0.92; width: 18px; }
+    #st-tb-edge-tab { z-index: 10025 !important; }
+    #st-tb-edge-tab:hover, #st-tb-edge-tab.dragging { opacity: 0.92; width: 18px; }
     #st-tb-edge-tab.visible {
       visibility: visible;
       opacity: 0.52;
@@ -5497,62 +5550,72 @@
       transition: outline-color 0.3s ease;
     }
 
-    /* 聊天正文打码样式 */
-    #chat .mes_text .st-tb-mask {
-      cursor: pointer;
+    /* 聊天正文打码样式（超高权重与独立合成层，防止外部字体管理器或主题样式覆盖模糊效果） */
+    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask {
+      position: relative !important;
+      z-index: 20 !important;
+      cursor: pointer !important;
       border-radius: 3px;
       transition: filter 0.15s ease, -webkit-filter 0.15s ease, background 0.15s ease, color 0.15s ease;
     }
 
-    #chat .mes_text .st-tb-mask[data-style="blur"] {
+    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="blur"]:not(.revealed) {
       display: inline-block !important;
-      vertical-align: baseline;
+      vertical-align: baseline !important;
       filter: blur(var(--st-mask-blur, 6px)) !important;
       -webkit-filter: blur(var(--st-mask-blur, 6px)) !important;
       opacity: 0.55 !important;
-      padding: 0 2px;
-      user-select: none;
-      -webkit-user-select: none;
+      padding: 0 2px !important;
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      will-change: filter !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
     }
 
-    #chat .mes_text .st-tb-mask[data-style="bar"] {
+    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="bar"]:not(.revealed) {
       display: inline-block !important;
-      vertical-align: baseline;
+      vertical-align: baseline !important;
       background: var(--st-mask-bar-bg, var(--SmartThemeBodyColor, #2c2c30)) !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
       border-radius: var(--st-mask-bar-rad, 3px) !important;
       padding: var(--st-mask-bar-py, 0px) var(--st-mask-bar-px, 3px) !important;
-      line-height: 1.25;
-      user-select: none;
-      -webkit-user-select: none;
+      line-height: 1.25 !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
     }
 
-    #chat .mes_text .st-tb-mask[data-style="frosted"] {
+    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
       display: inline-block !important;
-      vertical-align: baseline;
+      vertical-align: baseline !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
-      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.45) !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55) !important;
       background: rgba(255, 255, 255, 0.26) !important;
       backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
       border: none !important;
       box-shadow: none !important;
       padding: 0 4px !important;
       border-radius: 5px !important;
-      user-select: none;
+      user-select: none !important;
+      -webkit-user-select: none !important;
     }
 
-    #chat .mes_text .st-tb-mask[data-style="custom"] {
+    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="custom"]:not(.revealed) {
       display: inline !important;
       padding: 0 !important;
       background: transparent !important;
     }
 
-    #chat .mes_text .st-tb-mask.revealed {
+    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask.revealed {
       filter: none !important;
       -webkit-filter: none !important;
+      transform: none !important;
+      -webkit-transform: none !important;
       opacity: 1 !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
@@ -11008,6 +11071,19 @@
                 <button class="st-tb-pill" data-bstyle="plain" type="button">纯字</button>
                 <button class="st-tb-pill" data-bstyle="outline" type="button">线框</button>
                 <button class="st-tb-pill" data-bstyle="soft" type="button">柔影</button>
+                <button class="st-tb-pill" data-bstyle="ios" type="button">iOS球</button>
+              </div>
+              <div id="st-tb-badge-ios-box" style="display:none;padding:6px 8px;border-radius:8px;background:var(--tb-card,rgba(127,127,127,0.06));margin-bottom:8px;">
+                <div class="st-tb-slider-row" style="margin-bottom:5px;">
+                  <span>iOS球大小</span>
+                  <input class="st-tb-range" id="st-tb-badge-ios-size" type="range" min="26" max="72" step="1" value="44" />
+                  <span id="st-tb-badge-ios-size-val">44px</span>
+                </div>
+                <div class="st-tb-slider-row">
+                  <span>iOS球透明</span>
+                  <input class="st-tb-range" id="st-tb-badge-ios-opacity" type="range" min="15" max="100" step="1" value="78" />
+                  <span id="st-tb-badge-ios-opacity-val">78%</span>
+                </div>
               </div>
               <div class="st-tb-slider-row" style="margin-bottom:6px;">
                 <span>球圆角</span>
@@ -13150,12 +13226,86 @@
   badge.addEventListener('pointerup', finishDrag);
   badge.addEventListener('pointercancel', finishDrag);
 
-  edgeTab.addEventListener('click', () => {
-    config.hidden = false;
-    config.fullHidden = false;
+  let edgeTabDragging = false;
+  let edgeTabMoved = false;
+  let edgeTabStartX = 0;
+  let edgeTabStartY = 0;
+  let edgeTabStartTop = 0;
+  edgeTab.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    edgeTabDragging = true;
+    edgeTabMoved = false;
+    edgeTabStartX = e.clientX;
+    edgeTabStartY = e.clientY;
+    edgeTabStartTop = parseFloat(edgeTab.style.top) || Number(config.posY ?? getBadgeMinTop());
+    edgeTab.classList.add('dragging');
+    try { edgeTab.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  edgeTab.addEventListener('pointermove', (e) => {
+    if (!edgeTabDragging) return;
+    const dx = e.clientX - edgeTabStartX;
+    const dy = e.clientY - edgeTabStartY;
+    if (!edgeTabMoved && Math.hypot(dx, dy) > 6) edgeTabMoved = true;
+    if (!edgeTabMoved) return;
+    const minY = getBadgeMinTop();
+    const maxY = Math.max(minY, win.innerHeight - 84);
+    const nextTop = clamp(edgeTabStartTop + dy, minY, maxY);
+    edgeTab.style.top = `${Math.round(nextTop)}px`;
+    config.posY = Math.round(nextTop);
+    if (e.clientX < win.innerWidth * 0.35 && config.dockSide !== 'left') {
+      config.dockSide = 'left';
+      edgeTab.classList.add('side-left');
+      edgeTab.classList.remove('side-right');
+    } else if (e.clientX > win.innerWidth * 0.65 && config.dockSide !== 'right') {
+      config.dockSide = 'right';
+      edgeTab.classList.add('side-right');
+      edgeTab.classList.remove('side-left');
+    }
+  });
+  const finishEdgeTabDrag = (e) => {
+    if (!edgeTabDragging) return;
+    edgeTabDragging = false;
+    edgeTab.classList.remove('dragging');
+    try { edgeTab.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (edgeTabMoved) {
+      if (config.dockSide === 'left') {
+        config.posX = 2;
+        config.posAnchorRight = false;
+      } else {
+        config.posAnchorRight = true;
+        config.posRightGap = 2;
+        config.posX = Math.max(2, win.innerWidth - (cachedBadgeW || 60) - 2);
+      }
+      saveConfig();
+      applyBadgePosition(false);
+    } else {
+      config.hidden = false;
+      config.fullHidden = false;
+      saveConfig();
+      applyBadgePosition(false);
+    }
+  };
+  edgeTab.addEventListener('pointerup', finishEdgeTabDrag);
+  edgeTab.addEventListener('pointercancel', finishEdgeTabDrag);
+
+  const onEdgeDockBlankTap = (e) => {
+    if (!config.edgeDockMode || config.hidden || config.fullHidden) return;
+    const t = e && e.target;
+    if (t && t.closest && (
+      t.closest('#st-tb-badge') ||
+      t.closest('#st-tb-edge-tab') ||
+      t.closest('#st-tb-panel') ||
+      t.closest('#st-tb-quick-dock') ||
+      t.closest('#st-tb-qd-cfg-mask') ||
+      t.closest('#st-tb-bd-style-modal')
+    )) return;
+    if (panel && panel.classList.contains('open')) return;
+    if (quickDockEl && quickDockEl.classList.contains('open')) return;
+    config.hidden = true;
     saveConfig();
     applyBadgePosition(false);
-  });
+  };
+  doc.addEventListener('pointerdown', onEdgeDockBlankTap, true);
 
   // ==================== 统计、搜索、书签、严格可见正文导出 ====================
   const getCurrentCharacter = () => {
@@ -64777,15 +64927,34 @@
     }
   };
 
-  backdrop.addEventListener('click', () => { if (Date.now() - panelOpenedAt < 380) return; togglePanel(false); });
+  backdrop.addEventListener('click', () => {
+    if (Date.now() - panelOpenedAt < 380) return;
+    togglePanel(false);
+    if (config.edgeDockMode && !config.fullHidden) {
+      config.hidden = true;
+      saveConfig();
+      applyBadgePosition(false);
+    }
+  });
   closeBtn.addEventListener('click', () => togglePanel(false));
 
+  const syncEdgeDockBtnUI = () => {
+    if (!hideBtn) return;
+    const on = Boolean(config.edgeDockMode);
+    hideBtn.textContent = on ? '贴边：开' : '贴边';
+    hideBtn.classList.toggle('active', on);
+  };
+  syncEdgeDockBtnUI();
   hideBtn.addEventListener('click', () => {
-    togglePanel(false);
-    config.hidden = true;
+    const nextOn = !config.edgeDockMode;
+    config.edgeDockMode = nextOn;
     config.fullHidden = false;
+    config.hidden = nextOn;
+    syncEdgeDockBtnUI();
+    togglePanel(false);
     saveConfig();
     applyBadgePosition(false);
+    cmNotify(nextOn ? '已开启贴边模式：点空白处自动收起贴边，可拖动贴边把手调位置' : '已关闭贴边模式');
   });
 
   const hideRemindCheck = root.querySelector('#st-tb-hide-remind-check');
@@ -74852,6 +75021,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     doc.removeEventListener('touchend', onDocTouchEnd);
     win.removeEventListener('resize', syncCachedPupWinSize);
     doc.removeEventListener('pointerdown', onOutsidePupBagClick);
+    doc.removeEventListener('pointerdown', onEdgeDockBlankTap, true);
     doc.removeEventListener('visibilitychange', onKeepAliveVisibility);
     doc.removeEventListener('pointerdown', onKeepAliveGesture);
     doc.removeEventListener('touchstart', onReasonTouchStart);
@@ -76750,8 +76920,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   };
 
   const applyBadgeAndDockStyle = () => {
-    const validBs = ['default', 'thin', 'frost', 'plain', 'outline', 'soft'];
+    const validBs = ['default', 'thin', 'frost', 'plain', 'outline', 'soft', 'ios'];
     const bs = validBs.includes(config.badgeStyle) ? config.badgeStyle : 'default';
+    const iosSize = Number.isFinite(Number(config.badgeIosSize)) ? clamp(Number(config.badgeIosSize), 26, 72) : 44;
+    const iosOpacity = Number.isFinite(Number(config.badgeIosOpacity)) ? clamp(Number(config.badgeIosOpacity), 15, 100) : 78;
     const showDot = config.badgeShowDot !== false;
     const bRad = Number.isFinite(Number(config.badgeRadius)) ? clamp(Number(config.badgeRadius), 0, 20) : 16;
     const bPadY = Number.isFinite(Number(config.badgePadY)) ? clamp(Number(config.badgePadY), 0, 10) : 4;
@@ -76761,13 +76933,29 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const btnRad = Number.isFinite(Number(config.quickDockBtnRadius)) ? clamp(Number(config.quickDockBtnRadius), 0, 20) : 12;
     if (quickDockEl) quickDockEl.style.setProperty('--qd-btn-radius', `${btnRad}px`);
     if (badge) {
-      badge.classList.remove('bstyle-thin', 'bstyle-frost', 'bstyle-plain', 'bstyle-outline', 'bstyle-soft', 'no-dot');
+      badge.classList.remove('bstyle-thin', 'bstyle-frost', 'bstyle-plain', 'bstyle-outline', 'bstyle-soft', 'bstyle-ios', 'no-dot');
       if (bs !== 'default') badge.classList.add(`bstyle-${bs}`);
       if (!showDot) badge.classList.add('no-dot');
-      badge.style.borderRadius = `${bRad}px`;
-      badge.style.setProperty('--badge-pad-y', `${bPadY}px`);
-      badge.style.setProperty('--badge-pad-x', `${bPadX}px`);
+      if (bs === 'ios') {
+        badge.style.removeProperty('border-radius');
+        badge.style.setProperty('--ios-badge-size', `${iosSize}px`);
+        badge.style.setProperty('--ios-badge-opacity', String((iosOpacity / 100).toFixed(2)));
+      } else {
+        badge.style.borderRadius = `${bRad}px`;
+        badge.style.setProperty('--badge-pad-y', `${bPadY}px`);
+        badge.style.setProperty('--badge-pad-x', `${bPadX}px`);
+      }
     }
+    const iosBox = root.querySelector('#st-tb-badge-ios-box');
+    if (iosBox) iosBox.style.display = bs === 'ios' ? 'block' : 'none';
+    const iosSizeInp = root.querySelector('#st-tb-badge-ios-size');
+    const iosSizeVal = root.querySelector('#st-tb-badge-ios-size-val');
+    if (iosSizeInp) iosSizeInp.value = String(iosSize);
+    if (iosSizeVal) iosSizeVal.textContent = `${iosSize}px`;
+    const iosOpInp = root.querySelector('#st-tb-badge-ios-opacity');
+    const iosOpVal = root.querySelector('#st-tb-badge-ios-opacity-val');
+    if (iosOpInp) iosOpInp.value = String(iosOpacity);
+    if (iosOpVal) iosOpVal.textContent = `${iosOpacity}%`;
     const dotToggleBtn = root.querySelector('#st-tb-badge-dot-toggle');
     if (dotToggleBtn) {
       dotToggleBtn.textContent = showDot ? '前圆点：开' : '前圆点：关';
@@ -76964,6 +77152,17 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   });
   root.querySelector('#st-tb-qbtn-radius')?.addEventListener('input', (e) => {
     config.quickDockBtnRadius = clamp(Number(e.target.value) || 0, 0, 20);
+    saveConfig();
+    applyBadgeAndDockStyle();
+  });
+  root.querySelector('#st-tb-badge-ios-size')?.addEventListener('input', (e) => {
+    config.badgeIosSize = clamp(Number(e.target.value) || 44, 26, 72);
+    saveConfig();
+    applyBadgeAndDockStyle();
+    applyBadgePosition(true);
+  });
+  root.querySelector('#st-tb-badge-ios-opacity')?.addEventListener('input', (e) => {
+    config.badgeIosOpacity = clamp(Number(e.target.value) || 78, 15, 100);
     saveConfig();
     applyBadgeAndDockStyle();
   });
