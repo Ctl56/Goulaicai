@@ -4714,7 +4714,7 @@
       border-color: transparent !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07) !important;
     }
-    /* iOS 小白点专属样式（纯圆无外框：内实心圆 + 外三圈同心圆，不显示楼层，独立大小与透明度） */
+    /* iOS 小白点专属样式（纯圆无外框：内实心圆52% + 外1圈6% + 外2圈6%无白边 + 最外3圈12%） */
     #st-tb-badge.bstyle-ios {
       width: var(--ios-badge-size, 44px) !important;
       height: var(--ios-badge-size, 44px) !important;
@@ -4725,10 +4725,10 @@
       justify-content: center !important;
       align-items: center !important;
       border-radius: 50% !important;
-      background: rgba(40, 40, 46, 0.44) !important;
+      background: rgba(34, 34, 40, 0.46) !important;
       backdrop-filter: blur(12px) saturate(150%) !important;
       -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      border: none !important;
       box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22) !important;
       opacity: var(--ios-badge-opacity, 0.78);
       position: fixed;
@@ -4743,30 +4743,27 @@
     #st-tb-badge.bstyle-ios > * {
       display: none !important;
     }
-    /* 外第2圈 */
+    /* 从里往外第2圈（无白边，占半径6%，直径76%） */
     #st-tb-badge.bstyle-ios::before {
       content: "";
       position: absolute;
-      width: 78%;
-      height: 78%;
+      width: 76%;
+      height: 76%;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.16);
-      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.18);
+      border: none !important;
       box-sizing: border-box;
       pointer-events: none;
     }
-    /* 最内实心圆 + 紧邻的外第3圈 */
+    /* 最内实心圆（直径52%）+ 从里往外第1圈（占半径6%，直径64%） */
     #st-tb-badge.bstyle-ios::after {
       content: "";
       position: absolute;
-      width: 40%;
-      height: 40%;
+      width: 52%;
+      height: 52%;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.94);
-      box-shadow:
-        0 0 0 calc(var(--ios-badge-size, 44px) * 0.085) rgba(255, 255, 255, 0.34),
-        0 0 0 calc(var(--ios-badge-size, 44px) * 0.098) rgba(255, 255, 255, 0.22),
-        0 1px 4px rgba(0, 0, 0, 0.16);
+      box-shadow: 0 0 0 calc(var(--ios-badge-size, 44px) * 0.06) rgba(255, 255, 255, 0.36);
       pointer-events: none;
     }
     #st-tb-quick-dock.qstyle-frost {
