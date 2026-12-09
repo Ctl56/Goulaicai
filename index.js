@@ -8914,6 +8914,69 @@
       pointer-events: auto !important;
       transition: max-height .2s ease, opacity .15s ease, visibility 0s !important;
     }
+
+    /* 补丁：预设提示词编辑弹窗 — 姓名独占第一行，角色/触发器/位置并排第二行 */
+    .st-tb-pm-edit-form,
+    .completion_prompt_manager_popup_entry_form {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: flex-start !important;
+      gap: 10px 8px !important;
+    }
+    .st-tb-pm-edit-form > .st-tb-pm-name-ctrl,
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_name) {
+      order: 1 !important;
+      flex: 0 0 100% !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl,
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_role),
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_triggers),
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_position) {
+      order: 2 !important;
+      flex: 1 1 calc(33.333% - 6px) !important;
+      width: calc(33.333% - 6px) !important;
+      max-width: calc(33.333% - 6px) !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .st-tb-pm-edit-form > .st-tb-pm-name-ctrl input,
+    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl input,
+    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl select,
+    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl button,
+    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl .select2-container,
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_name) input,
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_role) select,
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_triggers) select,
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_triggers) button,
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_position) select {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .st-tb-pm-edit-form > .st-tb-pm-meta-ctrl small {
+      display: block !important;
+      font-size: 11px !important;
+      line-height: 1.35 !important;
+      word-break: break-word !important;
+    }
+    .st-tb-pm-edit-form > .st-tb-pm-extra-ctrl {
+      order: 3 !important;
+      min-width: 0 !important;
+    }
+    .st-tb-pm-edit-form > .st-tb-pm-prompt-ctrl,
+    .completion_prompt_manager_popup_entry_form > .completion_prompt_manager_popup_entry_form_control:has(#completion_prompt_manager_popup_entry_form_prompt) {
+      order: 4 !important;
+      flex: 0 0 100% !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+    }
   `;
   doc.head.appendChild(styleEl);
 
@@ -74175,6 +74238,94 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   }
   renderPupCheckinUI();
 
+  let pmEditPopupObserver = null;
+  const tagPromptEditPopupLayout = (rootNode) => {
+    try {
+      const scope = rootNode && rootNode.querySelectorAll ? rootNode : doc;
+      const candidates = [];
+      if (scope !== doc && scope.matches && scope.matches('.popup, dialog, .completion_prompt_manager_popup_entry, .completion_prompt_manager_popup_entry_form')) {
+        candidates.push(scope);
+      }
+      scope.querySelectorAll('.completion_prompt_manager_popup_entry_form, .completion_prompt_manager_popup_entry, .popup, dialog').forEach(el => candidates.push(el));
+      candidates.forEach((box) => {
+        const nameInput = box.querySelector('#completion_prompt_manager_popup_entry_form_name, input[name="name"]');
+        const roleSel = box.querySelector('#completion_prompt_manager_popup_entry_form_role, select[name="role"]');
+        const posSel = box.querySelector('#completion_prompt_manager_popup_entry_form_position, select[name="injection_position"]');
+        const promptArea = box.querySelector('#completion_prompt_manager_popup_entry_form_prompt, textarea[name="content"], textarea');
+        let trigEl = box.querySelector('#completion_prompt_manager_popup_entry_form_triggers, select[name="injection_trigger"]');
+        let nEl = nameInput, rEl = roleSel, pEl = posSel, tEl = trigEl;
+        if (!nEl || !rEl || !pEl) {
+          const labels = Array.from(box.querySelectorAll('label, span, div, h4'));
+          const findFieldByText = (re, sel) => {
+            for (const lb of labels) {
+              if (lb.children.length > 2) continue;
+              const txt = (lb.textContent || '').trim();
+              if (re.test(txt)) {
+                let p = lb.parentElement;
+                for (let d = 0; d < 3 && p && p !== box; d++) {
+                  const found = p.querySelector(sel);
+                  if (found) return found;
+                  p = p.parentElement;
+                }
+              }
+            }
+            return null;
+          };
+          nEl = nEl || findFieldByText(/^(姓名|名称|Name)$/i, 'input');
+          rEl = rEl || findFieldByText(/^(角色|Role)$/i, 'select');
+          tEl = tEl || findFieldByText(/^(触发器|Triggers?)$/i, 'select, button, [role="combobox"], .multiselect');
+          pEl = pEl || findFieldByText(/^(位置|Position)$/i, 'select');
+        }
+        if (!nEl || !rEl || !pEl || !promptArea) return;
+        const getAncestors = (el) => {
+          const arr = [];
+          let cur = el;
+          while (cur && cur !== doc.body) { arr.push(cur); cur = cur.parentElement; }
+          return arr;
+        };
+        const a1 = getAncestors(nEl), a2 = getAncestors(rEl), a3 = getAncestors(pEl), a4 = getAncestors(promptArea);
+        const lca = a1.find(el => a2.includes(el) && a3.includes(el) && a4.includes(el));
+        if (!lca) return;
+        const directChildOfLca = (el) => {
+          let cur = el;
+          while (cur && cur.parentElement !== lca) cur = cur.parentElement;
+          return cur;
+        };
+        const cName = directChildOfLca(nEl);
+        const cRole = directChildOfLca(rEl);
+        const cPos = directChildOfLca(pEl);
+        const cTrig = tEl ? directChildOfLca(tEl) : null;
+        const cPrompt = directChildOfLca(promptArea);
+        if (!cName || !cRole || !cPos || cName === cRole || cRole === cPos) return;
+        lca.classList.add('st-tb-pm-edit-form');
+        cName.classList.add('st-tb-pm-name-ctrl');
+        cRole.classList.add('st-tb-pm-meta-ctrl');
+        if (cTrig && cTrig !== cName && cTrig !== cPrompt) cTrig.classList.add('st-tb-pm-meta-ctrl');
+        cPos.classList.add('st-tb-pm-meta-ctrl');
+        if (cPrompt && cPrompt !== cName) cPrompt.classList.add('st-tb-pm-prompt-ctrl');
+        Array.from(lca.children).forEach((ch) => {
+          if (ch !== cName && ch !== cRole && ch !== cTrig && ch !== cPos && ch !== cPrompt) {
+            ch.classList.add('st-tb-pm-extra-ctrl');
+          }
+        });
+      });
+    } catch (_) {}
+  };
+  if (doc.body) {
+    tagPromptEditPopupLayout(doc);
+    pmEditPopupObserver = new MutationObserver((muts) => {
+      for (const m of muts) {
+        if (m.addedNodes && m.addedNodes.length) {
+          m.addedNodes.forEach((n) => {
+            if (n && n.nodeType === 1) tagPromptEditPopupLayout(n);
+          });
+        }
+      }
+    });
+    pmEditPopupObserver.observe(doc.body, { childList: true, subtree: true });
+  }
+
+
   const cleanup = () => {
     doc.removeEventListener('click', onChatParaClick);
     exitSeMultiMode();
@@ -74222,6 +74373,11 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       chatObserver.disconnect();
       chatObserver = null;
     }
+    if (pmEditPopupObserver) {
+      pmEditPopupObserver.disconnect();
+      pmEditPopupObserver = null;
+    }
+
     win.removeEventListener('resize', resizeCanvas);
     doc.removeEventListener('click', onMaskClick);
     doc.removeEventListener('click', onGuardClickCapture, true);
