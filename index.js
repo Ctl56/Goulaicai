@@ -4849,7 +4849,7 @@
       overscroll-behavior: contain !important;
       padding: 20px 14px 18px !important;
       border-radius: 38px !important;
-      background: rgba(34, 34, 38, 0.54) !important;
+      background: rgba(22, 22, 26, 0.72) !important;
       backdrop-filter: blur(30px) saturate(185%) !important;
       -webkit-backdrop-filter: blur(30px) saturate(185%) !important;
       border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
@@ -5761,25 +5761,39 @@
     }
 
     html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="bar"]:not(.revealed) {
+      position: relative !important;
       display: inline-block !important;
       vertical-align: baseline !important;
       background: var(--st-mask-bar-bg, var(--SmartThemeBodyColor, #2c2c30)) !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
+      text-shadow: none !important;
+      -webkit-text-stroke: 0 transparent !important;
       border-radius: var(--st-mask-bar-rad, 3px) !important;
       padding: var(--st-mask-bar-py, 0px) var(--st-mask-bar-px, 3px) !important;
       line-height: 1.25 !important;
+      overflow: hidden !important;
       user-select: none !important;
       -webkit-user-select: none !important;
     }
+    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="bar"]:not(.revealed)::after {
+      content: "" !important;
+      position: absolute !important;
+      inset: 0 !important;
+      z-index: 3 !important;
+      border-radius: inherit !important;
+      background: var(--st-mask-bar-bg, var(--SmartThemeBodyColor, #2c2c30)) !important;
+      pointer-events: none !important;
+    }
 
     html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
+      position: relative !important;
       display: inline-block !important;
       vertical-align: baseline !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
-      text-shadow: 0 0 var(--st-mask-blur, 6px) color-mix(in srgb, var(--st-mask-frosted-bg, #91919e) 65%, transparent) !important;
-      background: color-mix(in srgb, var(--st-mask-frosted-bg, #ffffff) 34%, transparent) !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55) !important;
+      background: rgba(255, 255, 255, 0.24) !important;
       backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       transform: translateZ(0) !important;
@@ -5788,8 +5802,23 @@
       box-shadow: none !important;
       padding: 0 4px !important;
       border-radius: 5px !important;
+      overflow: hidden !important;
       user-select: none !important;
       -webkit-user-select: none !important;
+    }
+    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed)::after {
+      content: "" !important;
+      position: absolute !important;
+      inset: 0 !important;
+      z-index: 3 !important;
+      border-radius: inherit !important;
+      background: rgba(255, 255, 255, 0.26) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      pointer-events: none !important;
+    }
+    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask.revealed::after {
+      display: none !important;
     }
 
     html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="custom"]:not(.revealed) {
@@ -15170,6 +15199,41 @@
     });
   };
 
+  const applyMaskSpanInlineShield = (span, revealed = false) => {
+    if (!span) return;
+    const st = span.dataset.style || config.maskStyle || 'blur';
+    if (revealed) {
+      span.style.removeProperty('filter');
+      span.style.removeProperty('-webkit-filter');
+      span.style.removeProperty('color');
+      span.style.removeProperty('-webkit-text-fill-color');
+      span.style.removeProperty('text-shadow');
+      span.style.removeProperty('-webkit-text-stroke');
+      span.style.removeProperty('opacity');
+      span.style.removeProperty('background');
+      return;
+    }
+    if (st === 'blur') {
+      span.style.setProperty('display', 'inline-block', 'important');
+      span.style.setProperty('filter', 'blur(var(--st-mask-blur, 6px))', 'important');
+      span.style.setProperty('-webkit-filter', 'blur(var(--st-mask-blur, 6px))', 'important');
+      span.style.setProperty('opacity', '0.58', 'important');
+    } else if (st === 'bar') {
+      span.style.setProperty('position', 'relative', 'important');
+      span.style.setProperty('display', 'inline-block', 'important');
+      span.style.setProperty('color', 'transparent', 'important');
+      span.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
+      span.style.setProperty('text-shadow', 'none', 'important');
+      span.style.setProperty('-webkit-text-stroke', '0 transparent', 'important');
+    } else if (st === 'frosted') {
+      span.style.setProperty('position', 'relative', 'important');
+      span.style.setProperty('display', 'inline-block', 'important');
+      span.style.setProperty('color', 'transparent', 'important');
+      span.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
+      span.style.setProperty('text-shadow', '0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55)', 'important');
+    }
+  };
+
   const applyMasks = () => {
     clearMasks();
     if (!config.maskEnabled) return;
@@ -15257,6 +15321,7 @@
               span.textContent = origWord;
             }
 
+            applyMaskSpanInlineShield(span, false);
             frag.appendChild(span);
             lastIdx = match.index + origWord.length;
           }
@@ -17103,6 +17168,7 @@
     const target = e.target?.closest?.('.st-tb-mask');
     if (!target) return;
     const revealed = target.classList.toggle('revealed');
+    applyMaskSpanInlineShield(target, revealed);
     if (target.dataset.style === 'custom') {
       runWithoutObserve(() => {
         if (revealed) {
@@ -77635,7 +77701,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       phrases: 'fa-solid fa-comment-dots',
       textreplace: 'fa-solid fa-right-left',
       musicplayer: 'fa-solid fa-music',
-      __edit__: 'fa-solid fa-sliders',
+      __edit__: 'fa-solid fa-gear',
     };
     const cls = faMap[id] || 'fa-solid fa-star';
     return `<i class="${cls}" aria-hidden="true"></i>`;
