@@ -4818,6 +4818,99 @@
       height: 72%;
       box-shadow: 0 0 0 0 transparent;
     }
+    #st-tb-badge.bstyle-ios.ios-dock-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transition: opacity 0.16s ease !important;
+    }
+    /* iOS 小白点专属展开菜单（居中深色磨砂圆角方块 + 圆形图标网格） */
+    @keyframes st-ios-dock-in {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.74); }
+      70%  { opacity: 1; transform: translate(-50%, -50%) scale(1.025); }
+      100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios.open {
+      position: fixed !important;
+      left: 50% !important;
+      top: 50% !important;
+      transform: translate(-50%, -50%) !important;
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 16px 8px !important;
+      align-items: start !important;
+      justify-items: center !important;
+      width: min(292px, calc(100vw - 36px)) !important;
+      max-width: min(292px, calc(100vw - 36px)) !important;
+      max-height: min(74vh, 460px) !important;
+      overflow-y: auto !important;
+      overscroll-behavior: contain !important;
+      padding: 22px 16px 20px !important;
+      border-radius: 34px !important;
+      background: rgba(34, 34, 36, 0.85) !important;
+      backdrop-filter: blur(26px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.44) !important;
+      animation: st-ios-dock-in 0.24s cubic-bezier(0.34, 1.38, 0.64, 1) both !important;
+      box-sizing: border-box !important;
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 6px !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      padding: 2px 0 !important;
+      margin: 0 !important;
+      line-height: 1.2 !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: rgba(255, 255, 255, 0.94) !important;
+      opacity: 1 !important;
+      cursor: pointer !important;
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-ic {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1.5px solid rgba(255, 255, 255, 0.52);
+      color: #ffffff;
+      transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      box-sizing: border-box;
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn:active .st-ios-qd-ic {
+      transform: scale(0.91);
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn.active .st-ios-qd-ic {
+      background: #0a84ff;
+      border-color: #0a84ff;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(10, 132, 255, 0.45);
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn[data-qd="__edit__"] .st-ios-qd-ic {
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.42);
+      background: rgba(255, 255, 255, 0.08);
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-lbl {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.94);
+      text-align: center;
+      max-width: 78px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.25;
+    }
     #st-tb-quick-dock.qstyle-frost {
       background: color-mix(in srgb, var(--tb-bg) 58%, transparent) !important;
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -15054,8 +15147,6 @@
 
             if (col) {
               if (st === 'bar') span.style.setProperty('--st-mask-bar-bg', col);
-              else if (st === 'frosted') span.style.setProperty('--st-mask-frosted-bg', col);
-              else if (st === 'blur') { span.style.setProperty('--st-mask-blur-col', col); span.style.setProperty('--st-mask-blur-op', '0.78'); }
               else if (st === 'custom') span.style.setProperty('--st-mask-custom-col', col);
             }
             if (rule) {
@@ -15167,16 +15258,16 @@
       el.style.padding = `${bPy}px ${bPx}px`;
     } else if (st === 'blur') {
       el.textContent = '示例词';
-      el.style.color = hasCol ? col : 'inherit';
+      el.style.color = 'inherit';
       el.style.filter = `blur(${Math.min(5, bBlur * 0.55).toFixed(1)}px)`;
-      el.style.opacity = hasCol ? '0.82' : '0.6';
+      el.style.opacity = '0.6';
       el.style.padding = '1px 4px';
     } else if (st === 'frosted') {
       el.textContent = '示例词';
-      el.style.background = hasCol ? `color-mix(in srgb, ${col} 34%, transparent)` : 'rgba(255,255,255,0.28)';
+      el.style.background = 'rgba(255,255,255,0.28)';
       el.style.color = 'transparent';
-      el.style.textShadow = `0 0 ${Math.min(6, bBlur * 0.7).toFixed(1)}px ${hasCol ? `color-mix(in srgb, ${col} 70%, transparent)` : 'rgba(145,145,158,0.65)'}`;
-      el.style.border = `1px solid ${hasCol ? `color-mix(in srgb, ${col} 28%, transparent)` : 'rgba(145,145,158,0.25)'}`;
+      el.style.textShadow = `0 0 ${Math.min(6, bBlur * 0.7).toFixed(1)}px rgba(145,145,158,0.65)`;
+      el.style.border = '1px solid rgba(145,145,158,0.25)';
       el.style.borderRadius = '5px';
       el.style.padding = '1px 5px';
     } else {
@@ -15285,6 +15376,8 @@
         b.addEventListener('click', () => {
           g.style = val;
           styleBtns.forEach(x => x.btn.classList.toggle('active', x.val === val));
+          colRow.style.display = (val === 'bar' || val === 'custom') ? 'flex' : 'none';
+          colLbl.textContent = val === 'bar' ? '黑条颜色' : '文字颜色';
           barBox.style.display = val === 'bar' ? 'flex' : 'none';
           blurBox.style.display = (val === 'blur' || val === 'frosted') ? 'flex' : 'none';
           custWrap.style.display = val === 'custom' ? 'flex' : 'none';
@@ -15296,12 +15389,12 @@
         styleRow.appendChild(b);
       });
 
-      // 颜色选择器（纯取色器 + 默认重置，不堆多余预设色点）
+      // 颜色选择器（仅黑条与自定义文字显示，模糊/毛玻璃不显示）
       const colRow = doc.createElement('div');
-      colRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;';
+      colRow.style.cssText = `display:${(g.style === 'bar' || g.style === 'custom') ? 'flex' : 'none'};align-items:center;justify-content:space-between;gap:6px;font-size:11px;`;
       const colLbl = doc.createElement('span');
       colLbl.style.cssText = 'opacity:0.82;';
-      colLbl.textContent = '遮挡颜色';
+      colLbl.textContent = g.style === 'bar' ? '黑条颜色' : '文字颜色';
       const colAct = doc.createElement('div');
       colAct.style.cssText = 'display:flex;align-items:center;gap:5px;';
       const colInp = doc.createElement('input');
@@ -66399,9 +66492,24 @@
             <span id="st-qm-bar-px-v" style="width:30px;text-align:right;">${clamp(Number(config.maskBarPadX ?? 3), 0, 14)}px</span>
           </div>
         </div>
-        <div id="st-qm-cust-row" style="display:${config.maskStyle === 'custom' ? 'flex' : 'none'};align-items:center;gap:6px;margin-bottom:8px;font-size:11px;">
-          <span style="flex-shrink:0;">替换字符</span>
-          <input id="st-qm-cust" class="st-tb-input" type="text" maxlength="10" value="${escapeHtmlSimple(config.maskCustomText || '○')}" style="flex:1;min-width:0;height:26px;" />
+        <div id="st-qm-cust-row" style="display:${config.maskStyle === 'custom' ? 'flex' : 'none'};flex-direction:column;gap:5px;margin-bottom:8px;font-size:11px;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="flex-shrink:0;">替换字符</span>
+            <input id="st-qm-cust" class="st-tb-input" type="text" maxlength="10" value="${escapeHtmlSimple(config.maskCustomText || '○')}" style="flex:1;min-width:0;height:26px;" />
+          </div>
+          <div id="st-qm-cust-presets" style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button class="st-tb-chip" data-qm-preset="○" type="button">○</button>
+            <button class="st-tb-chip" data-qm-preset="██" type="button">██</button>
+            <button class="st-tb-chip" data-qm-preset="***" type="button">***</button>
+            <button class="st-tb-chip" data-qm-preset="░░" type="button">░░</button>
+            <button class="st-tb-chip" data-qm-preset="——" type="button">——</button>
+            <button class="st-tb-chip" data-qm-preset="×××" type="button">×××</button>
+            <button class="st-tb-chip" data-qm-preset="[已屏蔽]" type="button">[已屏蔽]</button>
+          </div>
+          <label class="st-tb-check" style="margin:0;">
+            <input type="checkbox" id="st-qm-repeat" ${config.maskRepeat ? 'checked' : ''} />
+            <span>按原词字数重复首字符（如 3 个字 → ○○○）</span>
+          </label>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px;flex-wrap:wrap;">
           <span style="font-size:11px;opacity:0.8;">打码词</span>
@@ -66560,6 +66668,25 @@
       syncUI();
       if (config.maskEnabled) applyMasks();
     });
+    box.querySelectorAll('[data-qm-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = btn.getAttribute('data-qm-preset') || '○';
+        config.maskCustomText = v;
+        if (custInp) custInp.value = v;
+        saveConfig();
+        syncUI();
+        if (config.maskEnabled) applyMasks();
+      });
+    });
+    const qmRepChk = box.querySelector('#st-qm-repeat');
+    if (qmRepChk) {
+      qmRepChk.addEventListener('change', () => {
+        config.maskRepeat = !!qmRepChk.checked;
+        saveConfig();
+        syncUI();
+        if (config.maskEnabled) applyMasks();
+      });
+    }
     const wordsInp = box.querySelector('#st-qm-words');
     const applyQmWords = (nextStr) => {
       config.maskWords = nextStr;
@@ -77235,33 +77362,66 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     return filtered.length ? filtered : QUICK_DOCK_DEFAULT.map(x => ({ ...x }));
   };
 
+  const getIosQuickDockSvg = (id) => {
+    const s = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const map = {
+      imm: s('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>'),
+      mask: s('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="2" y1="2" x2="22" y2="22"/>'),
+      reader: s('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
+      bag: s('<circle cx="8" cy="9" r="1.5" fill="currentColor"/><circle cx="16" cy="9" r="1.5" fill="currentColor"/><circle cx="6" cy="13" r="1.3" fill="currentColor"/><circle cx="18" cy="13" r="1.3" fill="currentColor"/><path d="M8.5 16.5c0-2 1.5-3.5 3.5-3.5s3.5 1.5 3.5 3.5c0 1.4-1 2.2-2.2 2.2-.8 0-1.3-.3-1.3-.3s-.5.3-1.3.3c-1.2 0-2.2-.8-2.2-2.2z"/>'),
+      puppy: s('<circle cx="8" cy="9" r="1.5" fill="currentColor"/><circle cx="16" cy="9" r="1.5" fill="currentColor"/><path d="M8.5 16.5c0-2 1.5-3.5 3.5-3.5s3.5 1.5 3.5 3.5c0 1.4-1 2.2-2.2 2.2-.8 0-1.3-.3-1.3-.3s-.5.3-1.3.3c-1.2 0-2.2-.8-2.2-2.2z"/>'),
+      hide: s('<path d="M5 12h14"/><path d="M12 5v14" opacity="0.35"/><circle cx="12" cy="12" r="9"/>'),
+      keepalive: s('<path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><circle cx="12" cy="12" r="4"/>'),
+      guard: s('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'),
+      partialreroll: s('<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'),
+      jumptop: s('<polyline points="18 15 12 9 6 15"/><line x1="6" y1="6" x2="18" y2="6"/>'),
+      jumpfloor: s('<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>'),
+      tobottom: s('<polyline points="6 9 12 15 18 9"/><line x1="6" y1="18" x2="18" y2="18"/>'),
+      draftrescue: s('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'),
+      ambient: s('<path d="M12 3l1.9 4.6L19 9.5l-4.1 3.3L16.2 18 12 15.2 7.8 18l1.3-5.2L5 9.5l5.1-1.9z"/>'),
+      storyedit: s('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+      fold: s('<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>'),
+      curchar: s('<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>'),
+      chars: s('<circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 19h5a4 4 0 0 0-4-4"/>'),
+      persona: s('<rect x="3" y="6" width="18" height="12" rx="4"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/>'),
+      preset: s('<line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="currentColor"/>'),
+      imgswap: s('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5" fill="currentColor"/><path d="M21 15l-5-5L5 20"/>'),
+      readstyle: s('<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="12" y2="18"/>'),
+      font: s('<path d="M4 20L10.5 4h3L20 20"/><line x1="6.8" y1="14" x2="17.2" y2="14"/>'),
+      theme: s('<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/>'),
+      phrases: s('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+      textreplace: s('<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'),
+      musicplayer: s('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+      __edit__: s('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+    };
+    return map[id] || s('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>');
+  };
+
   const renderQuickDock = () => {
     if (!quickDockEl) return;
+    const isIosMenu = config.badgeStyle === 'ios';
+    quickDockEl.classList.toggle('qstyle-ios', isIosMenu);
     const items = getQuickDockItems();
     quickDockEl.innerHTML = '';
-    items.forEach(it => {
+    const appendBtn = (id, label, isEdit = false) => {
       const b = doc.createElement('button');
       b.type = 'button';
       b.className = 'st-tb-qd-btn';
-      b.dataset.qd = it.id;
-      b.textContent = it.label;
-      const bRad2 = Number.isFinite(Number(config.quickDockBtnRadius)) ? clamp(Number(config.quickDockBtnRadius), 0, 20) : 12;
-      b.style.borderRadius = `${bRad2}px`;
-      if (config.badgeTextColor) b.style.color = config.badgeTextColor;
+      b.dataset.qd = id;
+      if (isEdit) b.title = '直接自定义快捷面板与悬浮球手势';
+      if (isIosMenu) {
+        b.innerHTML = `<span class="st-ios-qd-ic">${getIosQuickDockSvg(id)}</span><span class="st-ios-qd-lbl">${escapeHtmlSimple(label)}</span>`;
+      } else {
+        b.textContent = label;
+        const bRad2 = Number.isFinite(Number(config.quickDockBtnRadius)) ? clamp(Number(config.quickDockBtnRadius), 0, 20) : 12;
+        b.style.borderRadius = `${bRad2}px`;
+        if (isEdit) { b.style.borderStyle = 'dashed'; b.style.opacity = '0.86'; }
+        if (config.badgeTextColor) b.style.color = config.badgeTextColor;
+      }
       quickDockEl.appendChild(b);
-    });
-    const editBtn = doc.createElement('button');
-    editBtn.type = 'button';
-    editBtn.className = 'st-tb-qd-btn';
-    editBtn.dataset.qd = '__edit__';
-    editBtn.textContent = '编辑';
-    editBtn.title = '直接自定义快捷面板与悬浮球手势';
-    const bRadEdit = Number.isFinite(Number(config.quickDockBtnRadius)) ? clamp(Number(config.quickDockBtnRadius), 0, 20) : 12;
-    editBtn.style.borderRadius = `${bRadEdit}px`;
-    editBtn.style.borderStyle = 'dashed';
-    editBtn.style.opacity = '0.86';
-    if (config.badgeTextColor) editBtn.style.color = config.badgeTextColor;
-    quickDockEl.appendChild(editBtn);
+    };
+    items.forEach(it => appendBtn(it.id, it.label, false));
+    appendBtn('__edit__', '编辑', true);
     syncQuickDockUI();
   };
 
@@ -77671,8 +77831,9 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const qMaxW = Number.isFinite(Number(config.quickDockMaxW)) ? clamp(Number(config.quickDockMaxW), 180, 420) : 320;
     const btnRad = Number.isFinite(Number(config.quickDockBtnRadius)) ? clamp(Number(config.quickDockBtnRadius), 0, 20) : 12;
     if (quickDockEl) quickDockEl.style.setProperty('--qd-btn-radius', `${btnRad}px`);
+    if (quickDockEl) quickDockEl.classList.toggle('qstyle-ios', bs === 'ios');
     if (badge) {
-      badge.classList.remove('bstyle-thin', 'bstyle-frost', 'bstyle-plain', 'bstyle-outline', 'bstyle-soft', 'bstyle-ios', 'no-dot');
+      badge.classList.remove('bstyle-thin', 'bstyle-frost', 'bstyle-plain', 'bstyle-outline', 'bstyle-soft', 'bstyle-ios', 'no-dot', 'ios-dock-hidden');
       if (bs !== 'default') badge.classList.add(`bstyle-${bs}`);
       if (!showDot) badge.classList.add('no-dot');
       if (bs === 'ios') {
@@ -77966,11 +78127,22 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
 
   const toggleQuickDock = (open) => {
     if (!quickDockEl) return;
+    const isIosMenu = config.badgeStyle === 'ios';
     if (!open) {
       quickDockEl.classList.remove('open');
+      if (badge) badge.classList.remove('ios-dock-hidden');
       return;
     }
     renderQuickDock();
+    if (isIosMenu) {
+      quickDockEl.style.removeProperty('left');
+      quickDockEl.style.removeProperty('top');
+      quickDockEl.classList.add('open');
+      if (badge) badge.classList.add('ios-dock-hidden');
+      showQuickDockFirstTip();
+      return;
+    }
+    if (badge) badge.classList.remove('ios-dock-hidden');
     quickDockEl.style.left = '8px';
     quickDockEl.style.top = '8px';
     quickDockEl.classList.add('open');
