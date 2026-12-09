@@ -4825,7 +4825,7 @@
       pointer-events: none !important;
       transition: opacity 0.16s ease !important;
     }
-    /* iOS AssistiveTouch 真实展开面板（深灰通透毛玻璃圆角方块 + 无外圈纯白细线悬浮图标 + 极简文字） */
+    /* iOS AssistiveTouch 原生展开面板（按实机截图：深黑磨砂大圆角方块 + 3×3中空环形布局 + 纯白实心SF风格大图标） */
     @keyframes st-ios-dock-in {
       0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.76); }
       72%  { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
@@ -4838,23 +4838,29 @@
       transform: translate(-50%, -50%) !important;
       display: grid !important;
       grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      gap: 6px 4px !important;
+      gap: 14px 6px !important;
       align-items: center !important;
       justify-items: center !important;
-      width: min(276px, calc(100vw - 40px)) !important;
-      max-width: min(276px, calc(100vw - 40px)) !important;
-      max-height: min(72vh, 440px) !important;
+      width: min(290px, calc(100vw - 36px)) !important;
+      max-width: min(290px, calc(100vw - 36px)) !important;
+      min-height: 274px !important;
+      max-height: min(74vh, 460px) !important;
       overflow-y: auto !important;
       overscroll-behavior: contain !important;
-      padding: 16px 12px 14px !important;
-      border-radius: 28px !important;
-      background: rgba(28, 28, 30, 0.72) !important;
-      backdrop-filter: blur(32px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
-      border: 0.5px solid rgba(255, 255, 255, 0.14) !important;
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.36) !important;
+      padding: 22px 14px 20px !important;
+      border-radius: 36px !important;
+      background: rgba(16, 16, 18, 0.88) !important;
+      backdrop-filter: blur(28px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+      border: 0.5px solid rgba(255, 255, 255, 0.15) !important;
+      box-shadow: 0 22px 56px rgba(0, 0, 0, 0.52) !important;
       animation: st-ios-dock-in 0.22s cubic-bezier(0.28, 1.28, 0.54, 1) both !important;
       box-sizing: border-box !important;
+    }
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-center {
+      width: 100%;
+      height: 68px;
+      pointer-events: none;
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn {
       position: relative !important;
@@ -4862,69 +4868,67 @@
       flex-direction: column !important;
       align-items: center !important;
       justify-content: center !important;
-      gap: 6px !important;
+      gap: 8px !important;
       width: 100% !important;
       height: auto !important;
-      min-height: 70px !important;
-      padding: 10px 4px 8px !important;
+      min-height: 68px !important;
+      padding: 6px 2px !important;
       margin: 0 !important;
       line-height: 1.2 !important;
       border-radius: 16px !important;
       background: transparent !important;
       border: none !important;
       box-shadow: none !important;
-      color: rgba(255, 255, 255, 0.92) !important;
+      color: #ffffff !important;
       opacity: 1 !important;
       cursor: pointer !important;
-      transition: background 0.16s ease, transform 0.12s ease !important;
+      transition: transform 0.12s ease, opacity 0.14s ease !important;
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn:active {
-      transform: scale(0.92) !important;
-      background: rgba(255, 255, 255, 0.12) !important;
+      transform: scale(0.9) !important;
+      opacity: 0.72 !important;
     }
-    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn.active {
-      background: rgba(255, 255, 255, 0.15) !important;
+    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn.active .st-ios-qd-lbl {
+      color: #ffffff;
+      font-weight: 600;
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn.active::after {
       content: "";
       position: absolute;
-      top: 7px;
-      right: 10px;
+      top: 4px;
+      right: 12px;
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+      background: #30d158;
+      box-shadow: 0 0 6px rgba(48, 209, 88, 0.85);
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-ic {
-      width: 30px;
-      height: 30px;
+      width: 38px;
+      height: 38px;
       display: flex;
       align-items: center;
       justify-content: center;
       background: transparent;
       border: none;
-      color: rgba(255, 255, 255, 0.94);
+      color: #ffffff;
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-ic svg {
-      width: 26px;
-      height: 26px;
-      stroke-width: 1.6;
-    }
-    #st-tb-root #st-tb-quick-dock.qstyle-ios .st-tb-qd-btn[data-qd="__edit__"] {
-      opacity: 0.72 !important;
+      width: 36px;
+      height: 36px;
+      display: block;
     }
     #st-tb-root #st-tb-quick-dock.qstyle-ios .st-ios-qd-lbl {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 400;
-      color: rgba(255, 255, 255, 0.9);
+      color: rgba(255, 255, 255, 0.92);
       text-align: center;
-      max-width: 76px;
+      max-width: 80px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       line-height: 1.2;
-      letter-spacing: 0.15px;
+      letter-spacing: 0.2px;
     }
     #st-tb-quick-dock.qstyle-frost {
       background: color-mix(in srgb, var(--tb-bg) 58%, transparent) !important;
@@ -13519,7 +13523,10 @@
       t.closest('#st-tb-panel') ||
       t.closest('#st-tb-quick-dock') ||
       t.closest('#st-tb-qd-cfg-mask') ||
-      t.closest('#st-tb-bd-style-modal')
+      t.closest('#st-tb-bd-style-modal') ||
+      t.closest('#st-tb-quick-mask-pop') ||
+      t.closest('#st-tb-music-panel') ||
+      t.closest('#st-tb-reader')
     )) return;
     if (panel && panel.classList.contains('open')) return;
     if (quickDockEl && quickDockEl.classList.contains('open')) return;
@@ -15089,6 +15096,7 @@
         if (!g || g.on === false) return;
         String(g.words || '').split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean).forEach(w => {
           map.set(w.toLowerCase(), {
+            grpId: String(g.id || ''),
             word: w,
             style: String(g.style || 'bar'),
             color: String(g.color || '').trim(),
@@ -15118,6 +15126,30 @@
     img.alt = '打码图';
     img.style.cssText = `height:${clamp(Number(imgH) || 22, 14, 42)}px;width:auto;max-width:140px;vertical-align:-0.24em;object-fit:contain;border-radius:3px;display:inline-block;pointer-events:none;margin:0 1px;`;
     span.appendChild(img);
+  };
+
+  let _applyMasksTimer = null;
+  const scheduleApplyMasks = (delay = 70) => {
+    clearTimeout(_applyMasksTimer);
+    _applyMasksTimer = setTimeout(() => {
+      if (config.maskEnabled) applyMasks();
+    }, delay);
+  };
+  const updateMaskGroupLive = (grpId, prop, val) => {
+    if (!grpId || !config.maskEnabled) return;
+    const nodes = doc.querySelectorAll(`#chat .mes .mes_text span.st-tb-mask[data-mask-grp="${grpId}"]`);
+    if (!nodes.length) { scheduleApplyMasks(40); return; }
+    nodes.forEach(sp => {
+      if (prop === 'imgH') {
+        sp.dataset.maskedImgH = String(val);
+        const im = sp.querySelector('img.st-tb-mask-img');
+        if (im) im.style.height = `${val}px`;
+      } else if (val === null || val === '') {
+        sp.style.removeProperty(prop);
+      } else {
+        sp.style.setProperty(prop, val);
+      }
+    });
   };
 
   const applyMasks = () => {
@@ -15168,6 +15200,7 @@
             const span = doc.createElement('span');
             span.className = 'st-tb-mask';
             span.dataset.style = st;
+            if (rule && rule.grpId) span.dataset.maskGrp = rule.grpId;
             span.dataset.orig = origWord;
             span.title = '点击切换显示';
 
@@ -15437,7 +15470,7 @@
         g.color = colInp.value;
         colReset.classList.remove('active');
         applyMaskPreviewStyle(previewEl, g);
-        if (config.maskEnabled) scheduleApplyMasks();
+        updateMaskGroupLive(g.id, g.style === 'bar' ? '--st-mask-bar-bg' : '--st-mask-custom-col', colInp.value);
       });
       colInp.addEventListener('change', () => scheduleSaveConfig());
       colReset.addEventListener('click', () => {
@@ -15458,19 +15491,19 @@
         makeRangeRow('圆角', 0, 14, 1, clamp(Number(g.barRadius ?? 3), 0, 14), 'px', (v, commit) => {
           g.barRadius = v;
           applyMaskPreviewStyle(previewEl, g);
-          if (config.maskEnabled) scheduleApplyMasks();
+          updateMaskGroupLive(g.id, '--st-mask-bar-rad', `${v}px`);
           if (commit) scheduleSaveConfig();
         }),
         makeRangeRow('上下内距', 0, 8, 1, clamp(Number(g.barPadY ?? 0), 0, 8), 'px', (v, commit) => {
           g.barPadY = v;
           applyMaskPreviewStyle(previewEl, g);
-          if (config.maskEnabled) scheduleApplyMasks();
+          updateMaskGroupLive(g.id, '--st-mask-bar-py', `${v}px`);
           if (commit) scheduleSaveConfig();
         }),
         makeRangeRow('左右内距', 0, 14, 1, clamp(Number(g.barPadX ?? 3), 0, 14), 'px', (v, commit) => {
           g.barPadX = v;
           applyMaskPreviewStyle(previewEl, g);
-          if (config.maskEnabled) scheduleApplyMasks();
+          updateMaskGroupLive(g.id, '--st-mask-bar-px', `${v}px`);
           if (commit) scheduleSaveConfig();
         })
       );
@@ -15482,7 +15515,7 @@
         makeRangeRow('模糊强度', 2, 14, 0.5, clamp(Number(g.blurPx ?? 6), 2, 14), 'px', (v, commit) => {
           g.blurPx = v;
           applyMaskPreviewStyle(previewEl, g);
-          if (config.maskEnabled) scheduleApplyMasks();
+          updateMaskGroupLive(g.id, '--st-mask-blur', `${v}px`);
           if (commit) scheduleSaveConfig();
         })
       );
@@ -15548,7 +15581,7 @@
 
       const imgHRow = makeRangeRow('图片高度', 14, 42, 1, clamp(Number(g.customImgH ?? 22), 14, 42), 'px', (v, commit) => {
         g.customImgH = v;
-        if (config.maskEnabled) scheduleApplyMasks();
+        updateMaskGroupLive(g.id, 'imgH', v);
         if (commit) scheduleSaveConfig();
       });
       imgHRow.style.display = curImgStr ? 'flex' : 'none';
@@ -66557,6 +66590,7 @@
   }
 
   var openQuickMaskPanel = () => {
+    win.__stTbGlobalClickShieldUntil = 0;
     let qm = root.querySelector('#st-tb-quick-mask-pop');
     if (qm) { qm.remove(); return; }
     qm = doc.createElement('div');
@@ -77555,38 +77589,54 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   };
 
   const getIosQuickDockSvg = (id) => {
-    const s = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const sf = (d) => `<svg viewBox="0 0 36 36" width="36" height="36" fill="currentColor" xmlns="http://www.w3.org/2000/svg">${d}</svg>`;
     const map = {
-      imm: s('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>'),
-      mask: s('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="2" y1="2" x2="22" y2="22"/>'),
-      reader: s('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'),
-      bag: s('<circle cx="8" cy="9" r="1.5" fill="currentColor"/><circle cx="16" cy="9" r="1.5" fill="currentColor"/><circle cx="6" cy="13" r="1.3" fill="currentColor"/><circle cx="18" cy="13" r="1.3" fill="currentColor"/><path d="M8.5 16.5c0-2 1.5-3.5 3.5-3.5s3.5 1.5 3.5 3.5c0 1.4-1 2.2-2.2 2.2-.8 0-1.3-.3-1.3-.3s-.5.3-1.3.3c-1.2 0-2.2-.8-2.2-2.2z"/>'),
-      puppy: s('<circle cx="8" cy="9" r="1.5" fill="currentColor"/><circle cx="16" cy="9" r="1.5" fill="currentColor"/><path d="M8.5 16.5c0-2 1.5-3.5 3.5-3.5s3.5 1.5 3.5 3.5c0 1.4-1 2.2-2.2 2.2-.8 0-1.3-.3-1.3-.3s-.5.3-1.3.3c-1.2 0-2.2-.8-2.2-2.2z"/>'),
-      hide: s('<path d="M5 12h14"/><path d="M12 5v14" opacity="0.35"/><circle cx="12" cy="12" r="9"/>'),
-      keepalive: s('<path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><circle cx="12" cy="12" r="4"/>'),
-      guard: s('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'),
-      partialreroll: s('<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>'),
-      jumptop: s('<polyline points="18 15 12 9 6 15"/><line x1="6" y1="6" x2="18" y2="6"/>'),
-      jumpfloor: s('<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>'),
-      tobottom: s('<polyline points="6 9 12 15 18 9"/><line x1="6" y1="18" x2="18" y2="18"/>'),
-      draftrescue: s('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>'),
-      ambient: s('<path d="M12 3l1.9 4.6L19 9.5l-4.1 3.3L16.2 18 12 15.2 7.8 18l1.3-5.2L5 9.5l5.1-1.9z"/>'),
-      storyedit: s('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
-      fold: s('<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>'),
-      curchar: s('<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>'),
-      chars: s('<circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 19h5a4 4 0 0 0-4-4"/>'),
-      persona: s('<rect x="3" y="6" width="18" height="12" rx="4"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/>'),
-      preset: s('<line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="currentColor"/>'),
-      imgswap: s('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5" fill="currentColor"/><path d="M21 15l-5-5L5 20"/>'),
-      readstyle: s('<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="12" y2="18"/>'),
-      font: s('<path d="M4 20L10.5 4h3L20 20"/><line x1="6.8" y1="14" x2="17.2" y2="14"/>'),
-      theme: s('<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1.2" fill="currentColor"/><circle cx="15" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="15" r="1.2" fill="currentColor"/>'),
-      phrases: s('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
-      textreplace: s('<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'),
-      musicplayer: s('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
-      __edit__: s('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+      // 沉浸：苹果同款手机轮廓
+      imm: sf('<rect x="10.5" y="4.5" width="15" height="27" rx="3.2" fill="none" stroke="currentColor" stroke-width="2"/><line x1="15.5" y1="28" x2="20.5" y2="28" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+      // 打码：实心白眼睛+斜杠
+      mask: sf('<path d="M18 10.5c-6.8 0-12 4.9-13.5 7.5 1.5 2.6 6.7 7.5 13.5 7.5s12-4.9 13.5-7.5c-1.5-2.6-6.7-7.5-13.5-7.5zm0 11.5a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/><line x1="6.5" y1="29.5" x2="29.5" y2="6.5" stroke="#101012" stroke-width="4.4" stroke-linecap="round"/><line x1="6.5" y1="29.5" x2="29.5" y2="6.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'),
+      // 阅读：实心白翻开书本
+      reader: sf('<path d="M17 10.2C14.7 8.8 11.2 8.2 7 8.5c-.8.1-1.5.7-1.5 1.5v16c0 .9.8 1.5 1.6 1.5 3.9-.3 7.2.3 9.9 1.7V10.2zm2 0v19c2.7-1.4 6-2 9.9-1.7.8 0 1.6-.6 1.6-1.5V10c0-.8-.7-1.4-1.5-1.5-4.2-.3-7.7.3-10 1.7z"/>'),
+      // 藏唤狗 / 小狗：实心白狗爪
+      bag: sf('<ellipse cx="12.5" cy="12" rx="2.7" ry="3.6"/><ellipse cx="23.5" cy="12" rx="2.7" ry="3.6"/><ellipse cx="7.8" cy="18.2" rx="2.4" ry="3.2" transform="rotate(-18 7.8 18.2)"/><ellipse cx="28.2" cy="18.2" rx="2.4" ry="3.2" transform="rotate(18 28.2 18.2)"/><path d="M11.2 24.4c0-3.5 3-6.4 6.8-6.4s6.8 2.9 6.8 6.4c0 2.5-1.8 4.1-4.1 4.1-1.2 0-2-.5-2.7-.5s-1.5.5-2.7.5c-2.3 0-4.1-1.6-4.1-4.1z"/>'),
+      puppy: sf('<ellipse cx="12.5" cy="12" rx="2.7" ry="3.6"/><ellipse cx="23.5" cy="12" rx="2.7" ry="3.6"/><ellipse cx="7.8" cy="18.2" rx="2.4" ry="3.2" transform="rotate(-18 7.8 18.2)"/><ellipse cx="28.2" cy="18.2" rx="2.4" ry="3.2" transform="rotate(18 28.2 18.2)"/><path d="M11.2 24.4c0-3.5 3-6.4 6.8-6.4s6.8 2.9 6.8 6.4c0 2.5-1.8 4.1-4.1 4.1-1.2 0-2-.5-2.7-.5s-1.5.5-2.7.5c-2.3 0-4.1-1.6-4.1-4.1z"/>'),
+      // 隐藏：苹果同款主画面同心白圆
+      hide: sf('<circle cx="18" cy="18" r="12.5" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2"/><circle cx="18" cy="18" r="9.8" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="1.6"/><circle cx="18" cy="18" r="7.2" fill="currentColor"/>'),
+      // 保活：实心白铃铛（同截图通知中心）
+      keepalive: sf('<path d="M18 6a2 2 0 0 0-2 2v.6A7.6 7.6 0 0 0 10.5 16v4.6l-2 2.4c-.5.6-.1 1.5.7 1.5h17.6c.8 0 1.2-.9.7-1.5l-2-2.4V16A7.6 7.6 0 0 0 20 8.6V8a2 2 0 0 0-2-2zm-3 20a3 3 0 0 0 6 0h-6z"/>'),
+      // 防手滑：实心白盾牌
+      guard: sf('<path d="M18 5.5l10.5 4.2v7.6c0 6.5-4.5 11.7-10.5 13.7-6-2-10.5-7.2-10.5-13.7V9.7L18 5.5z"/>'),
+      // 局部重roll：苹果同款圆角方块内四向箭头
+      partialreroll: sf('<rect x="6" y="6" width="24" height="24" rx="5.5"/><path d="M18 10v16M10 18h16M18 10l-3 3M18 10l3 3M18 26l-3-3M18 26l3-3M10 18l3-3M10 18l3 3M26 18l-3-3M26 18l-3 3" fill="none" stroke="#101012" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'),
+      // 回开头 / 跳楼层 / 回底
+      jumptop: sf('<rect x="8" y="7" width="20" height="3" rx="1.5"/><path d="M18 12.5l9 9.5a1.5 1.5 0 0 1-1.1 2.5H10.1A1.5 1.5 0 0 1 9 22l9-9.5z"/>'),
+      tobottom: sf('<rect x="8" y="26" width="20" height="3" rx="1.5"/><path d="M18 23.5l-9-9.5a1.5 1.5 0 0 1 1.1-2.5h15.8a1.5 1.5 0 0 1 1.1 2.5l-9 9.5z"/>'),
+      jumpfloor: sf('<path d="M14 6l-1.5 24M23.5 6L22 30M7 13.5h22M6 22.5h22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'),
+      // 防丢草稿：实心白文档
+      draftrescue: sf('<path d="M10 5.5h10.5L27 12v17a2.5 2.5 0 0 1-2.5 2.5h-14.5A2.5 2.5 0 0 1 7.5 29V8A2.5 2.5 0 0 1 10 5.5zm9.5 1.8V13h5.7"/>'),
+      // 氛围：苹果同款实心五角星
+      ambient: sf('<path d="M18 5.2l3.7 7.6 8.3 1.2-6 5.8 1.4 8.3L18 24.1l-7.4 4 1.4-8.3-6-5.8 8.3-1.2L18 5.2z"/>'),
+      // 正文编辑：实心白铅笔
+      storyedit: sf('<path d="M24.6 6.4a3.2 3.2 0 0 1 4.5 4.5L14.5 25.5l-6.8 1.8 1.8-6.8L24.6 6.4z"/>'),
+      // 折楼：实心双层卡片
+      fold: sf('<rect x="6" y="7" width="24" height="8" rx="3"/><rect x="6" y="18.5" width="24" height="10.5" rx="3" opacity="0.65"/>'),
+      // 角色/面具
+      curchar: sf('<circle cx="18" cy="12" r="5.2"/><path d="M7.5 29c0-5.4 4.7-9.2 10.5-9.2s10.5 3.8 10.5 9.2v1H7.5v-1z"/>'),
+      chars: sf('<circle cx="14.5" cy="12.5" r="4.5"/><path d="M5.5 28.5c0-4.7 4-8 9-8s9 3.3 9 8v1h-18v-1z"/><circle cx="24.5" cy="14" r="3.4" opacity="0.75"/><path d="M23.5 21.5c3.5.4 6.5 3 6.5 7v1h-5.2" opacity="0.75"/>'),
+      persona: sf('<path d="M6 12.5c0-2.5 2-4.5 4.5-4.5h15c2.5 0 4.5 2 4.5 4.5v5.5c0 5-5 8.5-12 8.5S6 23 6 18v-5.5zm7.5 3a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zm9 0a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z" fill-rule="evenodd"/>'),
+      // 预设 / 编辑：苹果同款控制中心双开关（同截图右下角！）
+      preset: sf('<rect x="6.5" y="7.5" width="23" height="9.2" rx="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="11.5" cy="12.1" r="2.7"/><rect x="6.5" y="19.3" width="23" height="9.2" rx="4.6"/><circle cx="24.5" cy="23.9" r="2.7" fill="#101012"/>'),
+      __edit__: sf('<rect x="6.5" y="7.5" width="23" height="9.2" rx="4.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="11.5" cy="12.1" r="2.7"/><rect x="6.5" y="19.3" width="23" height="9.2" rx="4.6"/><circle cx="24.5" cy="23.9" r="2.7" fill="#101012"/>'),
+      // 换图 / 正文 / 字体 / 主题 / 短语 / 替词 / 音乐
+      imgswap: sf('<rect x="5.5" y="7.5" width="25" height="21" rx="4"/><circle cx="13" cy="14" r="2.4" fill="#101012"/><path d="M8 26l6.5-7 5 4.8 3.5-3.5L28.5 26H8z" fill="#101012"/>'),
+      readstyle: sf('<rect x="6" y="8" width="24" height="3.2" rx="1.6"/><rect x="6" y="16.4" width="19" height="3.2" rx="1.6"/><rect x="6" y="24.8" width="14" height="3.2" rx="1.6"/>'),
+      font: sf('<path d="M16.2 7h3.6L28 29h-3.8l-1.9-5.4h-8.6L11.8 29H8L16.2 7zm-.9 13.4h5.4L18 12.2l-2.7 8.2z"/>'),
+      theme: sf('<circle cx="18" cy="18" r="12.2"/><circle cx="13.5" cy="14.5" r="2" fill="#101012"/><circle cx="22.5" cy="14.5" r="2" fill="#101012"/><circle cx="18" cy="22.5" r="2.2" fill="#101012"/>'),
+      phrases: sf('<path d="M6.5 9.5A3.5 3.5 0 0 1 10 6h16a3.5 3.5 0 0 1 3.5 3.5v11A3.5 3.5 0 0 1 26 24H14l-5.8 4.4c-.7.5-1.7 0-1.7-.9V9.5z"/>'),
+      textreplace: sf('<path d="M8 13h17l-4.5-4.5M28 23H11l4.5 4.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
+      musicplayer: sf('<path d="M14 25.5V9.8l14-2.8v14.8a4.2 4.2 0 1 1-2.6-3.9V12.2l-8.8 1.8v11.5a4.2 4.2 0 1 1-2.6-3.9z"/>'),
     };
-    return map[id] || s('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>');
+    return map[id] || sf('<path d="M18 5.2l3.7 7.6 8.3 1.2-6 5.8 1.4 8.3L18 24.1l-7.4 4 1.4-8.3-6-5.8 8.3-1.2L18 5.2z"/>');
   };
 
   const renderQuickDock = () => {
@@ -77595,6 +77645,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     quickDockEl.classList.toggle('qstyle-ios', isIosMenu);
     const items = getQuickDockItems();
     quickDockEl.innerHTML = '';
+    const allEntries = [...items.map(it => ({ id: it.id, label: it.label, isEdit: false })), { id: '__edit__', label: '编辑', isEdit: true }];
+    const useRingEmptyCenter = isIosMenu && allEntries.length >= 5 && allEntries.length <= 8;
     const appendBtn = (id, label, isEdit = false) => {
       const b = doc.createElement('button');
       b.type = 'button';
@@ -77612,8 +77664,15 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       }
       quickDockEl.appendChild(b);
     };
-    items.forEach(it => appendBtn(it.id, it.label, false));
-    appendBtn('__edit__', '编辑', true);
+    allEntries.forEach((entry, idx) => {
+      if (useRingEmptyCenter && idx === 4) {
+        const blank = doc.createElement('div');
+        blank.className = 'st-ios-qd-center';
+        blank.setAttribute('aria-hidden', 'true');
+        quickDockEl.appendChild(blank);
+      }
+      appendBtn(entry.id, entry.label, entry.isEdit);
+    });
     syncQuickDockUI();
   };
 
