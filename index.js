@@ -3168,6 +3168,7 @@
     maskCustomText: '○',
     maskRepeat: false,
     maskWords: '',
+    maskStyleGroups: [],
     immersive: false,
     keepAlive: false,
     swipeGuard: false,
@@ -4714,7 +4715,13 @@
       border-color: transparent !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07) !important;
     }
-    /* iOS 小白点专属样式（纯圆无外框：内实心圆52% + 外1圈6% + 外2圈6%无白边 + 最外3圈12%） */
+    /* iOS 小白点专属样式（实心配色：最外#262626 + 第2圈#595959无白边 + 第1圈#8e8e93 + 内圆#ffffff，点击变实+Q弹放大） */
+    @keyframes st-ios-q-pop {
+      0% { scale: 0.92; }
+      45% { scale: 1.15; }
+      75% { scale: 0.97; }
+      100% { scale: 1; }
+    }
     #st-tb-badge.bstyle-ios {
       width: var(--ios-badge-size, 44px) !important;
       height: var(--ios-badge-size, 44px) !important;
@@ -4725,20 +4732,31 @@
       justify-content: center !important;
       align-items: center !important;
       border-radius: 50% !important;
-      background: rgba(34, 34, 40, 0.46) !important;
-      backdrop-filter: blur(12px) saturate(150%) !important;
-      -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+      background: #262626 !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       border: none !important;
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22) !important;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22) !important;
       opacity: var(--ios-badge-opacity, 0.78);
+      scale: 1;
+      transition: opacity 0.28s ease, scale 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
       position: fixed;
       box-sizing: border-box !important;
     }
     #st-tb-badge.bstyle-ios.hidden {
       opacity: 0 !important;
     }
+    #st-tb-badge.bstyle-ios.ios-awake,
+    #st-tb-badge.bstyle-ios.ios-pressed,
     #st-tb-badge.bstyle-ios.dragging {
-      opacity: min(1, calc(var(--ios-badge-opacity, 0.78) + 0.16)) !important;
+      opacity: 1 !important;
+    }
+    #st-tb-badge.bstyle-ios.ios-pressed {
+      scale: 0.92;
+      transition: opacity 0.08s ease, scale 0.1s ease-out !important;
+    }
+    #st-tb-badge.bstyle-ios.ios-pop {
+      animation: st-ios-q-pop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
     }
     #st-tb-badge.bstyle-ios > * {
       display: none !important;
@@ -4750,7 +4768,7 @@
       width: 76%;
       height: 76%;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.18);
+      background: #595959;
       border: none !important;
       box-sizing: border-box;
       pointer-events: none;
@@ -4762,8 +4780,8 @@
       width: 52%;
       height: 52%;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.94);
-      box-shadow: 0 0 0 calc(var(--ios-badge-size, 44px) * 0.06) rgba(255, 255, 255, 0.36);
+      background: #ffffff;
+      box-shadow: 0 0 0 calc(var(--ios-badge-size, 44px) * 0.06) #8e8e93;
       pointer-events: none;
     }
     #st-tb-quick-dock.qstyle-frost {
@@ -5567,6 +5585,7 @@
       vertical-align: baseline !important;
       filter: blur(var(--st-mask-blur, 6px)) !important;
       -webkit-filter: blur(var(--st-mask-blur, 6px)) !important;
+      color: var(--st-mask-blur-col, inherit) !important;
       opacity: 0.55 !important;
       padding: 0 2px !important;
       transform: translateZ(0) !important;
@@ -5595,7 +5614,7 @@
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
       text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55) !important;
-      background: rgba(255, 255, 255, 0.26) !important;
+      background: var(--st-mask-frosted-bg, rgba(255, 255, 255, 0.26)) !important;
       backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       transform: translateZ(0) !important;
@@ -5612,6 +5631,7 @@
       display: inline !important;
       padding: 0 !important;
       background: transparent !important;
+      color: var(--st-mask-custom-col, inherit) !important;
     }
 
     html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask.revealed {
@@ -10609,7 +10629,14 @@
                 </div>
               </div>
               <textarea class="st-tb-textarea" id="st-tb-mask-words" placeholder="输入需要打码的词汇，用换行或逗号隔开"></textarea>
-              <div class="st-tb-tip">仅遮挡页面显示，不改动原聊天记录。点击已打码的词可临时查看。</div>
+              <div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--tb-border);">
+                <div class="st-tb-label" style="margin:0 0 4px;">
+                  <span>分样式 / 分颜色词组（可选）</span>
+                  <button class="st-tb-mini-btn" id="st-tb-mask-grp-add" type="button">+ 添加分组</button>
+                </div>
+                <div id="st-tb-mask-grp-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+              </div>
+              <div class="st-tb-tip">仅遮挡页面显示，不改动原聊天记录。不添加分组则全部统一用上方样式；点击已打码的词可临时查看。</div>
             </div>
           </div>
 
@@ -13114,8 +13141,32 @@
     e.preventDefault();
     triggerBadgeTarget(getTargetForGesture('hold') || 'qd');
   });
+  let iosAwakeTimer = null;
+  let iosPopTimer = null;
+  const wakeIosBadge = (withPop = false) => {
+    if (!badge || !badge.classList.contains('bstyle-ios')) return;
+    badge.classList.add('ios-awake');
+    clearTimeout(iosAwakeTimer);
+    iosAwakeTimer = setTimeout(() => {
+      if (badge && !badge.classList.contains('dragging') && !badge.classList.contains('ios-pressed')) {
+        badge.classList.remove('ios-awake');
+      }
+    }, 1800);
+    if (withPop) {
+      badge.classList.remove('ios-pop');
+      void badge.offsetWidth;
+      badge.classList.add('ios-pop');
+      clearTimeout(iosPopTimer);
+      iosPopTimer = setTimeout(() => badge && badge.classList.remove('ios-pop'), 380);
+    }
+  };
+
   badge.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (badge.classList.contains('bstyle-ios')) {
+      badge.classList.add('ios-pressed', 'ios-awake');
+      clearTimeout(iosAwakeTimer);
+    }
     badge.setPointerCapture(e.pointerId);
     const rect = badge.getBoundingClientRect();
     if (rect.width > 0) cachedBadgeW = rect.width;
@@ -13226,8 +13277,14 @@
     }
   };
 
-  badge.addEventListener('pointerup', finishDrag);
-  badge.addEventListener('pointercancel', finishDrag);
+  const onBadgeIosRelease = (ev) => {
+    if (!badge || !badge.classList.contains('bstyle-ios')) return;
+    const wasDragging = badge.classList.contains('dragging');
+    badge.classList.remove('ios-pressed');
+    wakeIosBadge(!wasDragging && ev.type === 'pointerup');
+  };
+  badge.addEventListener('pointerup', (e) => { onBadgeIosRelease(e); finishDrag(e); });
+  badge.addEventListener('pointercancel', (e) => { onBadgeIosRelease(e); finishDrag(e); });
 
   let edgeTabDragging = false;
   let edgeTabMoved = false;
@@ -14862,10 +14919,31 @@
   }
   renderTextReplaceUI();
 
+  const getMaskRuleMap = () => {
+    const map = new Map();
+    getMaskWordList().forEach(w => {
+      map.set(w.toLowerCase(), { word: w, style: '', color: '', customText: '' });
+    });
+    const groups = Array.isArray(config.maskStyleGroups) ? config.maskStyleGroups : [];
+    groups.forEach(g => {
+      if (!g || g.on === false) return;
+      String(g.words || '').split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean).forEach(w => {
+        map.set(w.toLowerCase(), {
+          word: w,
+          style: String(g.style || ''),
+          color: String(g.color || '').trim(),
+          customText: String(g.customText || ''),
+        });
+      });
+    });
+    return map;
+  };
+
   const applyMasks = () => {
     clearMasks();
     if (!config.maskEnabled) return;
-    const words = getMaskWordList();
+    const ruleMap = getMaskRuleMap();
+    const words = Array.from(ruleMap.values()).map(x => x.word).sort((a, b) => b.length - a.length);
     if (!words.length) return;
 
     const regex = new RegExp(words.map(escapeRegExp).join('|'), 'gi');
@@ -14903,14 +14981,30 @@
           while ((match = regex.exec(text)) !== null) {
             if (match.index > lastIdx) frag.appendChild(doc.createTextNode(text.slice(lastIdx, match.index)));
             const origWord = match[0];
+            const rule = ruleMap.get(origWord.toLowerCase()) || null;
+            const st = (rule && rule.style) ? rule.style : config.maskStyle;
+            const col = (rule && rule.color) ? rule.color : '';
             const span = doc.createElement('span');
             span.className = 'st-tb-mask';
-            span.dataset.style = config.maskStyle;
+            span.dataset.style = st;
             span.dataset.orig = origWord;
             span.title = '点击切换显示';
 
-            if (config.maskStyle === 'custom') {
-              const masked = getCustomMaskDisplay(origWord);
+            if (col) {
+              if (st === 'bar') span.style.setProperty('--st-mask-bar-bg', col);
+              else if (st === 'frosted') span.style.setProperty('--st-mask-frosted-bg', col);
+              else if (st === 'blur') span.style.setProperty('--st-mask-blur-col', col);
+              else if (st === 'custom') span.style.setProperty('--st-mask-custom-col', col);
+            }
+
+            if (st === 'custom') {
+              let masked;
+              if (rule && rule.customText && rule.customText.trim()) {
+                const rawC = rule.customText.trim();
+                masked = config.maskRepeat ? (Array.from(rawC)[0] || '○').repeat(Math.max(1, Array.from(origWord).length)) : rawC;
+              } else {
+                masked = getCustomMaskDisplay(origWord);
+              }
               span.dataset.masked = masked;
               span.textContent = masked;
             } else {
@@ -14926,6 +15020,143 @@
       });
     });
   };
+
+  const maskGrpListEl = root.querySelector('#st-tb-mask-grp-list');
+  const maskGrpAddBtn = root.querySelector('#st-tb-mask-grp-add');
+  const renderMaskGroupsUI = () => {
+    if (!maskGrpListEl) return;
+    const groups = Array.isArray(config.maskStyleGroups) ? config.maskStyleGroups : [];
+    maskGrpListEl.innerHTML = '';
+    groups.forEach((g) => {
+      const card = doc.createElement('div');
+      card.style.cssText = 'padding:6px 7px;border-radius:7px;background:var(--tb-card,rgba(127,127,127,0.06));border:1px solid var(--tb-border);display:flex;flex-direction:column;gap:5px;';
+      const topRow = doc.createElement('div');
+      topRow.style.cssText = 'display:flex;align-items:center;gap:5px;';
+
+      const stSel = doc.createElement('select');
+      stSel.className = 'st-tb-input';
+      stSel.style.cssText = 'height:24px;padding:0 4px;font-size:11px;flex:0 0 auto;width:72px;';
+      [
+        ['', '跟全局'],
+        ['bar', '黑条'],
+        ['blur', '模糊'],
+        ['frosted', '毛玻璃'],
+        ['custom', '自定义'],
+      ].forEach(([val, lbl]) => {
+        const opt = doc.createElement('option');
+        opt.value = val;
+        opt.textContent = lbl;
+        if (String(g.style || '') === val) opt.selected = true;
+        stSel.appendChild(opt);
+      });
+
+      const colInp = doc.createElement('input');
+      colInp.type = 'color';
+      colInp.className = 'st-vph-round-col';
+      colInp.style.cssText = 'width:20px;height:20px;flex:0 0 auto;';
+      colInp.value = /^#[0-9a-f]{6}$/i.test(String(g.color || '')) ? g.color : '#2c2c30';
+      colInp.title = '该组打码颜色';
+
+      const colReset = doc.createElement('button');
+      colReset.type = 'button';
+      colReset.className = `st-tb-mini-btn${!g.color ? ' active' : ''}`;
+      colReset.style.cssText = 'height:20px;min-height:20px;padding:0 5px;font-size:10px;';
+      colReset.textContent = '默认色';
+
+      const spacer = doc.createElement('span');
+      spacer.style.flex = '1';
+
+      const tgBtn = doc.createElement('button');
+      tgBtn.type = 'button';
+      tgBtn.className = `st-tb-mini-btn${g.on !== false ? ' active' : ''}`;
+      tgBtn.style.cssText = 'height:20px;min-height:20px;padding:0 5px;font-size:10px;';
+      tgBtn.textContent = g.on !== false ? '开' : '关';
+
+      const delBtn = doc.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'st-tb-mini-btn';
+      delBtn.style.cssText = 'height:20px;min-height:20px;padding:0 5px;font-size:10px;color:#d9534f;';
+      delBtn.textContent = '×';
+
+      topRow.append(stSel, colInp, colReset, spacer, tgBtn, delBtn);
+
+      const wordsInp = doc.createElement('input');
+      wordsInp.type = 'text';
+      wordsInp.className = 'st-tb-input';
+      wordsInp.style.cssText = 'height:26px;font-size:11px;width:100%;box-sizing:border-box;';
+      wordsInp.placeholder = '输入该组词汇，用逗号隔开';
+      wordsInp.value = String(g.words || '');
+
+      const custInp = doc.createElement('input');
+      custInp.type = 'text';
+      custInp.className = 'st-tb-input';
+      custInp.style.cssText = `height:24px;font-size:11px;width:100%;box-sizing:border-box;display:${g.style === 'custom' ? 'block' : 'none'};`;
+      custInp.placeholder = '自定义替换字符（留空则用全局）';
+      custInp.value = String(g.customText || '');
+
+      stSel.addEventListener('change', () => {
+        g.style = stSel.value;
+        custInp.style.display = g.style === 'custom' ? 'block' : 'none';
+        saveConfig();
+        if (config.maskEnabled) applyMasks();
+      });
+      colInp.addEventListener('input', () => {
+        g.color = colInp.value;
+        colReset.classList.remove('active');
+        saveConfig();
+        if (config.maskEnabled) applyMasks();
+      });
+      colReset.addEventListener('click', () => {
+        g.color = '';
+        colReset.classList.add('active');
+        saveConfig();
+        if (config.maskEnabled) applyMasks();
+      });
+      wordsInp.addEventListener('input', () => {
+        g.words = wordsInp.value;
+        saveConfig();
+        if (config.maskEnabled) scheduleApplyMasks();
+      });
+      custInp.addEventListener('input', () => {
+        g.customText = custInp.value;
+        saveConfig();
+        if (config.maskEnabled) scheduleApplyMasks();
+      });
+      tgBtn.addEventListener('click', () => {
+        g.on = g.on === false;
+        saveConfig();
+        renderMaskGroupsUI();
+        if (config.maskEnabled) applyMasks();
+      });
+      delBtn.addEventListener('click', () => {
+        config.maskStyleGroups = (config.maskStyleGroups || []).filter(x => x.id !== g.id);
+        saveConfig();
+        renderMaskGroupsUI();
+        if (config.maskEnabled) applyMasks();
+      });
+
+      card.append(topRow, wordsInp, custInp);
+      maskGrpListEl.appendChild(card);
+    });
+  };
+  if (maskGrpAddBtn) {
+    maskGrpAddBtn.addEventListener('click', () => {
+      if (!Array.isArray(config.maskStyleGroups)) config.maskStyleGroups = [];
+      const palette = ['#e8839b', '#6ea8fe', '#7bc47f', '#f0a85a', '#a98eda'];
+      const pickCol = palette[config.maskStyleGroups.length % palette.length];
+      config.maskStyleGroups.push({
+        id: 'mg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        words: '',
+        style: 'bar',
+        color: pickCol,
+        customText: '',
+        on: true,
+      });
+      saveConfig();
+      renderMaskGroupsUI();
+    });
+  }
+  renderMaskGroupsUI();
 
   // ==================== 防误触右滑新生成与重新生成（确认后才调用 API） ====================
   let guardBypassUntil = 0;
