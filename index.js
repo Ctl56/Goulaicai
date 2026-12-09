@@ -4714,7 +4714,7 @@
       border-color: transparent !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07) !important;
     }
-    /* iOS 小白点专属样式（不显示楼层，独立大小与透明度） */
+    /* iOS 小白点专属样式（纯圆无外框：内实心圆 + 外三圈同心圆，不显示楼层，独立大小与透明度） */
     #st-tb-badge.bstyle-ios {
       width: var(--ios-badge-size, 44px) !important;
       height: var(--ios-badge-size, 44px) !important;
@@ -4724,14 +4724,15 @@
       gap: 0 !important;
       justify-content: center !important;
       align-items: center !important;
-      border-radius: calc(var(--ios-badge-size, 44px) * 0.27) !important;
-      background: rgba(28, 28, 32, 0.72) !important;
-      backdrop-filter: blur(14px) saturate(160%) !important;
-      -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-      border: 1px solid rgba(255, 255, 255, 0.16) !important;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.18) !important;
+      border-radius: 50% !important;
+      background: rgba(40, 40, 46, 0.44) !important;
+      backdrop-filter: blur(12px) saturate(150%) !important;
+      -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22) !important;
       opacity: var(--ios-badge-opacity, 0.78);
       position: fixed;
+      box-sizing: border-box !important;
     }
     #st-tb-badge.bstyle-ios.hidden {
       opacity: 0 !important;
@@ -4742,25 +4743,30 @@
     #st-tb-badge.bstyle-ios > * {
       display: none !important;
     }
+    /* 外第2圈 */
     #st-tb-badge.bstyle-ios::before {
       content: "";
       position: absolute;
-      width: 68%;
-      height: 68%;
+      width: 78%;
+      height: 78%;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.22);
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       box-sizing: border-box;
       pointer-events: none;
     }
+    /* 最内实心圆 + 紧邻的外第3圈 */
     #st-tb-badge.bstyle-ios::after {
       content: "";
       position: absolute;
-      width: 44%;
-      height: 44%;
+      width: 40%;
+      height: 40%;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.9);
-      box-shadow: 0 0 0 2.5px rgba(255, 255, 255, 0.24), 0 1px 4px rgba(0, 0, 0, 0.18);
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow:
+        0 0 0 calc(var(--ios-badge-size, 44px) * 0.085) rgba(255, 255, 255, 0.34),
+        0 0 0 calc(var(--ios-badge-size, 44px) * 0.098) rgba(255, 255, 255, 0.22),
+        0 1px 4px rgba(0, 0, 0, 0.16);
       pointer-events: none;
     }
     #st-tb-quick-dock.qstyle-frost {
