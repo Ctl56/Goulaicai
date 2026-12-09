@@ -4847,7 +4847,7 @@
       overflow: visible !important;
       padding: 20px 14px 18px !important;
       border-radius: 38px !important;
-      background: rgba(24, 24, 28, 0.62) !important;
+      background: rgba(18, 18, 22, 0.72) !important;
       -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
       backdrop-filter: blur(28px) saturate(180%) !important;
       border: 0.5px solid rgba(255, 255, 255, 0.22) !important;
@@ -5762,14 +5762,14 @@
       position: relative !important;
       display: inline-block !important;
       vertical-align: baseline !important;
-      background: var(--st-mask-bar-bg, var(--SmartThemeBodyColor, #2c2c30)) !important;
+      background: transparent !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
       text-shadow: none !important;
       -webkit-text-stroke: 0 transparent !important;
       border-radius: var(--st-mask-bar-rad, 3px) !important;
-      padding: var(--st-mask-bar-py, 0px) var(--st-mask-bar-px, 3px) !important;
-      line-height: inherit !important;
+      padding: 0 var(--st-mask-bar-px, 3px) !important;
+      line-height: 1.15 !important;
       overflow: visible !important;
       user-select: none !important;
       -webkit-user-select: none !important;
@@ -5777,9 +5777,12 @@
     html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="bar"]:not(.revealed)::after {
       content: "" !important;
       position: absolute !important;
-      inset: 0 !important;
+      top: calc(0px - var(--st-mask-bar-py, 0px)) !important;
+      bottom: calc(0px - var(--st-mask-bar-py, 0px)) !important;
+      left: 0 !important;
+      right: 0 !important;
       z-index: 3 !important;
-      border-radius: inherit !important;
+      border-radius: var(--st-mask-bar-rad, 3px) !important;
       background: var(--st-mask-bar-bg, var(--SmartThemeBodyColor, #2c2c30)) !important;
       pointer-events: none !important;
     }
@@ -10792,7 +10795,7 @@
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;">
                     <span style="width:52px;flex-shrink:0;opacity:0.85;">上下内距</span>
-                    <input id="st-tb-mask-bar-py" type="range" min="0" max="8" step="1" value="0" style="flex:1;min-width:0;" />
+                    <input id="st-tb-mask-bar-py" type="range" min="-6" max="8" step="1" value="0" style="flex:1;min-width:0;" />
                     <span id="st-tb-mask-bar-py-val" style="width:32px;text-align:right;">0px</span>
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;">
@@ -15292,7 +15295,7 @@
             if (rule) {
               if (st === 'bar') {
                 if (rule.barRadius !== null && !Number.isNaN(rule.barRadius)) span.style.setProperty('--st-mask-bar-rad', `${clamp(rule.barRadius, 0, 14)}px`);
-                if (rule.barPadY !== null && !Number.isNaN(rule.barPadY)) span.style.setProperty('--st-mask-bar-py', `${clamp(rule.barPadY, 0, 8)}px`);
+                if (rule.barPadY !== null && !Number.isNaN(rule.barPadY)) span.style.setProperty('--st-mask-bar-py', `${clamp(rule.barPadY, -6, 8)}px`);
                 if (rule.barPadX !== null && !Number.isNaN(rule.barPadX)) span.style.setProperty('--st-mask-bar-px', `${clamp(rule.barPadX, 0, 14)}px`);
               } else if ((st === 'blur' || st === 'frosted') && rule.blurPx !== null && !Number.isNaN(rule.blurPx)) {
                 span.style.setProperty('--st-mask-blur', `${clamp(rule.blurPx, 2, 14)}px`);
@@ -15349,7 +15352,7 @@
         style: config.maskStyle || 'bar',
         color: String(config.maskBarColor || ''),
         barRadius: clamp(Number(config.maskBarRadius ?? 3), 0, 14),
-        barPadY: clamp(Number(config.maskBarPadY ?? 0), 0, 8),
+        barPadY: clamp(Number(config.maskBarPadY ?? 0), -6, 8),
         barPadX: clamp(Number(config.maskBarPadX ?? 3), 0, 14),
         blurPx: clamp(Number(config.maskBlurPx ?? 6), 2, 14),
         customText: '',
@@ -15366,7 +15369,7 @@
       style: 'bar',
       color: '',
       barRadius: clamp(Number(config.maskBarRadius ?? 3), 0, 14),
-      barPadY: clamp(Number(config.maskBarPadY ?? 0), 0, 8),
+      barPadY: clamp(Number(config.maskBarPadY ?? 0), -6, 8),
       barPadX: clamp(Number(config.maskBarPadX ?? 3), 0, 14),
       blurPx: clamp(Number(config.maskBlurPx ?? 6), 2, 14),
       customText: '',
@@ -15387,7 +15390,7 @@
     const hasCol = /^#[0-9a-f]{6}$/i.test(String(g.color || ''));
     const col = hasCol ? g.color : '#2c2c30';
     const bRad = clamp(Number(g.barRadius ?? config.maskBarRadius ?? 3), 0, 14);
-    const bPy = clamp(Number(g.barPadY ?? config.maskBarPadY ?? 0), 0, 8);
+    const bPy = clamp(Number(g.barPadY ?? config.maskBarPadY ?? 0), -6, 8);
     const bPx = clamp(Number(g.barPadX ?? config.maskBarPadX ?? 3), 0, 14);
     const bBlur = clamp(Number(g.blurPx ?? config.maskBlurPx ?? 6), 2, 14);
     el.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1.25;user-select:none;min-width:36px;transition:all 0.15s ease;';
@@ -15396,7 +15399,7 @@
       el.style.background = col;
       el.style.color = 'transparent';
       el.style.borderRadius = `${bRad}px`;
-      el.style.padding = `${bPy}px ${bPx}px`;
+      el.style.padding = `${Math.max(0, bPy)}px ${bPx}px`; el.style.lineHeight = bPy < 0 ? `${Math.max(0.7, 1.15 + bPy * 0.06)}` : '1.15';
     } else if (st === 'blur') {
       el.textContent = '示例词';
       el.style.color = 'inherit';
@@ -15469,7 +15472,7 @@
     groups.forEach((g, idx) => {
       if (!g.style) g.style = 'bar';
       if (g.barRadius === undefined) g.barRadius = clamp(Number(config.maskBarRadius ?? 3), 0, 14);
-      if (g.barPadY === undefined) g.barPadY = clamp(Number(config.maskBarPadY ?? 0), 0, 8);
+      if (g.barPadY === undefined) g.barPadY = clamp(Number(config.maskBarPadY ?? 0), -6, 8);
       if (g.barPadX === undefined) g.barPadX = clamp(Number(config.maskBarPadX ?? 3), 0, 14);
       if (g.blurPx === undefined) g.blurPx = clamp(Number(config.maskBlurPx ?? 6), 2, 14);
 
@@ -15576,7 +15579,7 @@
           updateMaskGroupLive(g.id, '--st-mask-bar-rad', `${v}px`);
           if (commit) scheduleSaveConfig();
         }),
-        makeRangeRow('上下内距', 0, 8, 1, clamp(Number(g.barPadY ?? 0), 0, 8), 'px', (v, commit) => {
+        makeRangeRow('上下内距', -6, 8, 1, clamp(Number(g.barPadY ?? 0), -6, 8), 'px', (v, commit) => {
           g.barPadY = v;
           applyMaskPreviewStyle(previewEl, g);
           updateMaskGroupLive(g.id, '--st-mask-bar-py', `${v}px`);
@@ -65877,7 +65880,7 @@
     customMaskBox.style.display = config.maskStyle === 'custom' ? 'block' : 'none';
     const curBlurPx = clamp(Number(config.maskBlurPx) || 6, 2, 14);
     const curBarRad = clamp(Number(config.maskBarRadius ?? 3), 0, 14);
-    const curBarPy = clamp(Number(config.maskBarPadY ?? 0), 0, 8);
+    const curBarPy = clamp(Number(config.maskBarPadY ?? 0), -6, 8);
     const curBarPx = clamp(Number(config.maskBarPadX ?? 3), 0, 14);
     doc.documentElement.style.setProperty('--st-mask-blur', `${curBlurPx}px`);
     if (config.maskBarColor) doc.documentElement.style.setProperty('--st-mask-bar-bg', config.maskBarColor);
@@ -66271,7 +66274,7 @@
   }
   if (maskBarPy) {
     maskBarPy.addEventListener('input', () => {
-      const v = clamp(Number(maskBarPy.value) || 0, 0, 8);
+      const v = clamp(Number(maskBarPy.value) || 0, -6, 8);
       config.maskBarPadY = v;
       if (maskBarPyVal) maskBarPyVal.textContent = `${v}px`;
       setMaskCssVarSmooth('--st-mask-bar-py', `${v}px`);
@@ -66720,8 +66723,8 @@
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
             <span style="width:48px;flex-shrink:0;">上下内距</span>
-            <input id="st-qm-bar-py" type="range" min="0" max="8" step="1" value="${clamp(Number(config.maskBarPadY ?? 0), 0, 8)}" style="flex:1;min-width:0;" />
-            <span id="st-qm-bar-py-v" style="width:30px;text-align:right;">${clamp(Number(config.maskBarPadY ?? 0), 0, 8)}px</span>
+            <input id="st-qm-bar-py" type="range" min="-6" max="8" step="1" value="${clamp(Number(config.maskBarPadY ?? 0), -6, 8)}" style="flex:1;min-width:0;" />
+            <span id="st-qm-bar-py-v" style="width:34px;text-align:right;">${clamp(Number(config.maskBarPadY ?? 0), -6, 8)}px</span>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
             <span style="width:48px;flex-shrink:0;">左右内距</span>
@@ -66889,7 +66892,7 @@
     }
     if (qmBarPy) {
       qmBarPy.addEventListener('input', () => {
-        const v = clamp(Number(qmBarPy.value) || 0, 0, 8);
+        const v = clamp(Number(qmBarPy.value) || 0, -6, 8);
         config.maskBarPadY = v;
         if (qmBarPyV) qmBarPyV.textContent = `${v}px`;
         if (maskBarPy) maskBarPy.value = String(v);
