@@ -3168,6 +3168,7 @@
     maskCustomText: '○',
     maskRepeat: false,
     maskWords: '',
+    maskGroupMode: false,
     maskStyleGroups: [],
     immersive: false,
     keepAlive: false,
@@ -4715,12 +4716,17 @@
       border-color: transparent !important;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07) !important;
     }
-    /* iOS 小白点专属样式（实心配色：最外#262626 + 第2圈#595959无白边 + 第1圈#8e8e93 + 内圆#ffffff，点击变实+Q弹放大） */
-    @keyframes st-ios-q-pop {
-      0% { scale: 0.92; }
-      45% { scale: 1.15; }
-      75% { scale: 0.97; }
-      100% { scale: 1; }
+    /* iOS 小白点专属样式（外层仅定位不动，内层 .st-ios-orb 原地果冻 Q 弹 + 实心同心圆：外#292929 / 二圈#5a5a5a / 一圈#969696 / 内圆#ffffff 44%） */
+    @keyframes st-ios-jelly {
+      0%   { transform: scale(1.09, 0.88); }
+      24%  { transform: scale(0.90, 1.11); }
+      46%  { transform: scale(1.06, 0.94); }
+      66%  { transform: scale(0.97, 1.03); }
+      84%  { transform: scale(1.02, 0.99); }
+      100% { transform: scale(1, 1); }
+    }
+    #st-tb-badge:not(.bstyle-ios) > .st-ios-orb {
+      display: none !important;
     }
     #st-tb-badge.bstyle-ios {
       width: var(--ios-badge-size, 44px) !important;
@@ -4732,14 +4738,13 @@
       justify-content: center !important;
       align-items: center !important;
       border-radius: 50% !important;
-      background: #262626 !important;
+      background: transparent !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       border: none !important;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22) !important;
+      box-shadow: none !important;
       opacity: var(--ios-badge-opacity, 0.78);
-      scale: 1;
-      transition: opacity 0.28s ease, scale 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+      transition: opacity 0.28s ease !important;
       position: fixed;
       box-sizing: border-box !important;
     }
@@ -4752,36 +4757,54 @@
       opacity: 1 !important;
     }
     #st-tb-badge.bstyle-ios.ios-pressed {
-      scale: 0.92;
-      transition: opacity 0.08s ease, scale 0.1s ease-out !important;
+      transition: opacity 0.08s ease !important;
     }
-    #st-tb-badge.bstyle-ios.ios-pop {
-      animation: st-ios-q-pop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-    }
-    #st-tb-badge.bstyle-ios > * {
+    #st-tb-badge.bstyle-ios > :not(.st-ios-orb) {
       display: none !important;
     }
-    /* 从里往外第2圈（无白边，占半径6%，直径76%） */
-    #st-tb-badge.bstyle-ios::before {
+    #st-tb-badge.bstyle-ios > .st-ios-orb {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #292929;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: 50% 50%;
+      pointer-events: none;
+      will-change: transform;
+      transition: transform 0.14s ease-out;
+    }
+    #st-tb-badge.bstyle-ios.ios-pressed > .st-ios-orb {
+      transform: scale(1.07, 0.90);
+      transition: transform 0.09s ease-out;
+    }
+    #st-tb-badge.bstyle-ios.ios-pop > .st-ios-orb {
+      animation: st-ios-jelly 0.48s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+    }
+    /* 从里往外第2圈（无白边，占半径7%，直径72%；1+2圈=14%=最外第3圈14%） */
+    #st-tb-badge.bstyle-ios > .st-ios-orb::before {
       content: "";
       position: absolute;
-      width: 76%;
-      height: 76%;
+      width: 72%;
+      height: 72%;
       border-radius: 50%;
-      background: #595959;
+      background: #5a5a5a;
       border: none !important;
       box-sizing: border-box;
       pointer-events: none;
     }
-    /* 最内实心圆（直径52%）+ 从里往外第1圈（占半径6%，直径64%） */
-    #st-tb-badge.bstyle-ios::after {
+    /* 最内实心圆（直径44%，更协调不显大）+ 从里往外第1圈（占半径7%，直径58%） */
+    #st-tb-badge.bstyle-ios > .st-ios-orb::after {
       content: "";
       position: absolute;
-      width: 52%;
-      height: 52%;
+      width: 44%;
+      height: 44%;
       border-radius: 50%;
       background: #ffffff;
-      box-shadow: 0 0 0 calc(var(--ios-badge-size, 44px) * 0.06) #8e8e93;
+      box-shadow: 0 0 0 calc(var(--ios-badge-size, 44px) * 0.07) #969696;
       pointer-events: none;
     }
     #st-tb-quick-dock.qstyle-frost {
@@ -5586,7 +5609,8 @@
       filter: blur(var(--st-mask-blur, 6px)) !important;
       -webkit-filter: blur(var(--st-mask-blur, 6px)) !important;
       color: var(--st-mask-blur-col, inherit) !important;
-      opacity: 0.55 !important;
+      -webkit-text-fill-color: var(--st-mask-blur-col, currentColor) !important;
+      opacity: var(--st-mask-blur-op, 0.58) !important;
       padding: 0 2px !important;
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
@@ -5613,8 +5637,8 @@
       vertical-align: baseline !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
-      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55) !important;
-      background: var(--st-mask-frosted-bg, rgba(255, 255, 255, 0.26)) !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) color-mix(in srgb, var(--st-mask-frosted-bg, #91919e) 65%, transparent) !important;
+      background: color-mix(in srgb, var(--st-mask-frosted-bg, #ffffff) 34%, transparent) !important;
       backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       transform: translateZ(0) !important;
@@ -5632,6 +5656,7 @@
       padding: 0 !important;
       background: transparent !important;
       color: var(--st-mask-custom-col, inherit) !important;
+      -webkit-text-fill-color: var(--st-mask-custom-col, currentColor) !important;
     }
 
     html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask.revealed {
@@ -10290,6 +10315,7 @@
         <div id="st-tb-badge" title="点击展开，长按快捷菜单，按住拖动">
       <span class="st-tb-dot"></span>
       <span id="st-tb-floor-text">0 层</span>
+      <span class="st-ios-orb" aria-hidden="true"></span>
     </div>
 
     <div id="st-tb-panel">
@@ -10565,78 +10591,84 @@
               </div>
             </div>
             <div id="st-tb-mask-body-wrap" style="display:none;">
-              <div class="st-tb-label" style="margin-top:6px;"><span>遮挡样式</span></div>
-              <div class="st-tb-grid-3" id="st-tb-mask-styles" style="grid-template-columns:repeat(4,1fr);margin-bottom:6px;">
-                <button class="st-tb-pill" data-mask-style="blur" type="button">模糊</button>
-                <button class="st-tb-pill" data-mask-style="frosted" type="button">毛玻璃</button>
-                <button class="st-tb-pill" data-mask-style="bar" type="button">黑条</button>
-                <button class="st-tb-pill" data-mask-style="custom" type="button">自定义</button>
+              <div id="st-tb-mask-mode-tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:6px 0 8px;">
+                <button class="st-tb-pill" id="st-tb-mask-mode-unified" type="button">统一样式</button>
+                <button class="st-tb-pill" id="st-tb-mask-mode-grouped" type="button">分组样式</button>
               </div>
-              <div id="st-tb-mask-blur-box" style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px;">
-                <span style="flex-shrink:0;opacity:0.85;">模糊强度</span>
-                <input id="st-tb-mask-blur-range" type="range" min="2" max="14" step="0.5" value="6" style="flex:1;min-width:0;" />
-                <span id="st-tb-mask-blur-val" style="width:34px;text-align:right;font-variant-numeric:tabular-nums;">6px</span>
-              </div>
-              <div id="st-tb-mask-bar-box" style="display:none;flex-direction:column;gap:5px;margin-bottom:6px;font-size:11px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                  <span style="opacity:0.85;">黑条颜色</span>
-                  <div style="display:flex;align-items:center;gap:5px;">
-                    <input id="st-tb-mask-bar-col" class="st-vph-round-col" type="color" value="#2c2c30" style="width:20px;height:20px;" />
-                    <button id="st-tb-mask-bar-col-reset" class="st-tb-mini-btn" type="button">默认</button>
+              <div id="st-tb-mask-unified-wrap">
+                <div class="st-tb-label" style="margin-top:2px;"><span>遮挡样式</span></div>
+                <div class="st-tb-grid-3" id="st-tb-mask-styles" style="grid-template-columns:repeat(4,1fr);margin-bottom:6px;">
+                  <button class="st-tb-pill" data-mask-style="blur" type="button">模糊</button>
+                  <button class="st-tb-pill" data-mask-style="frosted" type="button">毛玻璃</button>
+                  <button class="st-tb-pill" data-mask-style="bar" type="button">黑条</button>
+                  <button class="st-tb-pill" data-mask-style="custom" type="button">自定义</button>
+                </div>
+                <div id="st-tb-mask-blur-box" style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:11px;">
+                  <span style="flex-shrink:0;opacity:0.85;">模糊强度</span>
+                  <input id="st-tb-mask-blur-range" type="range" min="2" max="14" step="0.5" value="6" style="flex:1;min-width:0;" />
+                  <span id="st-tb-mask-blur-val" style="width:34px;text-align:right;font-variant-numeric:tabular-nums;">6px</span>
+                </div>
+                <div id="st-tb-mask-bar-box" style="display:none;flex-direction:column;gap:5px;margin-bottom:6px;font-size:11px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                    <span style="opacity:0.85;">黑条颜色</span>
+                    <div style="display:flex;align-items:center;gap:5px;">
+                      <input id="st-tb-mask-bar-col" class="st-vph-round-col" type="color" value="#2c2c30" style="width:20px;height:20px;" />
+                      <button id="st-tb-mask-bar-col-reset" class="st-tb-mini-btn" type="button">默认</button>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span style="width:52px;flex-shrink:0;opacity:0.85;">圆角</span>
+                    <input id="st-tb-mask-bar-rad" type="range" min="0" max="14" step="1" value="3" style="flex:1;min-width:0;" />
+                    <span id="st-tb-mask-bar-rad-val" style="width:32px;text-align:right;">3px</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span style="width:52px;flex-shrink:0;opacity:0.85;">上下内距</span>
+                    <input id="st-tb-mask-bar-py" type="range" min="0" max="8" step="1" value="0" style="flex:1;min-width:0;" />
+                    <span id="st-tb-mask-bar-py-val" style="width:32px;text-align:right;">0px</span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span style="width:52px;flex-shrink:0;opacity:0.85;">左右内距</span>
+                    <input id="st-tb-mask-bar-px" type="range" min="0" max="14" step="1" value="3" style="flex:1;min-width:0;" />
+                    <span id="st-tb-mask-bar-px-val" style="width:32px;text-align:right;">3px</span>
                   </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <span style="width:52px;flex-shrink:0;opacity:0.85;">圆角</span>
-                  <input id="st-tb-mask-bar-rad" type="range" min="0" max="14" step="1" value="3" style="flex:1;min-width:0;" />
-                  <span id="st-tb-mask-bar-rad-val" style="width:32px;text-align:right;">3px</span>
+                <div id="st-tb-custom-mask-box" style="margin-bottom:6px;">
+                  <div class="st-tb-row">
+                    <input class="st-tb-input" id="st-tb-mask-custom-input" type="text" placeholder="例如：○ / ██ / *** / ——" />
+                  </div>
+                  <div class="st-tb-presets" id="st-tb-mask-presets">
+                    <button class="st-tb-chip" data-preset="○" type="button">○</button>
+                    <button class="st-tb-chip" data-preset="██" type="button">██</button>
+                    <button class="st-tb-chip" data-preset="***" type="button">***</button>
+                    <button class="st-tb-chip" data-preset="░░" type="button">░░</button>
+                    <button class="st-tb-chip" data-preset="——" type="button">——</button>
+                    <button class="st-tb-chip" data-preset="×××" type="button">×××</button>
+                    <button class="st-tb-chip" data-preset="[已屏蔽]" type="button">[已屏蔽]</button>
+                  </div>
+                  <label class="st-tb-check">
+                    <input type="checkbox" id="st-tb-mask-repeat" />
+                    <span>按原词字数重复首字符（如 3 个字 → ○○○）</span>
+                  </label>
                 </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <span style="width:52px;flex-shrink:0;opacity:0.85;">上下内距</span>
-                  <input id="st-tb-mask-bar-py" type="range" min="0" max="8" step="1" value="0" style="flex:1;min-width:0;" />
-                  <span id="st-tb-mask-bar-py-val" style="width:32px;text-align:right;">0px</span>
+                <div class="st-tb-label" style="margin-top:6px;">
+                  <span>打码词汇 · <span id="st-tb-mask-count">0 个词</span></span>
+                  <div style="display:flex;gap:4px;align-items:center;">
+                    <button class="st-tb-mini-btn" id="st-tb-fill-char" type="button">+角色</button>
+                    <button class="st-tb-mini-btn" id="st-tb-fill-user" type="button">+用户</button>
+                    <button class="st-tb-mini-btn" id="st-tb-fill-names" type="button">+双名</button>
+                    <button class="st-tb-mini-btn" id="st-tb-clear-mask-words" type="button">清空</button>
+                  </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <span style="width:52px;flex-shrink:0;opacity:0.85;">左右内距</span>
-                  <input id="st-tb-mask-bar-px" type="range" min="0" max="14" step="1" value="3" style="flex:1;min-width:0;" />
-                  <span id="st-tb-mask-bar-px-val" style="width:32px;text-align:right;">3px</span>
-                </div>
+                <textarea class="st-tb-textarea" id="st-tb-mask-words" placeholder="输入需要打码的词汇，用换行或逗号隔开"></textarea>
               </div>
-              <div id="st-tb-custom-mask-box" style="margin-bottom:6px;">
-                <div class="st-tb-row">
-                  <input class="st-tb-input" id="st-tb-mask-custom-input" type="text" placeholder="例如：○ / ██ / *** / ——" />
+              <div id="st-tb-mask-grouped-wrap" style="display:none;">
+                <div class="st-tb-label" style="margin:2px 0 6px;">
+                  <span id="st-tb-mask-grp-summary">打码分组 · 0 组</span>
+                  <button class="st-tb-mini-btn active" id="st-tb-mask-grp-add" type="button">+ 新增分组</button>
                 </div>
-                <div class="st-tb-presets" id="st-tb-mask-presets">
-                  <button class="st-tb-chip" data-preset="○" type="button">○</button>
-                  <button class="st-tb-chip" data-preset="██" type="button">██</button>
-                  <button class="st-tb-chip" data-preset="***" type="button">***</button>
-                  <button class="st-tb-chip" data-preset="░░" type="button">░░</button>
-                  <button class="st-tb-chip" data-preset="——" type="button">——</button>
-                  <button class="st-tb-chip" data-preset="×××" type="button">×××</button>
-                  <button class="st-tb-chip" data-preset="[已屏蔽]" type="button">[已屏蔽]</button>
-                </div>
-                <label class="st-tb-check">
-                  <input type="checkbox" id="st-tb-mask-repeat" />
-                  <span>按原词字数重复首字符（如 3 个字 → ○○○）</span>
-                </label>
+                <div id="st-tb-mask-grp-list" style="display:flex;flex-direction:column;gap:8px;"></div>
               </div>
-              <div class="st-tb-label" style="margin-top:6px;">
-                <span>打码词汇 · <span id="st-tb-mask-count">0 个词</span></span>
-                <div style="display:flex;gap:4px;align-items:center;">
-                  <button class="st-tb-mini-btn" id="st-tb-fill-char" type="button">+角色</button>
-                  <button class="st-tb-mini-btn" id="st-tb-fill-user" type="button">+用户</button>
-                  <button class="st-tb-mini-btn" id="st-tb-fill-names" type="button">+双名</button>
-                  <button class="st-tb-mini-btn" id="st-tb-clear-mask-words" type="button">清空</button>
-                </div>
-              </div>
-              <textarea class="st-tb-textarea" id="st-tb-mask-words" placeholder="输入需要打码的词汇，用换行或逗号隔开"></textarea>
-              <div style="margin-top:8px;padding-top:6px;border-top:1px dashed var(--tb-border);">
-                <div class="st-tb-label" style="margin:0 0 4px;">
-                  <span>分样式 / 分颜色词组（可选）</span>
-                  <button class="st-tb-mini-btn" id="st-tb-mask-grp-add" type="button">+ 添加分组</button>
-                </div>
-                <div id="st-tb-mask-grp-list" style="display:flex;flex-direction:column;gap:6px;"></div>
-              </div>
-              <div class="st-tb-tip">仅遮挡页面显示，不改动原聊天记录。不添加分组则全部统一用上方样式；点击已打码的词可临时查看。</div>
+              <div class="st-tb-tip" style="margin-top:6px;">仅遮挡页面显示，不改动原聊天记录；点击已打码的词可临时查看。</div>
             </div>
           </div>
 
@@ -13157,7 +13189,7 @@
       void badge.offsetWidth;
       badge.classList.add('ios-pop');
       clearTimeout(iosPopTimer);
-      iosPopTimer = setTimeout(() => badge && badge.classList.remove('ios-pop'), 380);
+      iosPopTimer = setTimeout(() => badge && badge.classList.remove('ios-pop'), 500);
     }
   };
 
@@ -14921,21 +14953,24 @@
 
   const getMaskRuleMap = () => {
     const map = new Map();
-    getMaskWordList().forEach(w => {
-      map.set(w.toLowerCase(), { word: w, style: '', color: '', customText: '' });
-    });
-    const groups = Array.isArray(config.maskStyleGroups) ? config.maskStyleGroups : [];
-    groups.forEach(g => {
-      if (!g || g.on === false) return;
-      String(g.words || '').split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean).forEach(w => {
-        map.set(w.toLowerCase(), {
-          word: w,
-          style: String(g.style || ''),
-          color: String(g.color || '').trim(),
-          customText: String(g.customText || ''),
+    if (config.maskGroupMode) {
+      const groups = Array.isArray(config.maskStyleGroups) ? config.maskStyleGroups : [];
+      groups.forEach(g => {
+        if (!g || g.on === false) return;
+        String(g.words || '').split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean).forEach(w => {
+          map.set(w.toLowerCase(), {
+            word: w,
+            style: String(g.style || 'bar'),
+            color: String(g.color || '').trim(),
+            customText: String(g.customText || ''),
+          });
         });
       });
-    });
+    } else {
+      getMaskWordList().forEach(w => {
+        map.set(w.toLowerCase(), { word: w, style: '', color: '', customText: '' });
+      });
+    }
     return map;
   };
 
@@ -14993,7 +15028,7 @@
             if (col) {
               if (st === 'bar') span.style.setProperty('--st-mask-bar-bg', col);
               else if (st === 'frosted') span.style.setProperty('--st-mask-frosted-bg', col);
-              else if (st === 'blur') span.style.setProperty('--st-mask-blur-col', col);
+              else if (st === 'blur') { span.style.setProperty('--st-mask-blur-col', col); span.style.setProperty('--st-mask-blur-op', '0.78'); }
               else if (st === 'custom') span.style.setProperty('--st-mask-custom-col', col);
             }
 
@@ -15021,107 +15056,244 @@
     });
   };
 
+  const maskModeUnifiedBtn = root.querySelector('#st-tb-mask-mode-unified');
+  const maskModeGroupedBtn = root.querySelector('#st-tb-mask-mode-grouped');
+  const maskUnifiedWrap = root.querySelector('#st-tb-mask-unified-wrap');
+  const maskGroupedWrap = root.querySelector('#st-tb-mask-grouped-wrap');
+  const maskGrpSummaryEl = root.querySelector('#st-tb-mask-grp-summary');
   const maskGrpListEl = root.querySelector('#st-tb-mask-grp-list');
   const maskGrpAddBtn = root.querySelector('#st-tb-mask-grp-add');
+  const MASK_GRP_SWATCHES = ['#222226', '#e8839b', '#6ea8fe', '#7bc47f', '#f0a85a', '#a98eda'];
+
+  const syncMaskModeTabs = () => {
+    const isGrp = !!config.maskGroupMode;
+    if (maskModeUnifiedBtn) maskModeUnifiedBtn.classList.toggle('active', !isGrp);
+    if (maskModeGroupedBtn) maskModeGroupedBtn.classList.toggle('active', isGrp);
+    if (maskUnifiedWrap) maskUnifiedWrap.style.display = isGrp ? 'none' : '';
+    if (maskGroupedWrap) maskGroupedWrap.style.display = isGrp ? '' : 'none';
+  };
+
+  const applyMaskPreviewStyle = (el, g) => {
+    const st = String(g.style || 'bar');
+    const col = /^#[0-9a-f]{6}$/i.test(String(g.color || '')) ? g.color : '#222226';
+    el.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1.25;padding:1px 6px;border-radius:4px;user-select:none;min-width:38px;transition:all 0.15s ease;';
+    if (st === 'bar') {
+      el.textContent = '示例词';
+      el.style.background = col;
+      el.style.color = 'transparent';
+    } else if (st === 'blur') {
+      el.textContent = '示例词';
+      el.style.color = col;
+      el.style.filter = 'blur(3.2px)';
+      el.style.opacity = '0.85';
+    } else if (st === 'frosted') {
+      el.textContent = '示例词';
+      el.style.background = `color-mix(in srgb, ${col} 34%, transparent)`;
+      el.style.color = 'transparent';
+      el.style.textShadow = `0 0 5px color-mix(in srgb, ${col} 70%, transparent)`;
+      el.style.border = `1px solid color-mix(in srgb, ${col} 28%, transparent)`;
+    } else {
+      el.textContent = (g.customText && g.customText.trim()) ? g.customText.trim() : (config.maskCustomText || '○');
+      el.style.color = col;
+      el.style.fontWeight = '600';
+      el.style.background = 'color-mix(in srgb, var(--tb-text) 5%, transparent)';
+    }
+  };
+
   const renderMaskGroupsUI = () => {
+    syncMaskModeTabs();
     if (!maskGrpListEl) return;
     const groups = Array.isArray(config.maskStyleGroups) ? config.maskStyleGroups : [];
+    const totalWords = groups.reduce((acc, x) => acc + (x && x.on !== false ? String(x.words || '').split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean).length : 0), 0);
+    if (maskGrpSummaryEl) maskGrpSummaryEl.textContent = `打码分组 · ${groups.length} 组 · ${totalWords} 词`;
     maskGrpListEl.innerHTML = '';
-    groups.forEach((g) => {
+
+    groups.forEach((g, idx) => {
+      if (!g.style) g.style = 'bar';
       const card = doc.createElement('div');
-      card.style.cssText = 'padding:6px 7px;border-radius:7px;background:var(--tb-card,rgba(127,127,127,0.06));border:1px solid var(--tb-border);display:flex;flex-direction:column;gap:5px;';
-      const topRow = doc.createElement('div');
-      topRow.style.cssText = 'display:flex;align-items:center;gap:5px;';
+      card.style.cssText = `padding:8px 9px;border-radius:10px;background:var(--tb-card,rgba(127,127,127,0.06));border:1px solid var(--tb-border);display:flex;flex-direction:column;gap:7px;opacity:${g.on === false ? '0.55' : '1'};`;
 
-      const stSel = doc.createElement('select');
-      stSel.className = 'st-tb-input';
-      stSel.style.cssText = 'height:24px;padding:0 4px;font-size:11px;flex:0 0 auto;width:72px;';
-      [
-        ['', '跟全局'],
-        ['bar', '黑条'],
-        ['blur', '模糊'],
-        ['frosted', '毛玻璃'],
-        ['custom', '自定义'],
-      ].forEach(([val, lbl]) => {
-        const opt = doc.createElement('option');
-        opt.value = val;
-        opt.textContent = lbl;
-        if (String(g.style || '') === val) opt.selected = true;
-        stSel.appendChild(opt);
-      });
-
-      const colInp = doc.createElement('input');
-      colInp.type = 'color';
-      colInp.className = 'st-vph-round-col';
-      colInp.style.cssText = 'width:20px;height:20px;flex:0 0 auto;';
-      colInp.value = /^#[0-9a-f]{6}$/i.test(String(g.color || '')) ? g.color : '#2c2c30';
-      colInp.title = '该组打码颜色';
-
-      const colReset = doc.createElement('button');
-      colReset.type = 'button';
-      colReset.className = `st-tb-mini-btn${!g.color ? ' active' : ''}`;
-      colReset.style.cssText = 'height:20px;min-height:20px;padding:0 5px;font-size:10px;';
-      colReset.textContent = '默认色';
-
-      const spacer = doc.createElement('span');
-      spacer.style.flex = '1';
+      // Header: 实时预览 + 分组号与词数 + 启停/删除
+      const headRow = doc.createElement('div');
+      headRow.style.cssText = 'display:flex;align-items:center;gap:6px;';
+      const grpTitle = doc.createElement('span');
+      grpTitle.style.cssText = 'font-size:11.5px;font-weight:700;opacity:0.88;';
+      grpTitle.textContent = `分组 ${idx + 1}`;
+      const previewEl = doc.createElement('span');
+      applyMaskPreviewStyle(previewEl, g);
+      const cntEl = doc.createElement('span');
+      const curCnt = String(g.words || '').split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean).length;
+      cntEl.style.cssText = 'font-size:10.5px;opacity:0.6;';
+      cntEl.textContent = `${curCnt} 词`;
+      const sp = doc.createElement('span');
+      sp.style.flex = '1';
 
       const tgBtn = doc.createElement('button');
       tgBtn.type = 'button';
       tgBtn.className = `st-tb-mini-btn${g.on !== false ? ' active' : ''}`;
-      tgBtn.style.cssText = 'height:20px;min-height:20px;padding:0 5px;font-size:10px;';
-      tgBtn.textContent = g.on !== false ? '开' : '关';
+      tgBtn.style.cssText = 'height:21px;min-height:21px;padding:0 7px;font-size:10.5px;';
+      tgBtn.textContent = g.on !== false ? '启用' : '停用';
 
       const delBtn = doc.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'st-tb-mini-btn';
-      delBtn.style.cssText = 'height:20px;min-height:20px;padding:0 5px;font-size:10px;color:#d9534f;';
+      delBtn.style.cssText = 'height:21px;min-height:21px;padding:0 6px;font-size:11px;color:#d9534f;';
       delBtn.textContent = '×';
+      headRow.append(grpTitle, previewEl, cntEl, sp, tgBtn, delBtn);
 
-      topRow.append(stSel, colInp, colReset, spacer, tgBtn, delBtn);
+      // 样式切换胶囊（4 选 1，无需原生下拉框）
+      const styleRow = doc.createElement('div');
+      styleRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:4px;';
+      const styleBtns = [];
+      [['bar', '黑条'], ['blur', '模糊'], ['frosted', '毛玻璃'], ['custom', '自定义']].forEach(([val, lbl]) => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.className = `st-tb-pill${g.style === val ? ' active' : ''}`;
+        b.style.cssText = 'height:24px;min-height:24px;font-size:11px;padding:0;';
+        b.textContent = lbl;
+        b.addEventListener('click', () => {
+          g.style = val;
+          styleBtns.forEach(x => x.btn.classList.toggle('active', x.val === val));
+          custWrap.style.display = val === 'custom' ? 'flex' : 'none';
+          applyMaskPreviewStyle(previewEl, g);
+          saveConfig();
+          if (config.maskEnabled) applyMasks();
+        });
+        styleBtns.push({ val, btn: b });
+        styleRow.appendChild(b);
+      });
 
-      const wordsInp = doc.createElement('input');
-      wordsInp.type = 'text';
-      wordsInp.className = 'st-tb-input';
-      wordsInp.style.cssText = 'height:26px;font-size:11px;width:100%;box-sizing:border-box;';
-      wordsInp.placeholder = '输入该组词汇，用逗号隔开';
-      wordsInp.value = String(g.words || '');
+      // 颜色快捷圆点 + 自定义取色器
+      const colRow = doc.createElement('div');
+      colRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+      const colLbl = doc.createElement('span');
+      colLbl.style.cssText = 'font-size:11px;opacity:0.72;margin-right:2px;';
+      colLbl.textContent = '颜色';
+      colRow.appendChild(colLbl);
 
+      const curCol = /^#[0-9a-f]{6}$/i.test(String(g.color || '')) ? g.color.toLowerCase() : '#222226';
+      const swatchEls = [];
+      const refreshSwatches = (activeHex) => {
+        const low = String(activeHex || '').toLowerCase();
+        swatchEls.forEach(({ hex, dot }) => {
+          const on = hex === low;
+          dot.style.boxShadow = on ? `0 0 0 2px var(--tb-bg,#fff), 0 0 0 3.5px ${hex}` : 'inset 0 0 0 1px rgba(0,0,0,0.14)';
+          dot.style.transform = on ? 'scale(1.08)' : 'scale(1)';
+        });
+      };
+      MASK_GRP_SWATCHES.forEach((hex) => {
+        const dot = doc.createElement('button');
+        dot.type = 'button';
+        dot.style.cssText = `width:18px;height:18px;border-radius:50%;border:none;padding:0;cursor:pointer;background:${hex};transition:transform 0.12s ease,box-shadow 0.12s ease;`;
+        dot.addEventListener('click', () => {
+          g.color = hex;
+          colInp.value = hex;
+          refreshSwatches(hex);
+          applyMaskPreviewStyle(previewEl, g);
+          saveConfig();
+          if (config.maskEnabled) applyMasks();
+        });
+        swatchEls.push({ hex, dot });
+        colRow.appendChild(dot);
+      });
+      const colInp = doc.createElement('input');
+      colInp.type = 'color';
+      colInp.className = 'st-vph-round-col';
+      colInp.style.cssText = 'width:19px;height:19px;margin-left:auto;';
+      colInp.value = curCol;
+      colInp.title = '自定义颜色';
+      colInp.addEventListener('input', () => {
+        g.color = colInp.value;
+        refreshSwatches(colInp.value);
+        applyMaskPreviewStyle(previewEl, g);
+        saveConfig();
+        if (config.maskEnabled) applyMasks();
+      });
+      refreshSwatches(curCol);
+      colRow.appendChild(colInp);
+
+      // 自定义符号输入（仅 custom 时显示）
+      const custWrap = doc.createElement('div');
+      custWrap.style.cssText = `display:${g.style === 'custom' ? 'flex' : 'none'};flex-direction:column;gap:4px;`;
       const custInp = doc.createElement('input');
       custInp.type = 'text';
       custInp.className = 'st-tb-input';
-      custInp.style.cssText = `height:24px;font-size:11px;width:100%;box-sizing:border-box;display:${g.style === 'custom' ? 'block' : 'none'};`;
-      custInp.placeholder = '自定义替换字符（留空则用全局）';
+      custInp.style.cssText = 'height:25px;font-size:11px;width:100%;box-sizing:border-box;';
+      custInp.placeholder = '自定义替换符号（如 ○ / ██ / ***）';
       custInp.value = String(g.customText || '');
-
-      stSel.addEventListener('change', () => {
-        g.style = stSel.value;
-        custInp.style.display = g.style === 'custom' ? 'block' : 'none';
-        saveConfig();
-        if (config.maskEnabled) applyMasks();
-      });
-      colInp.addEventListener('input', () => {
-        g.color = colInp.value;
-        colReset.classList.remove('active');
-        saveConfig();
-        if (config.maskEnabled) applyMasks();
-      });
-      colReset.addEventListener('click', () => {
-        g.color = '';
-        colReset.classList.add('active');
-        saveConfig();
-        if (config.maskEnabled) applyMasks();
-      });
-      wordsInp.addEventListener('input', () => {
-        g.words = wordsInp.value;
-        saveConfig();
-        if (config.maskEnabled) scheduleApplyMasks();
+      const custChips = doc.createElement('div');
+      custChips.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;';
+      ['○', '██', '***', '[屏蔽]'].forEach((sym) => {
+        const ch = doc.createElement('button');
+        ch.type = 'button';
+        ch.className = 'st-tb-chip';
+        ch.textContent = sym;
+        ch.addEventListener('click', () => {
+          g.customText = sym;
+          custInp.value = sym;
+          applyMaskPreviewStyle(previewEl, g);
+          saveConfig();
+          if (config.maskEnabled) scheduleApplyMasks();
+        });
+        custChips.appendChild(ch);
       });
       custInp.addEventListener('input', () => {
         g.customText = custInp.value;
+        applyMaskPreviewStyle(previewEl, g);
         saveConfig();
         if (config.maskEnabled) scheduleApplyMasks();
       });
+      custWrap.append(custInp, custChips);
+
+      // 词汇输入 + 快捷填角色/用户名
+      const wordsBar = doc.createElement('div');
+      wordsBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:4px;';
+      const wordsLbl = doc.createElement('span');
+      wordsLbl.style.cssText = 'font-size:11px;opacity:0.72;';
+      wordsLbl.textContent = '该组词汇';
+      const quickAct = doc.createElement('div');
+      quickAct.style.cssText = 'display:flex;gap:4px;';
+      const addNameToGrp = (which) => {
+        const ctx = getContext();
+        const nm = String(which === 'char' ? (ctx?.name2 || '') : (ctx?.name1 || '')).trim();
+        if (!nm) { showImmNotice(which === 'char' ? '当前未读取到角色名' : '当前未读取到用户名'); return; }
+        const arr = String(g.words || '').split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean);
+        if (!arr.includes(nm)) arr.push(nm);
+        g.words = arr.join('，');
+        wordsInp.value = g.words;
+        cntEl.textContent = `${arr.length} 词`;
+        saveConfig();
+        if (config.maskEnabled) applyMasks();
+      };
+      const btnChar = doc.createElement('button');
+      btnChar.type = 'button';
+      btnChar.className = 'st-tb-mini-btn';
+      btnChar.style.cssText = 'height:20px;min-height:20px;padding:0 5px;font-size:10px;';
+      btnChar.textContent = '+角色';
+      btnChar.addEventListener('click', () => addNameToGrp('char'));
+      const btnUser = doc.createElement('button');
+      btnUser.type = 'button';
+      btnUser.className = 'st-tb-mini-btn';
+      btnUser.style.cssText = 'height:20px;min-height:20px;padding:0 5px;font-size:10px;';
+      btnUser.textContent = '+用户';
+      btnUser.addEventListener('click', () => addNameToGrp('user'));
+      quickAct.append(btnChar, btnUser);
+      wordsBar.append(wordsLbl, quickAct);
+
+      const wordsInp = doc.createElement('textarea');
+      wordsInp.className = 'st-tb-textarea';
+      wordsInp.rows = 2;
+      wordsInp.style.cssText = 'min-height:42px;max-height:84px;font-size:11.5px;padding:5px 7px;width:100%;box-sizing:border-box;resize:vertical;';
+      wordsInp.placeholder = '输入该组打码词汇，逗号或换行隔开';
+      wordsInp.value = String(g.words || '');
+      wordsInp.addEventListener('input', () => {
+        g.words = wordsInp.value;
+        const n = String(g.words || '').split(/[\n,，、;；]+/).map(s => s.trim()).filter(Boolean).length;
+        cntEl.textContent = `${n} 词`;
+        saveConfig();
+        if (config.maskEnabled) scheduleApplyMasks();
+      });
+
       tgBtn.addEventListener('click', () => {
         g.on = g.on === false;
         saveConfig();
@@ -15135,15 +15307,42 @@
         if (config.maskEnabled) applyMasks();
       });
 
-      card.append(topRow, wordsInp, custInp);
+      card.append(headRow, styleRow, colRow, custWrap, wordsBar, wordsInp);
       maskGrpListEl.appendChild(card);
     });
   };
+
+  if (maskModeUnifiedBtn) {
+    maskModeUnifiedBtn.addEventListener('click', () => {
+      config.maskGroupMode = false;
+      saveConfig();
+      renderMaskGroupsUI();
+      if (config.maskEnabled) applyMasks();
+    });
+  }
+  if (maskModeGroupedBtn) {
+    maskModeGroupedBtn.addEventListener('click', () => {
+      config.maskGroupMode = true;
+      if (!Array.isArray(config.maskStyleGroups)) config.maskStyleGroups = [];
+      if (config.maskStyleGroups.length === 0) {
+        config.maskStyleGroups.push({
+          id: 'mg_' + Date.now() + '_1',
+          words: String(config.maskWords || '').trim(),
+          style: config.maskStyle || 'bar',
+          color: '#e8839b',
+          customText: '',
+          on: true,
+        });
+      }
+      saveConfig();
+      renderMaskGroupsUI();
+      if (config.maskEnabled) applyMasks();
+    });
+  }
   if (maskGrpAddBtn) {
     maskGrpAddBtn.addEventListener('click', () => {
       if (!Array.isArray(config.maskStyleGroups)) config.maskStyleGroups = [];
-      const palette = ['#e8839b', '#6ea8fe', '#7bc47f', '#f0a85a', '#a98eda'];
-      const pickCol = palette[config.maskStyleGroups.length % palette.length];
+      const pickCol = MASK_GRP_SWATCHES[(config.maskStyleGroups.length + 1) % MASK_GRP_SWATCHES.length];
       config.maskStyleGroups.push({
         id: 'mg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         words: '',
@@ -83117,7 +83316,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
   win.__stToolboxCleanup = _wrappedCleanupGlc;
   // 一次性更新说明弹窗（固定键值，仅更新后首次刷新显示一次；除非要求修改更新弹窗内容，以后不再弹出）
   (() => {
-    const UPDATE_NOTE_KEY = 'goulaicai_update_note_seen_20261129_v3';
+    const UPDATE_NOTE_KEY = 'goulaicai_update_note_seen_20261210_v1';
     try { if (localStorage.getItem(UPDATE_NOTE_KEY)) return; } catch (_) { return; }
     setTimeout(() => {
       try { if (localStorage.getItem(UPDATE_NOTE_KEY)) return; } catch (_) { return; }
@@ -83125,16 +83324,17 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       mask.id = 'st-tb-update-note-mask';
       mask.style.cssText = 'position:fixed;inset:0;z-index:9996;background:rgba(15,18,24,0.42);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:auto;';
       mask.innerHTML = `
-        <div style="width:min(330px,calc(100vw - 32px));max-height:min(76vh,480px);display:flex;flex-direction:column;gap:10px;padding:15px 16px;border-radius:16px;background:var(--tb-bg,#faf8f6);color:var(--tb-text,#222);border:1px solid var(--tb-border,rgba(0,0,0,0.1));box-shadow:0 12px 34px rgba(0,0,0,0.22);font-size:12.5px;line-height:1.65;">
+        <div style="width:min(334px,calc(100vw - 32px));max-height:min(76vh,500px);display:flex;flex-direction:column;gap:10px;padding:15px 16px;border-radius:16px;background:var(--tb-bg,#faf8f6);color:var(--tb-text,#222);border:1px solid var(--tb-border,rgba(0,0,0,0.1));box-shadow:0 12px 34px rgba(0,0,0,0.22);font-size:12.5px;line-height:1.65;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <span style="font-size:14.5px;font-weight:800;">本次更新</span>
-            <span style="font-size:11px;opacity:0.6;">2026-11-29</span>
+            <span style="font-size:11px;opacity:0.6;">2026-12-10</span>
           </div>
-          <div style="overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;">
-            <div><b>1. 新增音乐播放器</b><br/>位置：工具箱总览 / 快捷面板<br/>支持搜歌、歌单与专辑、悬浮歌词、最小化与自定义外观</div>
-            <div><b>2. 工具箱自定义主题</b><br/>位置：工具箱 → 外观设置 → 主题选「自定义」<br/>支持全色调节与配色配方下拉切换</div>
-            <div><b>3. 悬浮球与快捷栏边框阴影</b><br/>位置：快捷编辑顶部「悬浮球样式」或外观设置内<br/>支持独立调粗细、颜色、阴影并实时预览</div>
-            <div><b>4. 操作优化</b><br/>修复弹窗边缘对齐、缩放与解锁误触及点按响应</div>
+          <div style="overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding-right:2px;">
+            <div><b>1. 新增 iOS 风格悬浮球 & 贴边模式升级</b><br/>位置：工具箱 → 悬浮球样式选「iOS球」 / 悬浮球「贴边」<br/>纯圆实心同心圆外观，支持独立调大小与透明度，点击时变实心并带原地果冻 Q 弹动效；开启贴边后点空白处自动回贴边，贴边条支持自由拖动换边</div>
+            <div><b>2. 正文原地编辑 & 兼容段评脚本</b><br/>位置：双击正文段落 →「编辑本段」<br/>支持直接在段落内修改并保留首行缩进，无需整层重渲染，修改或删段后不再影响「晋江段落评论」等段评脚本内容</div>
+            <div><b>3. 一键打码层级加固 & 分组打码</b><br/>位置：工具箱 → 一键打码<br/>提升打码样式优先级，修复外部字体管理器导致模糊失效的问题；支持切换「统一样式 / 分组样式」，可为不同词组独立配色与样式并实时预览</div>
+            <div><b>4. 预设编辑弹窗 & QR 栏布局优化</b><br/>位置：预设条目编辑页 / 输入框快捷回复栏<br/>紧凑排版顶部信息并拉高提示词编辑框，底部取消保存按钮同屏可见；快捷回复栏闲置自动收起、聚焦输入框自动展开</div>
+            <div><b>5. 稳定性与细节修复</b><br/>优化草稿防丢与音乐中断恢复、首页最近聊天折叠防误触、思考链滚动与进入聊天定位、桌宠打工结算保留等体验</div>
           </div>
           <button type="button" id="st-tb-update-note-ok" class="st-tb-btn primary" style="width:100%;height:32px;border-radius:10px;font-weight:700;cursor:pointer;">知道了</button>
         </div>
