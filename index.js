@@ -8915,8 +8915,10 @@
       transition: max-height .2s ease, opacity .15s ease, visibility 0s !important;
     }
 
-    /* 补丁：预设提示词编辑弹窗 — 姓名独占第一行，角色/触发器/位置并排第二行，收紧间距并拉高正文框 */
+    /* 补丁：预设提示词编辑弹窗 — 姓名独占第一行，角色/触发器/位置并排第二行，隐藏说明小字并拉高正文框 */
     .st-tb-pm-form-root {
+      justify-content: flex-start !important;
+      align-content: flex-start !important;
       gap: 6px !important;
     }
     .st-tb-pm-top-grid {
@@ -8926,8 +8928,10 @@
       align-items: start !important;
       width: 100% !important;
       max-width: 100% !important;
+      margin-top: 0 !important;
       margin-bottom: 0 !important;
       padding-bottom: 0 !important;
+      flex: 0 0 auto !important;
       box-sizing: border-box !important;
     }
     .st-tb-pm-top-grid > .st-tb-pm-name-ctrl {
@@ -8936,6 +8940,7 @@
       max-width: 100% !important;
       min-width: 0 !important;
       margin: 0 !important;
+      padding-bottom: 0 !important;
       box-sizing: border-box !important;
     }
     .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl {
@@ -8944,6 +8949,7 @@
       max-width: 100% !important;
       min-width: 0 !important;
       margin: 0 !important;
+      padding-bottom: 0 !important;
       box-sizing: border-box !important;
     }
     .st-tb-pm-top-grid > .st-tb-pm-full-ctrl {
@@ -8963,27 +8969,32 @@
       min-width: 0 !important;
       box-sizing: border-box !important;
     }
-    .st-tb-pm-top-grid > .st-tb-pm-name-ctrl small,
-    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl small,
-    .st-tb-pm-top-grid > .st-tb-pm-meta-ctrl .notes {
+    .st-tb-pm-hide-hint,
+    .st-tb-pm-top-grid small,
+    .st-tb-pm-top-grid .notes {
       display: none !important;
     }
     .st-tb-pm-row2-compact {
       margin: 0 !important;
       padding: 0 !important;
       min-height: 0 !important;
+      flex: 0 0 auto !important;
     }
     .st-tb-pm-prompt-ctrl {
-      margin-top: 2px !important;
+      margin-top: 4px !important;
+      margin-bottom: 0 !important;
       padding-top: 0 !important;
       flex: 1 1 auto !important;
       display: flex !important;
       flex-direction: column !important;
+      justify-content: flex-start !important;
       min-height: 0 !important;
     }
     .st-tb-pm-prompt-ctrl textarea {
       flex: 1 1 auto !important;
-      min-height: 44vh !important;
+      height: auto !important;
+      min-height: 48vh !important;
+      max-height: none !important;
     }
   `;
   doc.head.appendChild(styleEl);
@@ -74345,6 +74356,17 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           if (ch !== cName && ch !== cRole && ch !== cTrig && ch !== cPos) {
             ch.classList.add('st-tb-pm-full-ctrl');
           }
+        });
+        [cName, cRole, cTrig, cPos].forEach((ctrl) => {
+          if (!ctrl) return;
+          ctrl.querySelectorAll('small, p, span, div').forEach((el) => {
+            if (el.querySelector('input, select, button, textarea, label')) return;
+            const txt = (el.textContent || '').trim();
+            if (!txt) return;
+            if (/此提示词的名称|此消息应归于谁|筛选到特定的生成类型|相对（|在聊天中|附着到已有|Name of this prompt|Who this message|Filter to specific|Relative \(/i.test(txt)) {
+              el.classList.add('st-tb-pm-hide-hint');
+            }
+          });
         });
         const aPrompt = getAncestors(promptArea);
         const formRoot = aName.find(el => aPrompt.includes(el));
