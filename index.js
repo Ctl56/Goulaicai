@@ -13827,6 +13827,19 @@
   let kbLastW = win.innerWidth || 360;
   const kbAdaptedEls = new Set();
 
+  const saveKbOrig = (el) => {
+    if (!el || el._stKbOrig) return;
+    const r = el.getBoundingClientRect();
+    el._stKbOrig = {
+      top: el.style.top, left: el.style.left, bottom: el.style.bottom,
+      height: el.style.height, minHeight: el.style.minHeight, maxHeight: el.style.maxHeight,
+      paddingTop: el.style.paddingTop, paddingBottom: el.style.paddingBottom,
+      overflowY: el.style.overflowY, alignItems: el.style.alignItems,
+      flexShrink: el.style.flexShrink, transform: el.style.transform,
+      rectTop: r.top, rectH: r.height, rectLeft: r.left,
+    };
+  };
+
   const restoreKbAdaptedEl = (el) => {
     if (!el || !el._stKbOrig) {
       kbAdaptedEls.delete(el);
@@ -13837,11 +13850,13 @@
     el.style.left = o.left;
     el.style.bottom = o.bottom;
     el.style.height = o.height;
+    el.style.minHeight = o.minHeight || '';
     el.style.maxHeight = o.maxHeight;
     el.style.paddingTop = o.paddingTop;
     el.style.paddingBottom = o.paddingBottom;
     el.style.overflowY = o.overflowY;
     el.style.alignItems = o.alignItems || '';
+    el.style.flexShrink = o.flexShrink || '';
     el.style.transform = o.transform;
     delete el._stKbOrig;
     if (el.dataset) delete el.dataset.stKbAdapted;
@@ -13854,7 +13869,25 @@
     });
   };
 
-  const ensureInputVisibleInContainer = (ae, container, availTop, availBottom) => {
+  const freezeVisibleFloatingPanels = (keep, excludeEl = null) => {
+    if (!root) return;
+    root.querySelectorAll('#st-tb-dm-panel, #st-tb-panel, #st-tb-pup-bag, #st-tb-reader, #st-tb-music-panel, .st-tb-mini-pop, [data-st-movable-bound="1"]').forEach((p) => {
+      if (p === excludeEl) return;
+      const cs = win.getComputedStyle(p);
+      if (!cs || cs.display === 'none' || cs.visibility === 'hidden') return;
+      const pr = p.getBoundingClientRect();
+      if (pr.height < 40 || pr.width < 40) return;
+      saveKbOrig(p);
+      const origH = Math.max(140, p._stKbOrig.rectH || pr.height || 280);
+      p.dataset.stKbAdapted = '1';
+      kbAdaptedEls.add(p);
+      keep.add(p);
+      p.style.height = p._stKbOrig.height || `${Math.round(origH)}px`;
+      p.style.maxHeight = `${Math.max(Math.round(origH), Math.round(kbBaseFullH))}px`;
+    });
+  };
+
+  const ensureInputVisibleInContainer = (ae, container, availTop, availBottom, keepSet = null) => {
     if (!ae || !container) return;
     try {
       const isTa = String(ae.tagName || '').toUpperCase() === 'TEXTAREA';
@@ -13881,15 +13914,26 @@
       while (cur && cur !== container.parentElement) {
         const cs = win.getComputedStyle(cur);
         const oy = cs ? cs.overflowY : '';
-        if ((oy === 'auto' || oy === 'scroll') && cur.scrollHeight > cur.clientHeight + 2) {
-          const tp = targetPos();
+        if (oy === 'auto' || oy === 'scroll') {
           const curR = cur.getBoundingClientRect();
-          const visTop = Math.max(availTop + 8, curR.top + 6);
-          const visBot = Math.min(availBottom - 12, curR.bottom - 6);
-          if (tp.bottom > visBot) {
-            cur.scrollTop += Math.ceil(tp.bottom - visBot + 12);
-          } else if (tp.top < visTop) {
-            cur.scrollTop -= Math.ceil(visTop - tp.top + 12);
+          if (cur !== container && curR.bottom > availBottom - 12 && cur.id !== 'st-dm-msg-list') {
+            saveKbOrig(cur);
+            cur.dataset.stKbAdapted = '1';
+            kbAdaptedEls.add(cur);
+            if (keepSet) keepSet.add(cur);
+            const extraPad = Math.max(0, Math.ceil(curR.bottom - availBottom + 36));
+            const basePb = parseFloat(cur._stKbOrig.paddingBottom) || parseFloat(cs.paddingBottom) || 0;
+            cur.style.paddingBottom = `${Math.round(basePb + extraPad)}px`;
+          }
+          if (cur.scrollHeight > cur.clientHeight + 2) {
+            const tp = targetPos();
+            const visTop = Math.max(availTop + 8, curR.top + 6);
+            const visBot = Math.min(availBottom - 12, curR.bottom - 6);
+            if (tp.bottom > visBot) {
+              cur.scrollTop += Math.ceil(tp.bottom - visBot + 14);
+            } else if (tp.top < visTop) {
+              cur.scrollTop -= Math.ceil(visTop - tp.top + 14);
+            }
           }
         }
         if (cur === container) break;
@@ -13911,14 +13955,24 @@
       const vvTop = vv ? Math.max(0, Math.round(vv.offsetTop || 0)) : 0;
       const vvH = vv ? Math.round(vv.height || win.innerHeight || 640) : (win.innerHeight || 640);
       const ae = doc.activeElement;
-      const active = Boolean(ae && root && root.contains(ae) && isTbTextInputEl(ae));
+      const anyActive = Boolean(ae && isTbTextInputEl(ae));
+      const insideRoot = Boolean(anyActive && root && root.contains(ae));
 
-      if (!active) {
+      if (!anyActive) {
         if (Math.abs(curW - kbLastW) >= 24 || vvH >= kbBaseFullH * 0.9) {
           kbLastW = curW;
           kbBaseFullH = Math.max(win.innerHeight || 0, vvH, 640);
         }
         restoreAllKbAdaptedExcept(null);
+        return;
+      }
+
+      const keep = new Set();
+
+      // 若焦点在酒馆原生输入框（如 #customCSS、#send_textarea），也要锁住所有已打开的狗来财浮窗尺寸，防止 100vh 缩小把框挤扁
+      if (!insideRoot) {
+        freezeVisibleFloatingPanels(keep);
+        restoreAllKbAdaptedExcept(keep);
         return;
       }
 
@@ -13928,82 +13982,79 @@
       const availBottom = Math.max(availTop + 140, vvBottom - 6);
       const availH = Math.max(140, availBottom - availTop);
 
-      const keep = new Set();
-
-      // 1. Check fullscreen modal mask first
+      // 1. Check fullscreen modal mask first (e.g. #st-pr-edit-modal, #st-se-editor-modal)
       const mask = ae.closest('[id^="st-tb-"][id$="-mask"], [id^="st-tb-"][id$="-modal"], .st-cm-modal-mask, .st-tb-qd-modal-mask, .st-px-lim-pop-mask');
       if (mask) {
         const box = mask.firstElementChild;
-        if (!mask._stKbOrig) {
-          const mr = mask.getBoundingClientRect();
-          mask._stKbOrig = {
-            top: mask.style.top, left: mask.style.left, bottom: mask.style.bottom,
-            height: mask.style.height, maxHeight: mask.style.maxHeight,
-            paddingTop: mask.style.paddingTop, paddingBottom: mask.style.paddingBottom,
-            overflowY: mask.style.overflowY, alignItems: mask.style.alignItems, transform: mask.style.transform,
-            rectTop: mr.top, rectH: mr.height,
-          };
-        }
+        saveKbOrig(mask);
         mask.dataset.stKbAdapted = '1';
         kbAdaptedEls.add(mask);
         keep.add(mask);
+
+        if (box) {
+          saveKbOrig(box);
+          box.dataset.stKbAdapted = '1';
+          kbAdaptedEls.add(box);
+          keep.add(box);
+          const origBoxH = Math.max(160, box._stKbOrig.rectH || box.getBoundingClientRect().height || 320);
+          box.style.flexShrink = '0';
+          box.style.height = box._stKbOrig.height || `${Math.round(origBoxH)}px`;
+          box.style.maxHeight = 'none';
+        }
+        if (String(ae.tagName || '').toUpperCase() === 'TEXTAREA') {
+          saveKbOrig(ae);
+          ae.dataset.stKbAdapted = '1';
+          kbAdaptedEls.add(ae);
+          keep.add(ae);
+          const origTaH = Math.max(140, ae._stKbOrig.rectH || ae.getBoundingClientRect().height || 260);
+          ae.style.height = `${Math.round(origTaH)}px`;
+        }
 
         const padTop = Math.max(8, safeTop - vvTop);
         mask.style.top = `${vvTop}px`;
         mask.style.bottom = 'auto';
         mask.style.height = `${vvH}px`;
         mask.style.paddingTop = `${padTop}px`;
-        mask.style.paddingBottom = '12px';
+        mask.style.paddingBottom = '16px';
         mask.style.overflowY = 'auto';
-        const boxH = box ? box.getBoundingClientRect().height : 0;
+        const boxH = box ? (box._stKbOrig ? box._stKbOrig.rectH : box.getBoundingClientRect().height) : 0;
         if (boxH > vvH - padTop - 16) {
           mask.style.alignItems = 'flex-start';
         }
 
-        // 保持弹窗原始尺寸不被挤压，仅允许外层遮罩滚动并定位到当前输入行
+        freezeVisibleFloatingPanels(keep);
+        ensureInputVisibleInContainer(ae, mask, availTop, availBottom, keep);
         restoreAllKbAdaptedExcept(keep);
-        ensureInputVisibleInContainer(ae, mask, availTop, availBottom);
         return;
       }
 
       // 2. Check floating popup / panel
       const pop = ae.closest('#st-tb-dm-panel, #st-tb-panel, #st-tb-pup-bag, #st-tb-reader, #st-tb-music-panel, .st-tb-mini-pop, [data-st-movable-bound="1"]');
       if (!pop) {
-        restoreAllKbAdaptedExcept(null);
+        freezeVisibleFloatingPanels(keep);
+        restoreAllKbAdaptedExcept(keep);
         return;
       }
 
-      if (!pop._stKbOrig) {
-        const pr = pop.getBoundingClientRect();
-        pop._stKbOrig = {
-          top: pop.style.top, left: pop.style.left, bottom: pop.style.bottom,
-          height: pop.style.height, maxHeight: pop.style.maxHeight,
-          paddingTop: pop.style.paddingTop, paddingBottom: pop.style.paddingBottom,
-          overflowY: pop.style.overflowY, transform: pop.style.transform,
-          rectTop: pr.top, rectH: pr.height, rectLeft: pr.left,
-        };
-        if (pop.style.transform && pop.style.transform !== 'none') {
-          pop.style.left = `${Math.round(pr.left)}px`;
-          pop.style.top = `${Math.round(pr.top)}px`;
-          pop.style.transform = 'none';
-        }
+      saveKbOrig(pop);
+      if (pop.style.transform && pop.style.transform !== 'none') {
+        pop.style.left = `${Math.round(pop._stKbOrig.rectLeft)}px`;
+        pop.style.top = `${Math.round(pop._stKbOrig.rectTop)}px`;
+        pop.style.transform = 'none';
       }
       pop.dataset.stKbAdapted = '1';
       kbAdaptedEls.add(pop);
       keep.add(pop);
-      restoreAllKbAdaptedExcept(keep);
 
       const origTop = pop._stKbOrig.rectTop;
       const origH = Math.max(140, pop._stKbOrig.rectH || 280);
       if (pop.id === 'st-tb-dm-panel') {
-        // 私聊输入框固定在面板最底端：把面板顶到安全顶距上方，仅当剩余可视高度小于面板高度时让消息区微缩，保证输入框绝不被键盘遮挡
         const targetH = Math.min(origH, availH);
         const newTop = clamp(origTop, availTop, Math.max(availTop, availBottom - targetH));
         pop.style.top = `${Math.round(newTop)}px`;
         pop.style.height = `${Math.round(targetH)}px`;
         pop.style.maxHeight = `${Math.round(availH)}px`;
       } else {
-        // 其他正常窗口：锁定原始高度绝不挤扁，仅在输入框会被键盘挡住时才上移窗口
         pop.style.height = pop._stKbOrig.height || `${Math.round(origH)}px`;
         pop.style.maxHeight = `${Math.max(Math.round(origH), Math.round(kbBaseFullH))}px`;
         const aeRNow = ae.getBoundingClientRect();
@@ -14027,7 +14078,9 @@
         }
       }
 
-      ensureInputVisibleInContainer(ae, pop, availTop, availBottom);
+      freezeVisibleFloatingPanels(keep, pop);
+      ensureInputVisibleInContainer(ae, pop, availTop, availBottom, keep);
+      restoreAllKbAdaptedExcept(keep);
     } catch (_) {}
   };
 
@@ -14036,20 +14089,25 @@
     kbSyncTimers.forEach(t => clearTimeout(t));
     kbSyncTimers = [];
     syncKeyboardViewportAdaptation();
-    [60, 180, 340].forEach((ms) => {
+    [50, 150, 300, 460].forEach((ms) => {
       kbSyncTimers.push(setTimeout(syncKeyboardViewportAdaptation, ms));
     });
   };
-  root.addEventListener('focusin', (e) => {
+  doc.addEventListener('focusin', (e) => {
     if (isTbTextInputEl(e.target)) scheduleKbViewportSync();
+  }, true);
+  root.addEventListener('touchend', (e) => {
+    if (e.target && String(e.target.tagName || '').toUpperCase() === 'TEXTAREA') {
+      scheduleKbViewportSync();
+    }
   }, true);
   root.addEventListener('click', (e) => {
     if (e.target && String(e.target.tagName || '').toUpperCase() === 'TEXTAREA' && doc.activeElement === e.target) {
-      setTimeout(syncKeyboardViewportAdaptation, 40);
+      scheduleKbViewportSync();
     }
   }, true);
-  root.addEventListener('focusout', () => {
-    setTimeout(syncKeyboardViewportAdaptation, 120);
+  doc.addEventListener('focusout', () => {
+    setTimeout(syncKeyboardViewportAdaptation, 140);
   }, true);
   win.addEventListener('resize', syncKeyboardViewportAdaptation, { passive: true });
   if (win.visualViewport) {
