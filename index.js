@@ -3275,7 +3275,7 @@
     const stripAnyDataUrl = (val, depth = 0) => {
       if (depth > 8 || val == null) return val;
       if (typeof val === 'string') {
-        if (val.startsWith('data:') && val.length > 1200) return '';
+        if (val.startsWith('data:') && val.length > 30000) return '';
         return val;
       }
       if (Array.isArray(val)) return val.map(x => stripAnyDataUrl(x, depth + 1));
@@ -3549,20 +3549,22 @@
       return true;
     } catch (_) { return false; }
   };
-  const flushIdbBackupNow = (force = false) => {
+  const flushIdbBackupNow = async (force = false) => {
     try {
-      if (!force && (__stConfigCorruptLock || __stStartupHydrating)) return;
+      if (!force && (__stConfigCorruptLock || __stStartupHydrating)) return false;
       const curScore = scoreConfigProgress(config);
       const snap = JSON.parse(JSON.stringify(config));
       snap.__glcBackupTs = Date.now();
       snap.__glcBackupScore = curScore;
-      cfgBackupIdb.get('latest').then(prev => {
-        const prevScore = scoreConfigProgress(prev);
-        if (!force && prevScore >= 15 && curScore <= 5) return;
-        cfgBackupIdb.put('latest', snap);
-        if (curScore >= 15 || force) cfgBackupIdb.put('prev_rich', snap);
-      }).catch(() => {});
-    } catch (_) {}
+      const prev = await cfgBackupIdb.get('latest');
+      const prevScore = scoreConfigProgress(prev);
+      if (!force && prevScore >= 15 && curScore <= 5) return false;
+      await cfgBackupIdb.put('latest', snap);
+      if (curScore >= 15 || force) await cfgBackupIdb.put('prev_rich', snap);
+      return true;
+    } catch (_) {
+      return false;
+    }
   };
   const scheduleRedundantBackups = (force = false) => {
     if (force) {
@@ -58559,11 +58561,16 @@
             if (typeof syncDynamicIslandArtwork === 'function') syncDynamicIslandArtwork();
           }
         }
-        // 启动时自动把历史臃肿 localStorage 精简并清理残余备份键
+        // 启动时先确保完整配置已落盘到 IndexedDB，再把臃肿 localStorage 精简
         try {
-          win.localStorage.removeItem(STORAGE_KEY + '_corrupt_bak');
           if (__localRawSaved && __localRawSaved.length > 160000) {
-            win.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSlimLocalConfig(config)));
+            const idbOk = await flushIdbBackupNow(true);
+            if (idbOk) {
+              win.localStorage.removeItem(STORAGE_KEY + '_corrupt_bak');
+              win.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSlimLocalConfig(config)));
+            }
+          } else {
+            win.localStorage.removeItem(STORAGE_KEY + '_corrupt_bak');
           }
         } catch (_) {}
         }
