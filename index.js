@@ -3269,62 +3269,9 @@
     return val;
   };
 
-  const buildSlimLocalConfig = (srcCfg) => {
-    const slim = stripHeavyBase64ForServer(srcCfg || {});
-    if (!slim || typeof slim !== 'object') return {};
-    const stripAnyDataUrl = (val, depth = 0) => {
-      if (depth > 8 || val == null) return val;
-      if (typeof val === 'string') {
-        if (val.startsWith('data:') && val.length > 30000) return '';
-        return val;
-      }
-      if (Array.isArray(val)) return val.map(x => stripAnyDataUrl(x, depth + 1));
-      if (typeof val === 'object') {
-        const o = {};
-        Object.keys(val).forEach(k => { o[k] = stripAnyDataUrl(val[k], depth + 1); });
-        return o;
-      }
-      return val;
-    };
-    const out = stripAnyDataUrl(slim);
-    if (out.puppyDmHistory && typeof out.puppyDmHistory === 'object') {
-      const dm = {};
-      Object.keys(out.puppyDmHistory).forEach(fid => {
-        const arr = out.puppyDmHistory[fid];
-        if (Array.isArray(arr)) dm[fid] = arr.slice(-15);
-      });
-      out.puppyDmHistory = dm;
-    }
-    if (Array.isArray(out.puppyCloudProcessedGids) && out.puppyCloudProcessedGids.length > 80) {
-      out.puppyCloudProcessedGids = out.puppyCloudProcessedGids.slice(-80);
-    }
-    try {
-      if (JSON.stringify(out).length > 180000) {
-        if (out.puppyDiary && typeof out.puppyDiary === 'object') {
-          const ks = Object.keys(out.puppyDiary).sort().slice(-30);
-          const d = {}; ks.forEach(k => { d[k] = out.puppyDiary[k]; }); out.puppyDiary = d;
-        }
-        if (out.puppyVisitors && typeof out.puppyVisitors === 'object') {
-          const ks = Object.keys(out.puppyVisitors).sort().slice(-20);
-          const v = {}; ks.forEach(k => { v[k] = out.puppyVisitors[k]; }); out.puppyVisitors = v;
-        }
-        if (out.puppyDmHistory && typeof out.puppyDmHistory === 'object') {
-          const dm = {};
-          Object.keys(out.puppyDmHistory).forEach(fid => {
-            const arr = out.puppyDmHistory[fid];
-            if (Array.isArray(arr)) dm[fid] = arr.slice(-6);
-          });
-          out.puppyDmHistory = dm;
-        }
-      }
-    } catch (_) {}
-    return out;
-  };
-
   let __stConfigCorruptLock = false;
   let __stStartupHydrating = true;
   let __stRecoveredFromBackupSource = '';
-  let __stLoadedFromSyncFallback = false;
   let config = { ...defaultConfig };
   let __localRawSaved = '';
   let __localParsedOk = false;
@@ -3354,9 +3301,8 @@
       if (!__localParsedOk || (localScore <= 5 && srvScore >= 15)) {
         config = { ...defaultConfig, ...srvBak };
         __stConfigCorruptLock = false;
-        __stLoadedFromSyncFallback = true;
         __stRecoveredFromBackupSource = '酒馆服务端备份';
-        try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSlimLocalConfig(config))); } catch (__) {}
+        try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (__) {}
       }
     }
   } catch (_) {}
@@ -3551,22 +3497,20 @@
       return true;
     } catch (_) { return false; }
   };
-  const flushIdbBackupNow = async (force = false) => {
+  const flushIdbBackupNow = (force = false) => {
     try {
-      if (!force && (__stConfigCorruptLock || __stStartupHydrating)) return false;
+      if (!force && (__stConfigCorruptLock || __stStartupHydrating)) return;
       const curScore = scoreConfigProgress(config);
       const snap = JSON.parse(JSON.stringify(config));
       snap.__glcBackupTs = Date.now();
       snap.__glcBackupScore = curScore;
-      const prev = await cfgBackupIdb.get('latest');
-      const prevScore = scoreConfigProgress(prev);
-      if (!force && prevScore >= 15 && curScore <= 5) return false;
-      await cfgBackupIdb.put('latest', snap);
-      if (curScore >= 15 || force) await cfgBackupIdb.put('prev_rich', snap);
-      return true;
-    } catch (_) {
-      return false;
-    }
+      cfgBackupIdb.get('latest').then(prev => {
+        const prevScore = scoreConfigProgress(prev);
+        if (!force && prevScore >= 15 && curScore <= 5) return;
+        cfgBackupIdb.put('latest', snap);
+        if (curScore >= 15 || force) cfgBackupIdb.put('prev_rich', snap);
+      }).catch(() => {});
+    } catch (_) {}
   };
   const scheduleRedundantBackups = (force = false) => {
     if (force) {
@@ -3589,11 +3533,9 @@
     if (typeof scheduleCloudPupPush === 'function') scheduleCloudPupPush();
     try { win.localStorage.setItem('st_tb_pup_hidden_v1', config.puppyDesktopHidden ? '1' : '0'); } catch (_) {}
     try { offloadDmImagesToIdb(); } catch (_) {}
-    config.__glcSaveTs = Date.now();
-    try { win.localStorage.removeItem(STORAGE_KEY + '_corrupt_bak'); } catch (_) {}
     let lsSaved = false;
     try {
-      win.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSlimLocalConfig(config)));
+      win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
       lsSaved = true;
     } catch (_) {}
     if (!lsSaved) {
@@ -3616,7 +3558,7 @@
             imgs[i].m.img = '';
             if (!imgs[i].m.text) imgs[i].m.text = '[图片缓存已自动清理以释放空间]';
             try {
-              win.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSlimLocalConfig(config)));
+              win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
               lsSaved = true;
               break;
             } catch (_) {}
@@ -3629,13 +3571,10 @@
               dmHist[fid] = dmHist[fid].slice(-30);
             }
           });
-          win.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSlimLocalConfig(config)));
+          win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
           lsSaved = true;
         }
       } catch (_) {}
-    }
-    if (!lsSaved) {
-      flushIdbBackupNow(true);
     }
     scheduleRedundantBackups(force);
   };
@@ -58499,7 +58438,7 @@
     if (!restoredObj || typeof restoredObj !== 'object') return;
     Object.assign(config, defaultConfig, restoredObj);
     __stConfigCorruptLock = false;
-    try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSlimLocalConfig(config))); } catch (_) {}
+    try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (_) {}
     if (typeof syncPuppyBagUI === 'function') syncPuppyBagUI();
     if (typeof updatePupStatBars === 'function') updatePupStatBars();
     if (typeof applyPupCosmeticSkins === 'function') applyPupCosmeticSkins();
@@ -58521,73 +58460,11 @@
       addCand(await cfgBackupIdb.get('prev_rich'), '本地高进度备份');
       addCand(readServerBackupSync(), '酒馆服务端备份');
       const curScore = __stConfigCorruptLock ? -1 : scoreConfigProgress(config);
-      const curTs = Number(config.__glcSaveTs || config.__glcBackupTs || 0);
-      candidates.sort((a, b) => {
-        const aOk = a.score >= 15 ? 1 : 0;
-        const bOk = b.score >= 15 ? 1 : 0;
-        if (aOk !== bOk) return bOk - aOk;
-        if (b.ts !== a.ts) return b.ts - a.ts;
-        return b.score - a.score;
-      });
+      candidates.sort((a, b) => (b.score - a.score) || (b.ts - a.ts));
       const best = candidates[0];
-      const idbLatest = candidates.find(c => c.label === '本地 IndexedDB 备份')?.obj;
-      const shouldOverrideSyncFallback = Boolean(__stLoadedFromSyncFallback && best && best.score >= 15 && best.ts > curTs);
-      if (best && (__stConfigCorruptLock || (curScore <= 5 && best.score >= 15) || shouldOverrideSyncFallback)) {
+      if (best && (__stConfigCorruptLock || (curScore <= 5 && best.score >= 15))) {
         applyRecoveredConfigToUI(best.obj, best.label);
-      } else {
-        // 从 IndexedDB 无损回填因精简 localStorage 而剥离的大图与完整记录
-        if (idbLatest && (!config.puppyCloudId || !idbLatest.puppyCloudId || config.puppyCloudId === idbLatest.puppyCloudId)) {
-          let hydratedHeavy = false;
-          if (!config.maskCustomImg && idbLatest.maskCustomImg) { config.maskCustomImg = idbLatest.maskCustomImg; hydratedHeavy = true; }
-          if (!config.puppyIslandCustomImg && idbLatest.puppyIslandCustomImg) { config.puppyIslandCustomImg = idbLatest.puppyIslandCustomImg; hydratedHeavy = true; }
-          if (Array.isArray(idbLatest.maskStyleGroups) && Array.isArray(config.maskStyleGroups)) {
-            config.maskStyleGroups.forEach((g, idx) => {
-              const srcG = idbLatest.maskStyleGroups.find(x => x && x.id === g.id) || idbLatest.maskStyleGroups[idx];
-              if (g && !g.customImg && srcG && srcG.customImg) { g.customImg = srcG.customImg; hydratedHeavy = true; }
-            });
-          }
-          if (Array.isArray(idbLatest.musicPlaylists) && Array.isArray(config.musicPlaylists)) {
-            config.musicPlaylists.forEach((pl, idx) => {
-              const srcPl = idbLatest.musicPlaylists.find(x => x && x.id === pl.id) || idbLatest.musicPlaylists[idx];
-              if (pl && !pl.customCover && srcPl && srcPl.customCover) { pl.customCover = srcPl.customCover; hydratedHeavy = true; }
-            });
-          }
-          if (idbLatest.puppyDmHistory && typeof idbLatest.puppyDmHistory === 'object') {
-            if (!config.puppyDmHistory || typeof config.puppyDmHistory !== 'object') config.puppyDmHistory = {};
-            Object.keys(idbLatest.puppyDmHistory).forEach(fid => {
-              const iArr = idbLatest.puppyDmHistory[fid];
-              const cArr = config.puppyDmHistory[fid];
-              if (Array.isArray(iArr) && (!Array.isArray(cArr) || iArr.length > cArr.length)) {
-                config.puppyDmHistory[fid] = iArr;
-                hydratedHeavy = true;
-              }
-            });
-          }
-          ['puppyDiary', 'puppyVisitors', 'puppyAlbum', 'puppyDualAlbum'].forEach(k => {
-            if (idbLatest[k] && typeof idbLatest[k] === 'object' && (!config[k] || Object.keys(idbLatest[k]).length > Object.keys(config[k]).length)) {
-              config[k] = idbLatest[k];
-              hydratedHeavy = true;
-            }
-          });
-          if (hydratedHeavy) {
-            if (config.maskEnabled && typeof applyMasks === 'function') applyMasks(true);
-            if (typeof syncDynamicIslandArtwork === 'function') syncDynamicIslandArtwork();
-          }
-        }
-        // 启动时先确保完整配置已落盘到 IndexedDB，再把臃肿 localStorage 精简
-        try {
-          if (__localRawSaved && __localRawSaved.length > 160000) {
-            const idbOk = await flushIdbBackupNow(true);
-            if (idbOk) {
-              win.localStorage.removeItem(STORAGE_KEY + '_corrupt_bak');
-              win.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSlimLocalConfig(config)));
-            }
-          } else {
-            win.localStorage.removeItem(STORAGE_KEY + '_corrupt_bak');
-          }
-        } catch (_) {}
-        }
-        if (__stRecoveredFromBackupSource && config.puppyEnabled && typeof showPuppyBubble === 'function') {
+      } else if (__stRecoveredFromBackupSource && config.puppyEnabled && typeof showPuppyBubble === 'function') {
         setTimeout(() => showPuppyBubble(`已自动从${__stRecoveredFromBackupSource}恢复你的小狗存档~`, 3400), 1200);
       }
     } catch (_) {}
