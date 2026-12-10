@@ -13757,19 +13757,19 @@
     deferredSaveTimer = setTimeout(saveConfig, 120);
   };
 
-  const getBadgeMinTop = () => {
-    let minY = 52;
+  const getSafeStatusBarTop = () => {
+    let insetTop = 0;
     try {
-      const tb = doc.querySelector('#top-settings-holder, #top-bar');
-      if (tb) {
-        const r = tb.getBoundingClientRect();
-        if (r && r.height > 10 && r.bottom > 0 && r.bottom < 120) {
-          minY = Math.max(minY, Math.ceil(r.bottom) + 6);
-        }
-      }
+      const probe = doc.createElement('div');
+      probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top, 0px);pointer-events:none;visibility:hidden;';
+      (doc.body || doc.documentElement).appendChild(probe);
+      insetTop = probe.getBoundingClientRect().height || 0;
+      probe.remove();
     } catch (_) {}
-    return Math.min(minY, 110);
+    const vvTop = Math.max(0, Math.round((win.visualViewport && win.visualViewport.offsetTop) || 0));
+    return Math.max(8, Math.round(insetTop) + 6) + vvTop;
   };
+  const getBadgeMinTop = () => getSafeStatusBarTop();
 
   const applyBadgePosition = (measureNow = false) => {
     const w = win.innerWidth;
@@ -13904,7 +13904,7 @@
 
     let left;
     let top;
-    const safeMinTop = 48;
+    const safeMinTop = getSafeStatusBarTop();
     if (config.panelX !== null && config.panelY !== null) {
       left = clamp(config.panelX, 8, Math.max(8, w - pw - 8));
       top = clamp(config.panelY, safeMinTop, Math.max(safeMinTop, h - ph - 8));
@@ -13951,7 +13951,7 @@
   panelHeader.addEventListener('pointermove', (e) => {
     if (!panelDrag || panelDrag.id !== e.pointerId) return;
     const left = clamp(panelDrag.origLeft + (e.clientX - panelDrag.startX), 8, Math.max(8, win.innerWidth - panelDrag.width - 8));
-    const _pMinT = (/android/i.test(String(navigator?.userAgent || '')) ? 76 : 52) + Math.max(0, Math.round((win.visualViewport && win.visualViewport.offsetTop) || 0)); const top = clamp(panelDrag.origTop + (e.clientY - panelDrag.startY), _pMinT, Math.max(_pMinT, win.innerHeight - Math.min(panelDrag.height, 80) - 8));
+    const _pMinT = getSafeStatusBarTop(); const top = clamp(panelDrag.origTop + (e.clientY - panelDrag.startY), _pMinT, Math.max(_pMinT, win.innerHeight - Math.min(panelDrag.height, 80) - 8));
     panel.style.left = `${Math.round(left)}px`;
     panel.style.top = `${Math.round(top)}px`;
   });
@@ -28430,7 +28430,7 @@
   };
 
   // 背包安全顶距，避免顶栏被手机状态栏遮挡拽不下来
-  const BAG_SAFE_TOP = /android/i.test(String(navigator?.userAgent || '')) ? 78 : 64;
+  const BAG_SAFE_TOP = getSafeStatusBarTop();
 
   const applyPupBagSize = () => {
     const maxW = Math.max(268, win.innerWidth - 16);
@@ -47043,7 +47043,7 @@
       const onMove = (ev) => {
         if (ev.pointerId !== pid) return;
         panel.style.left = `${Math.round(clamp(ox + (ev.clientX - sx), 4, Math.max(4, win.innerWidth - rect.width - 4)))}px`;
-        const _dmMinT = (/android/i.test(String(navigator?.userAgent || '')) ? 76 : (win.innerWidth <= 600 ? 60 : 52)) + Math.max(0, Math.round((win.visualViewport && win.visualViewport.offsetTop) || 0)); panel.style.top = `${Math.round(clamp(oy + (ev.clientY - sy), _dmMinT, Math.max(_dmMinT, win.innerHeight - Math.min(rect.height, 80) - 4)))}px`;
+        const _dmMinT = getSafeStatusBarTop(); panel.style.top = `${Math.round(clamp(oy + (ev.clientY - sy), _dmMinT, Math.max(_dmMinT, win.innerHeight - Math.min(rect.height, 80) - 4)))}px`;
       };
       const onUp = (ev) => {
         if (ev.pointerId !== pid) return;
@@ -63050,7 +63050,7 @@
 
   const positionNearPuppy = (el) => {
     if (!el || !puppyEl) return;
-    const minTop = win.innerWidth <= 600 ? 60 : 52;
+    const minTop = getSafeStatusBarTop();
     const rect = puppyEl.getBoundingClientRect();
     const hasRect = rect && rect.width > 4 && rect.height > 4;
     const pLeft = hasRect ? rect.left : (Number(pup.x) || Math.round(win.innerWidth / 2 - 36));
@@ -67687,18 +67687,7 @@
     const minW = Number(opts.minW) || 230;
     const minH = Number(opts.minH) || 140;
     const isAndroidUa = /Android/i.test(navigator.userAgent || '');
-    const getSafeTop = () => {
-      const vvTop = Math.max(0, Math.round((win.visualViewport && win.visualViewport.offsetTop) || 0));
-      let base = isAndroidUa ? 76 : (win.innerWidth <= 600 ? 60 : 52);
-      try {
-        const tb = doc.querySelector('#top-settings-holder, #top-bar');
-        if (tb) {
-          const br = tb.getBoundingClientRect();
-          if (br.height > 10 && br.bottom > 0 && br.bottom < 140) base = Math.max(base, Math.round(br.bottom) + 12);
-        }
-      } catch (_) {}
-      return vvTop + clamp(base, 52, 130);
-    };
+    const getSafeTop = () => getSafeStatusBarTop();
     const getVw = () => Math.min(win.innerWidth || 0, doc.documentElement.clientWidth || win.innerWidth || 360);
     let stableVh = Math.max(win.innerHeight || 640, (win.visualViewport && win.visualViewport.height) || 0);
     let lastVw = getVw();
@@ -69468,7 +69457,7 @@
       const rw = clamp(Number(config.readerW) || 340, 260, maxW);
       const rh = clamp(Number(config.readerH) || 460, 260, maxH);
       const rx = config.readerX !== null ? clamp(config.readerX, 8, Math.max(8, win.innerWidth - rw - 8)) : Math.max(8, Math.round((win.innerWidth - rw) / 2));
-      const ry = config.readerY !== null ? clamp(config.readerY, 56, Math.max(56, win.innerHeight - rh - 10)) : Math.max(56, Math.round((win.innerHeight - rh) / 2));
+      const _rMinT = getSafeStatusBarTop(); const ry = config.readerY !== null ? clamp(config.readerY, _rMinT, Math.max(_rMinT, win.innerHeight - rh - 10)) : Math.max(_rMinT, Math.round((win.innerHeight - rh) / 2));
       readerEl.style.width = `${Math.round(rw)}px`;
       readerEl.style.height = `${Math.round(rh)}px`;
       readerEl.style.left = `${Math.round(rx)}px`;
@@ -70330,6 +70319,8 @@
       .st-gl-rc-child {
         margin-left: 16px !important;
         position: relative !important;
+        visibility: visible !important;
+        opacity: 1 !important;
       }
       .st-gl-rc-child::before {
         content: "";
@@ -70412,14 +70403,23 @@
         avHost.appendChild(badge);
 
         let anchor = primary;
+        const priDisp = (priCs && priCs.display && priCs.display !== 'none') ? priCs.display : 'flex';
         extras.forEach((ex) => {
           ex.dataset.stGlGrpChild = '1';
           ex.classList.toggle('st-gl-rc-child', isOpen);
-          if (anchor.parentNode && anchor.parentNode === ex.parentNode && anchor.nextSibling !== ex) {
+          if (isOpen) {
+            ex.classList.remove('hidden', 'displayNone');
+            ex.removeAttribute('hidden');
+          }
+          if (anchor.parentNode && anchor.nextSibling !== ex) {
             anchor.parentNode.insertBefore(ex, anchor.nextSibling);
           }
           anchor = ex;
-          ex.style.display = isOpen ? '' : 'none';
+          if (isOpen) {
+            ex.style.setProperty('display', priDisp, 'important');
+          } else {
+            ex.style.setProperty('display', 'none', 'important');
+          }
         });
       });
     } catch (_) {} finally {
