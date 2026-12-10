@@ -13771,6 +13771,232 @@
   };
   const getBadgeMinTop = () => getSafeStatusBarTop();
 
+  const isTbTextInputEl = (el) => {
+    if (!el || !el.tagName) return false;
+    if (el.isContentEditable) return true;
+    const tag = String(el.tagName).toUpperCase();
+    if (tag === 'TEXTAREA') return true;
+    if (tag === 'INPUT') {
+      const t = String(el.type || 'text').toLowerCase();
+      return !['checkbox', 'radio', 'range', 'file', 'color', 'button', 'submit', 'reset', 'hidden'].includes(t);
+    }
+    return false;
+  };
+  const isTbKeyboardInputActive = () => {
+    try {
+      const ae = doc.activeElement;
+      return Boolean(ae && root && root.contains(ae) && isTbTextInputEl(ae));
+    } catch (_) {
+      return false;
+    }
+  };
+
+  let kbBaseFullH = Math.max(win.innerHeight || 0, (win.visualViewport && win.visualViewport.height) || 0, 640);
+  let kbLastW = win.innerWidth || 360;
+  const kbAdaptedEls = new Set();
+
+  const restoreKbAdaptedEl = (el) => {
+    if (!el || !el._stKbOrig) {
+      kbAdaptedEls.delete(el);
+      return;
+    }
+    const o = el._stKbOrig;
+    el.style.top = o.top;
+    el.style.left = o.left;
+    el.style.bottom = o.bottom;
+    el.style.height = o.height;
+    el.style.maxHeight = o.maxHeight;
+    el.style.paddingTop = o.paddingTop;
+    el.style.paddingBottom = o.paddingBottom;
+    el.style.overflowY = o.overflowY;
+    el.style.transform = o.transform;
+    delete el._stKbOrig;
+    if (el.dataset) delete el.dataset.stKbAdapted;
+    kbAdaptedEls.delete(el);
+  };
+
+  const restoreAllKbAdaptedExcept = (keepSet) => {
+    Array.from(kbAdaptedEls).forEach((el) => {
+      if (!keepSet || !keepSet.has(el)) restoreKbAdaptedEl(el);
+    });
+  };
+
+  const ensureInputVisibleInContainer = (ae, container, availTop, availBottom) => {
+    if (!ae || !container) return;
+    try {
+      let cur = ae.parentElement;
+      while (cur && cur !== container.parentElement) {
+        const cs = win.getComputedStyle(cur);
+        const oy = cs ? cs.overflowY : '';
+        if ((oy === 'auto' || oy === 'scroll') && cur.scrollHeight > cur.clientHeight + 2) {
+          const aeR = ae.getBoundingClientRect();
+          const curR = cur.getBoundingClientRect();
+          const visTop = Math.max(availTop + 6, curR.top + 6);
+          const visBot = Math.min(availBottom - 8, curR.bottom - 6);
+          if (aeR.bottom > visBot) {
+            cur.scrollTop += Math.ceil(aeR.bottom - visBot + 10);
+          } else if (aeR.top < visTop) {
+            cur.scrollTop -= Math.ceil(visTop - aeR.top + 10);
+          }
+        }
+        if (cur === container) break;
+        cur = cur.parentElement;
+      }
+      const aeR2 = ae.getBoundingClientRect();
+      if (aeR2.bottom > availBottom - 4 || aeR2.top < availTop + 4) {
+        ae.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    } catch (_) {}
+  };
+
+  const syncKeyboardViewportAdaptation = () => {
+    try {
+      const curW = win.innerWidth || 360;
+      const vv = win.visualViewport;
+      const vvTop = vv ? Math.max(0, Math.round(vv.offsetTop || 0)) : 0;
+      const vvH = vv ? Math.round(vv.height || win.innerHeight || 640) : (win.innerHeight || 640);
+      const ae = doc.activeElement;
+      const active = Boolean(ae && root && root.contains(ae) && isTbTextInputEl(ae));
+
+      if (!active) {
+        if (Math.abs(curW - kbLastW) >= 24 || vvH >= kbBaseFullH * 0.9) {
+          kbLastW = curW;
+          kbBaseFullH = Math.max(win.innerHeight || 0, vvH, 640);
+        }
+        restoreAllKbAdaptedExcept(null);
+        return;
+      }
+
+      const safeTop = getSafeStatusBarTop();
+      const vvBottom = vvTop + vvH;
+      const availTop = safeTop;
+      const availBottom = Math.max(availTop + 140, vvBottom - 6);
+      const availH = Math.max(140, availBottom - availTop);
+
+      const keep = new Set();
+
+      // 1. Check fullscreen modal mask first
+      const mask = ae.closest('[id^="st-tb-"][id$="-mask"], [id^="st-tb-"][id$="-modal"], .st-px-lim-pop-mask');
+      if (mask) {
+        const box = mask.firstElementChild;
+        if (!mask._stKbOrig) {
+          const mr = mask.getBoundingClientRect();
+          mask._stKbOrig = {
+            top: mask.style.top, left: mask.style.left, bottom: mask.style.bottom,
+            height: mask.style.height, maxHeight: mask.style.maxHeight,
+            paddingTop: mask.style.paddingTop, paddingBottom: mask.style.paddingBottom,
+            overflowY: mask.style.overflowY, transform: mask.style.transform,
+            rectTop: mr.top, rectH: mr.height,
+          };
+        }
+        mask.dataset.stKbAdapted = '1';
+        kbAdaptedEls.add(mask);
+        keep.add(mask);
+
+        const padTop = Math.max(8, safeTop - vvTop);
+        mask.style.top = `${vvTop}px`;
+        mask.style.bottom = 'auto';
+        mask.style.height = `${vvH}px`;
+        mask.style.paddingTop = `${padTop}px`;
+        mask.style.paddingBottom = '8px';
+        mask.style.overflowY = 'auto';
+
+        if (box) {
+          if (!box._stKbOrig) {
+            const br = box.getBoundingClientRect();
+            box._stKbOrig = {
+              top: box.style.top, left: box.style.left, bottom: box.style.bottom,
+              height: box.style.height, maxHeight: box.style.maxHeight,
+              paddingTop: box.style.paddingTop, paddingBottom: box.style.paddingBottom,
+              overflowY: box.style.overflowY, transform: box.style.transform,
+              rectTop: br.top, rectH: br.height,
+            };
+          }
+          box.dataset.stKbAdapted = '1';
+          kbAdaptedEls.add(box);
+          keep.add(box);
+          box.style.maxHeight = `${Math.max(150, vvH - padTop - 16)}px`;
+          box.style.overflowY = 'auto';
+        }
+        restoreAllKbAdaptedExcept(keep);
+        ensureInputVisibleInContainer(ae, box || mask, availTop, availBottom);
+        return;
+      }
+
+      // 2. Check floating popup / panel
+      const pop = ae.closest('#st-tb-dm-panel, #st-tb-panel, #st-tb-pup-bag, #st-tb-reader, #st-tb-music-panel, .st-tb-mini-pop, [data-st-movable-bound="1"]');
+      if (!pop) {
+        restoreAllKbAdaptedExcept(null);
+        return;
+      }
+
+      if (!pop._stKbOrig) {
+        const pr = pop.getBoundingClientRect();
+        pop._stKbOrig = {
+          top: pop.style.top, left: pop.style.left, bottom: pop.style.bottom,
+          height: pop.style.height, maxHeight: pop.style.maxHeight,
+          paddingTop: pop.style.paddingTop, paddingBottom: pop.style.paddingBottom,
+          overflowY: pop.style.overflowY, transform: pop.style.transform,
+          rectTop: pr.top, rectH: pr.height, rectLeft: pr.left,
+        };
+        if (pop.style.transform && pop.style.transform !== 'none') {
+          pop.style.left = `${Math.round(pr.left)}px`;
+          pop.style.top = `${Math.round(pr.top)}px`;
+          pop.style.transform = 'none';
+        }
+      }
+      pop.dataset.stKbAdapted = '1';
+      kbAdaptedEls.add(pop);
+      keep.add(pop);
+      restoreAllKbAdaptedExcept(keep);
+
+      const origTop = pop._stKbOrig.rectTop;
+      const origH = Math.max(140, pop._stKbOrig.rectH || 280);
+      const targetH = Math.min(origH, availH);
+      const newTop = clamp(origTop, availTop, Math.max(availTop, availBottom - targetH));
+
+      pop.style.top = `${Math.round(newTop)}px`;
+      pop.style.maxHeight = `${Math.round(availH)}px`;
+      if (origH > availH) {
+        pop.style.height = `${Math.round(availH)}px`;
+      } else {
+        pop.style.height = pop._stKbOrig.height;
+      }
+
+      if (pop.id === 'st-tb-dm-panel' && ae.id === 'st-dm-inp') {
+        const msgList = pop.querySelector('#st-dm-msg-list');
+        if (msgList && msgList.scrollHeight - msgList.scrollTop - msgList.clientHeight < 90) {
+          requestAnimationFrame(() => {
+            try { msgList.scrollTop = msgList.scrollHeight; } catch (_) {}
+          });
+        }
+      }
+
+      ensureInputVisibleInContainer(ae, pop, availTop, availBottom);
+    } catch (_) {}
+  };
+
+  let kbSyncTimers = [];
+  const scheduleKbViewportSync = () => {
+    kbSyncTimers.forEach(t => clearTimeout(t));
+    kbSyncTimers = [];
+    syncKeyboardViewportAdaptation();
+    [60, 180, 340].forEach((ms) => {
+      kbSyncTimers.push(setTimeout(syncKeyboardViewportAdaptation, ms));
+    });
+  };
+  root.addEventListener('focusin', (e) => {
+    if (isTbTextInputEl(e.target)) scheduleKbViewportSync();
+  }, true);
+  root.addEventListener('focusout', () => {
+    setTimeout(syncKeyboardViewportAdaptation, 120);
+  }, true);
+  win.addEventListener('resize', syncKeyboardViewportAdaptation, { passive: true });
+  if (win.visualViewport) {
+    win.visualViewport.addEventListener('resize', syncKeyboardViewportAdaptation, { passive: true });
+    win.visualViewport.addEventListener('scroll', syncKeyboardViewportAdaptation, { passive: true });
+  }
+
   const applyBadgePosition = (measureNow = false) => {
     const w = win.innerWidth;
     const h = win.innerHeight;
@@ -32295,13 +32521,15 @@
     ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (config.effect === 'snow') initSnowBank();
     applyBadgePosition(true);
-    if (panelOpen) positionPanel();
-    if (config.puppyEnabled && pup.state !== 'drag') {
-      pup.homeY = clamp(pup.homeY ?? defaultPupY(), 12, Math.max(12, win.innerHeight - 74));
-      pup.y = pup.homeY;
-      pup.x = clamp(pup.x, 8, Math.max(8, win.innerWidth - 78));
-      drawPuppyScene();
-      if (pupBagOpen) positionPupBag();
+    if (!isTbKeyboardInputActive()) {
+      if (panelOpen) positionPanel();
+      if (config.puppyEnabled && pup.state !== 'drag') {
+        pup.homeY = clamp(pup.homeY ?? defaultPupY(), 12, Math.max(12, win.innerHeight - 74));
+        pup.y = pup.homeY;
+        pup.x = clamp(pup.x, 8, Math.max(8, win.innerWidth - 78));
+        drawPuppyScene();
+        if (pupBagOpen) positionPupBag();
+      }
     }
   };
   resizeCanvas();
@@ -46765,7 +46993,7 @@
     panel.dataset.fname = fname;
     panel.style.boxShadow = '5px 5px 0 rgba(59,42,34,0.28)';
 
-    const dmSafeTop = win.innerWidth <= 600 ? 60 : 52;
+    const dmSafeTop = getSafeStatusBarTop();
     const savedRect = config.puppyDmRect || {};
     const pW = typeof savedRect.width === 'number' ? clamp(savedRect.width, 240, Math.min(440, win.innerWidth - 16)) : Math.min(296, win.innerWidth - 16);
     const maxAvailH = Math.max(240, win.innerHeight - dmSafeTop - 16);
@@ -46797,7 +47025,7 @@
           <button type="button" id="st-dm-close" class="st-px-btn" style="width:22px;height:20px;padding:0;font-size:11px;line-height:1;" title="关闭">×</button>
         </div>
       </div>
-      <div id="st-dm-settings-panel" style="display:none;flex-direction:column;gap:6px;padding:7px 8px;border-bottom:2px dashed var(--px-border,#bfa4ae);background:var(--px-bg,#faf6f7);font-size:10px;flex-shrink:0;">
+      <div id="st-dm-settings-panel" style="display:none;flex-direction:column;gap:6px;padding:7px 8px;border-bottom:2px dashed var(--px-border,#bfa4ae);background:var(--px-bg,#faf6f7);font-size:10px;flex-shrink:0;max-height:56%;overflow-y:auto;">
         <div style="display:flex;align-items:center;gap:4px;">
           <span style="flex-shrink:0;font-weight:700;">备注</span>
           <input type="text" id="st-dm-rmk-inp" maxlength="14" value="${escapeHtmlSimple((config.puppyFriendRemarks && config.puppyFriendRemarks[fid]) || '')}" placeholder="留空恢复原昵称(${escapeHtmlSimple(fname)})" style="flex:1;min-width:0;height:22px !important;min-height:22px !important;font-size:10px !important;" />
@@ -46870,7 +47098,7 @@
           <button type="button" id="st-dm-act-clear" class="st-px-btn" style="height:21px;font-size:9.5px;padding:0 2px;color:#a94442;">清空记录</button>
         </div>
       </div>
-      <div id="st-dm-msg-list" style="flex:1;overflow-y:auto;padding:10px 10px 6px;box-sizing:border-box;background:var(--px-bg-soft,rgba(255,255,255,0.45));"></div>
+      <div id="st-dm-msg-list" style="flex:1;min-height:0;overflow-y:auto;padding:10px 10px 6px;box-sizing:border-box;background:var(--px-bg-soft,rgba(255,255,255,0.45));"></div>
       <div id="st-dm-sticker-wrap" style="display:none;flex-direction:column;border-top:2px dashed var(--px-border,#bfa4ae);background:var(--px-bg,#faf6f7);flex-shrink:0;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 6px 2px;font-size:9.5px;">
           <div style="display:flex;align-items:center;gap:3px;flex-wrap:wrap;">
@@ -67725,7 +67953,7 @@
 
     const persistKey = String(opts.persistKey || boxEl.id || (boxEl.parentElement && boxEl.parentElement.id) || '').trim();
     const saveBoxRect = () => {
-      if (!persistKey) return;
+      if (!persistKey || boxEl._stKbOrig || isTbKeyboardInputActive()) return;
       try {
         const r = boxEl.getBoundingClientRect();
         if (r.width < 80 || r.height < 60) return;
@@ -67762,7 +67990,7 @@
       boxEl.style.transform = 'none';
     };
     const clampIntoSafeView = () => {
-      if (lockKb && isKeyboardOpen()) return;
+      if (boxEl._stKbOrig || isTbKeyboardInputActive() || (lockKb && isKeyboardOpen())) return;
       const r = boxEl.getBoundingClientRect();
       if (r.width < 60 || r.height < 40) return;
       const stp = getSafeTop(), vw = getVw(), vh = getVh();
