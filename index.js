@@ -13901,23 +13901,7 @@
         mask.style.paddingBottom = '8px';
         mask.style.overflowY = 'auto';
 
-        if (box) {
-          if (!box._stKbOrig) {
-            const br = box.getBoundingClientRect();
-            box._stKbOrig = {
-              top: box.style.top, left: box.style.left, bottom: box.style.bottom,
-              height: box.style.height, maxHeight: box.style.maxHeight,
-              paddingTop: box.style.paddingTop, paddingBottom: box.style.paddingBottom,
-              overflowY: box.style.overflowY, transform: box.style.transform,
-              rectTop: br.top, rectH: br.height,
-            };
-          }
-          box.dataset.stKbAdapted = '1';
-          kbAdaptedEls.add(box);
-          keep.add(box);
-          box.style.maxHeight = `${Math.max(150, vvH - padTop - 16)}px`;
-          box.style.overflowY = 'auto';
-        }
+        // 保持弹窗原始尺寸不被挤压，仅允许外层遮罩滚动并确保输入框可见
         restoreAllKbAdaptedExcept(keep);
         ensureInputVisibleInContainer(ae, box || mask, availTop, availBottom);
         return;
@@ -13952,15 +13936,20 @@
 
       const origTop = pop._stKbOrig.rectTop;
       const origH = Math.max(140, pop._stKbOrig.rectH || 280);
-      const targetH = Math.min(origH, availH);
-      const newTop = clamp(origTop, availTop, Math.max(availTop, availBottom - targetH));
+      // 锁定原始高度，防止 100vh 随键盘弹出缩小时把正常窗口挤扁
+      pop.style.height = pop._stKbOrig.height || `${Math.round(origH)}px`;
+      pop.style.maxHeight = `${Math.max(Math.round(origH), Math.round(kbBaseFullH))}px`;
 
-      pop.style.top = `${Math.round(newTop)}px`;
-      pop.style.maxHeight = `${Math.round(availH)}px`;
-      if (origH > availH) {
-        pop.style.height = `${Math.round(availH)}px`;
+      // 仅在当前输入框真的会被键盘挡住时，才整体上移窗口把输入框露出来；不挡住就不动
+      const aeRNow = ae.getBoundingClientRect();
+      const curPopTop = pop.getBoundingClientRect().top;
+      const inputBotInOrig = origTop + (aeRNow.bottom - curPopTop);
+      if (inputBotInOrig > availBottom - 8) {
+        const shiftUp = inputBotInOrig - (availBottom - 8);
+        const newTop = Math.max(availTop, origTop - shiftUp);
+        pop.style.top = `${Math.round(newTop)}px`;
       } else {
-        pop.style.height = pop._stKbOrig.height;
+        pop.style.top = `${Math.round(origTop)}px`;
       }
 
       if (pop.id === 'st-tb-dm-panel' && ae.id === 'st-dm-inp') {
@@ -62758,7 +62747,8 @@
           }
           const rkAfter = getJobRankInfo(jObj);
           const promoted = rkAfter.lv > rkBefore.lv;
-          const newlyMaster = grantJobMasterRewardsIfEligible();
+          let newlyMaster = [];
+          try { newlyMaster = grantJobMasterRewardsIfEligible() || []; } catch (_) {}
           if (messedUp) {
             config.puppyStats.jobFailCount = (config.puppyStats.jobFailCount || 0) + 1;
           }
@@ -62766,24 +62756,28 @@
           config.puppyJob = null;
           try { if (typeof scheduleCloudPupPush === 'function') scheduleCloudPupPush(); } catch (_) {}
           config.puppyJobCooldownUntil = Date.now() + (failType === 'pause' ? 3600000 : (failType === 'deduct' ? 1200000 : normalRestMs)) + darkCdExtra;
-          saveConfig();
-          checkPupAchievements();
-          if (pup.state !== 'drag' && pup.state !== 'sleep') setPuppyState(messedUp ? 'speechless' : (promoted ? 'love_firework' : 'happy'), 110);
-          logDiaryEvent(
-            failType === 'pause'
-              ? `在${jObj.name}状态不佳被店长暂停打工休息，领回${totalWage}币`
-              : (failType === 'deduct'
-                ? `在${jObj.name}打工搞砸被扣${penalty}币，实领${totalWage}币`
-                : `在${jObj.name}打工赚了${totalWage}币${gotTip ? `（含小费${tip}币）` : ''}`)
-          );
-          showPuppyBubble(
-            failType === 'pause'
-              ? `呜，在${jObj.name}被店长暂停休息一会儿，先领回 ${totalWage} 币`
-              : (failType === 'deduct'
-                ? `呜，在${jObj.name}不小心搞砸被扣了 ${penalty} 币，只领回 ${totalWage} 币`
-                : (promoted ? getPersExtra('jobPromote', { shop: jObj.name, lv: rkAfter.lv, title: rkAfter.title, wage: totalWage }) : getPersTalk('jobBack', totalWage))),
-            3400
-          );
+          try { saveConfig(); } catch (_) {}
+          try { checkPupAchievements(); } catch (_) {}
+          try { if (pup.state !== 'drag' && pup.state !== 'sleep') setPuppyState(messedUp ? 'speechless' : (promoted ? 'love_firework' : 'happy'), 110); } catch (_) {}
+          try {
+            logDiaryEvent(
+              failType === 'pause'
+                ? `在${jObj.name}状态不佳被店长暂停打工休息，领回${totalWage}币`
+                : (failType === 'deduct'
+                  ? `在${jObj.name}打工搞砸被扣${penalty}币，实领${totalWage}币`
+                  : `在${jObj.name}打工赚了${totalWage}币${gotTip ? `（含小费${tip}币）` : ''}`)
+            );
+          } catch (_) {}
+          try {
+            showPuppyBubble(
+              failType === 'pause'
+                ? `呜，在${jObj.name}被店长暂停休息一会儿，先领回 ${totalWage} 币`
+                : (failType === 'deduct'
+                  ? `呜，在${jObj.name}不小心搞砸被扣了 ${penalty} 币，只领回 ${totalWage} 币`
+                  : (promoted ? getPersExtra('jobPromote', { shop: jObj.name, lv: rkAfter.lv, title: rkAfter.title, wage: totalWage }) : getPersTalk('jobBack', totalWage))),
+              3400
+            );
+          } catch (_) {}
           const promoHtml = promoted ? `<div style="font-size:11px;font-weight:700;color:#b8456c;margin-top:3px;">恭喜晋升本店 Lv.${rkAfter.lv}【${rkAfter.title}】! 基础工资升至 ${rkAfter.wage[0]}~${rkAfter.wage[1]} 币!</div>` : '';
           if (promoted) {
             try {
@@ -62850,11 +62844,17 @@
           }, 16);
           } catch (_) {
             try {
-              const fbWage = 12;
+              const rkFb = getJobRankInfo(jObj);
+              const fbMin = Number(rkFb.wage?.[0]) || 6;
+              const fbMax = Number(rkFb.wage?.[1]) || fbMin;
+              const fbWage = fbMin + Math.floor(Math.random() * (fbMax - fbMin + 1));
               config.puppyCoins = (config.puppyCoins || 0) + fbWage;
               config.puppyJob = null;
-              config.puppyJobCooldownUntil = Date.now() + 600000;
+              config.puppyJobCooldownUntil = Date.now() + (rkFb.restMs || 600000);
               saveConfig();
+              statusEl.innerHTML = `<div style="font-weight:700;color:#8c4e1f;margin-bottom:4px;">[${jObj.name} Lv.${rkFb.lv} 结算小剧场]</div><div style="font-size:11px;line-height:1.5;margin-bottom:5px;">${getPupName()} 认真完成了今天的【${jObj.name}】班次~</div><div style="font-size:11px;font-weight:700;">实发入账 +${fbWage}币</div>`;
+              _lastJobResultHtml = statusEl.innerHTML;
+              _lastJobResultCdUntil = config.puppyJobCooldownUntil || 0;
               updatePupStatBars();
               renderJobPanel();
               showPuppyBubble(`领回打工工资 +${fbWage} 币啦~`, 2600);
