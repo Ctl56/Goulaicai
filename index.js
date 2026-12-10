@@ -4854,18 +4854,6 @@
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
-    #st-tb-imm-hotzone::after {
-      content: '';
-      position: absolute;
-      left: 50%;
-      bottom: max(6px, env(safe-area-inset-bottom, 0px));
-      transform: translateX(-50%);
-      width: 44px;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(150, 150, 160, 0.36);
-      pointer-events: none;
-    }
     html.st-tb-immersive:not(.st-tb-imm-show-input) #st-tb-imm-hotzone {
       display: block;
     }
