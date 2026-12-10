@@ -5271,6 +5271,37 @@
       line-height: 28px !important;
       box-sizing: border-box !important;
     }
+    #st-tb-root input[type="color"].st-tb-round-color {
+      width: 22px !important;
+      height: 22px !important;
+      min-width: 22px !important;
+      max-width: 22px !important;
+      min-height: 22px !important;
+      max-height: 22px !important;
+      flex: 0 0 22px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border-radius: 50% !important;
+      border: 1.5px solid var(--tb-border, rgba(128,128,128,0.35)) !important;
+      background: transparent !important;
+      overflow: hidden !important;
+      cursor: pointer !important;
+      -webkit-appearance: none !important;
+      appearance: none !important;
+      box-sizing: border-box !important;
+    }
+    #st-tb-root input[type="color"].st-tb-round-color::-webkit-color-swatch-wrapper {
+      padding: 0 !important;
+      border-radius: 50% !important;
+    }
+    #st-tb-root input[type="color"].st-tb-round-color::-webkit-color-swatch {
+      border: none !important;
+      border-radius: 50% !important;
+    }
+    #st-tb-root input[type="color"].st-tb-round-color::-moz-color-swatch {
+      border: none !important;
+      border-radius: 50% !important;
+    }
     #st-tb-quick-dock.open {
       flex-direction: row !important;
       flex-wrap: wrap;
@@ -6035,18 +6066,18 @@
       pointer-events: none !important;
     }
     html[data-st-mask-dark="1"] body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
-      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(215, 220, 232, 0.52) !important;
-      background: rgba(255, 255, 255, 0.11) !important;
-      background-color: rgba(255, 255, 255, 0.11) !important;
-      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
-      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(205, 210, 224, 0.58) !important;
+      background: rgba(22, 22, 28, 0.28) !important;
+      background-color: rgba(22, 22, 28, 0.28) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       border: none !important;
       box-shadow: none !important;
     }
     html[data-st-mask-dark="1"] body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed)::after {
-      background: rgba(255, 255, 255, 0.13) !important;
-      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
-      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      background: rgba(28, 28, 36, 0.26) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
     }
     html body span.st-tb-mask.st-tb-mask.st-tb-mask.revealed::after {
       display: none !important;
@@ -11489,15 +11520,13 @@
             </label>
             <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--tb-border);">
               <div class="st-tb-label" style="margin-bottom:5px;">
-                <span>心理 / 对话 / 引用 / 加粗样式</span>
+                <span>心理 / 对话样式</span>
                 <button class="st-tb-mini-btn" id="st-tb-relem-toggle" type="button">展开</button>
               </div>
               <div id="st-tb-relem-body" style="display:none;flex-direction:column;gap:7px;">
-                <div class="st-tb-grid-2" id="st-tb-relem-tabs" style="grid-template-columns:repeat(4,1fr);gap:4px;">
+                <div class="st-tb-grid-2" id="st-tb-relem-tabs" style="grid-template-columns:repeat(2,1fr);gap:5px;">
                   <button class="st-tb-mini-btn active" data-relem="em" type="button">心理</button>
                   <button class="st-tb-mini-btn" data-relem="quote" type="button">对话</button>
-                  <button class="st-tb-mini-btn" data-relem="bq" type="button">引用</button>
-                  <button class="st-tb-mini-btn" data-relem="strong" type="button">加粗</button>
                 </div>
                 <div id="st-tb-relem-editor" style="display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:8px;background:var(--tb-surface);border:1px solid var(--tb-border);"></div>
               </div>
@@ -12959,36 +12988,61 @@
       }
     }
 
-    // 正文元素精细样式（心理/斜体、对话/引号、引用块、加粗）
+    const parseSignedDecimal = (val) => {
+      const s = String(val ?? '').trim();
+      if (!s || s === '-' || s === '.') return null;
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : null;
+    };
+
+    // 正文元素精细样式（心理 / 对话：覆盖 <q> 及「...」『...』“...”）
     const elemSelMap = {
-      em: 'html body #chat .mes .mes_text em, html body #chat .mes .mes_text i',
-      quote: 'html body #chat .mes .mes_text q',
-      bq: 'html body #chat .mes .mes_text blockquote, html body #chat .mes .mes_text blockquote p',
-      strong: 'html body #chat .mes .mes_text strong, html body #chat .mes .mes_text b',
+      em: ['html body #chat .mes .mes_text em', 'html body #chat .mes .mes_text i'],
+      quote: ['html body #chat .mes .mes_text q', 'html body #chat .mes .mes_text span.st-tb-dlg'],
     };
     const rStyles = (config.readElemStyles && typeof config.readElemStyles === 'object') ? config.readElemStyles : {};
     Object.keys(elemSelMap).forEach((key) => {
       const cfg = rStyles[key];
       if (!cfg || typeof cfg !== 'object') return;
+      const sels = elemSelMap[key];
       const decls = [];
       if (cfg.color && /^#[0-9a-f]{6}$/i.test(cfg.color)) {
         decls.push(`color: ${cfg.color} !important; -webkit-text-fill-color: ${cfg.color} !important;`);
-      }
-      if (cfg.bgColor && /^#[0-9a-f]{6}$/i.test(cfg.bgColor)) {
-        const bgOp = cfg.bgOpacity !== undefined && cfg.bgOpacity !== '' ? clamp(Number(cfg.bgOpacity) / 100, 0.05, 1) : 0.18;
-        const rgba = hexToRgbaSafe(cfg.bgColor, bgOp);
-        if (rgba) decls.push(`background: ${rgba} !important; background-color: ${rgba} !important;`);
       }
       const efs = parsePositiveDecimal(cfg.fontSize);
       if (efs !== null && efs > 0) decls.push(`font-size: ${efs}px !important;`);
       if (cfg.fontStyle === 'normal' || cfg.fontStyle === 'italic') decls.push(`font-style: ${cfg.fontStyle} !important;`);
       if (cfg.fontWeight && ['300', '400', '600', '700'].includes(String(cfg.fontWeight))) decls.push(`font-weight: ${cfg.fontWeight} !important;`);
+
+      const hasBg = Boolean(cfg.bgColor && /^#[0-9a-f]{6}$/i.test(cfg.bgColor));
       const rad = parsePositiveDecimal(cfg.radius);
-      if (rad !== null) decls.push(`border-radius: ${rad}px !important;`);
-      const pad = parsePositiveDecimal(cfg.pad);
-      if (pad !== null) {
-        decls.push(key === 'bq' ? `padding: ${pad}px ${Math.round(pad * 1.3)}px !important;` : `padding: ${Math.max(0, Math.round(pad * 0.4))}px ${pad}px !important;`);
+      const py = parseSignedDecimal(cfg.padY);
+      const px = parseSignedDecimal(cfg.padX);
+
+      if (hasBg) {
+        const bgOp = cfg.bgOpacity !== undefined && cfg.bgOpacity !== '' ? clamp(Number(cfg.bgOpacity) / 100, 0.05, 1) : 0.18;
+        const rgba = hexToRgbaSafe(cfg.bgColor, bgOp);
+        const effPy = py !== null ? clamp(py, -10, 20) : 0;
+        const effPx = px !== null ? clamp(px, -10, 24) : 2;
+        const effRad = rad !== null ? clamp(rad, 0, 24) : 4;
+        if (rgba) {
+          if (effPy < 0 || effPx < 0) {
+            decls.push(`position: relative !important; z-index: 0 !important; background: transparent !important;`);
+            const beforeSels = sels.map(s => `${s}::before`).join(', ');
+            parts.push(`${beforeSels} { content: "" !important; position: absolute !important; z-index: -1 !important; pointer-events: none !important; top: calc(0px - ${effPy}px) !important; bottom: calc(0px - ${effPy}px) !important; left: calc(0px - ${effPx}px) !important; right: calc(0px - ${effPx}px) !important; border-radius: ${effRad}px !important; background: ${rgba} !important; }`);
+          } else {
+            decls.push(`background: ${rgba} !important; background-color: ${rgba} !important; border-radius: ${effRad}px !important; padding: ${effPy}px ${effPx}px !important; box-decoration-break: clone; -webkit-box-decoration-break: clone;`);
+          }
+        }
+      } else {
+        if (rad !== null) decls.push(`border-radius: ${clamp(rad, 0, 24)}px !important;`);
+        if (py !== null || px !== null) {
+          const effPy = py !== null ? clamp(py, -10, 20) : 0;
+          const effPx = px !== null ? clamp(px, -10, 24) : 0;
+          if (effPy >= 0 && effPx >= 0) decls.push(`padding: ${effPy}px ${effPx}px !important;`);
+        }
       }
+
       const accCol = (cfg.accentColor && /^#[0-9a-f]{6}$/i.test(cfg.accentColor)) ? cfg.accentColor : (cfg.color || 'currentColor');
       if (cfg.deco === 'none') {
         decls.push(`text-decoration: none !important; border-left: none !important;`);
@@ -12999,16 +13053,63 @@
       } else if (cfg.deco === 'wavy') {
         decls.push(`text-decoration: underline wavy ${accCol} !important; text-underline-offset: 3px !important;`);
       } else if (cfg.deco === 'leftbar') {
-        decls.push(`border-left: 3px solid ${accCol} !important; padding-left: ${pad !== null ? Math.max(6, pad) : 8}px !important; display: ${key === 'bq' ? 'block' : 'inline-block'} !important;`);
+        decls.push(`border-left: 3px solid ${accCol} !important; padding-left: 7px !important; display: inline-block !important;`);
       }
       if (decls.length) {
-        parts.push(`${elemSelMap[key]} { ${decls.join(' ')} }`);
+        parts.push(`${sels.join(', ')} { ${decls.join(' ')} }`);
       }
     });
 
     if (doc.body) doc.body.appendChild(readStyleEl);
     else if (readStyleEl.parentNode) doc.head.appendChild(readStyleEl);
     readStyleEl.textContent = parts.join('\n');
+    if (typeof syncDialogueQuoteSpans === 'function') syncDialogueQuoteSpans();
+  };
+
+  // 自动识别「...」/『...』/“...”对话引号（当用户设置了对话样式时增量包裹 .st-tb-dlg，不破坏段评脚本与打码）
+  const hasActiveQuoteStyle = () => {
+    const q = config.readElemStyles?.quote;
+    return Boolean(q && typeof q === 'object' && Object.keys(q).some(k => q[k] !== '' && q[k] !== null && q[k] !== undefined));
+  };
+  const syncDialogueQuoteSpans = () => {
+    try {
+      if (!hasActiveQuoteStyle()) return;
+      const dlgRegex = /(「[^「」\n]{1,400}」|『[^『』\n]{1,400}』|“[^“”\n]{1,400}”)/g;
+      const chatNodes = doc.querySelectorAll('#chat .mes .mes_text p');
+      chatNodes.forEach(pEl => {
+        const walker = doc.createTreeWalker(pEl, NodeFilter.SHOW_TEXT, {
+          acceptNode: (node) => {
+            if (!node.nodeValue || !/[「『“]/.test(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+            const pe = node.parentElement;
+            if (!pe) return NodeFilter.FILTER_REJECT;
+            if (pe.closest && pe.closest('q, .st-tb-dlg, .st-tb-mask, script, style, [class*="jj-"], [id*="jj-"], [class*="danping"], [class*="duanping"]')) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+          },
+        });
+        const hits = [];
+        let n;
+        while ((n = walker.nextNode())) {
+          dlgRegex.lastIndex = 0;
+          if (dlgRegex.test(n.nodeValue)) hits.push(n);
+        }
+        hits.forEach(tn => {
+          const txt = tn.nodeValue;
+          dlgRegex.lastIndex = 0;
+          let last = 0, m;
+          const frag = doc.createDocumentFragment();
+          while ((m = dlgRegex.exec(txt)) !== null) {
+            if (m.index > last) frag.appendChild(doc.createTextNode(txt.slice(last, m.index)));
+            const sp = doc.createElement('span');
+            sp.className = 'st-tb-dlg';
+            sp.textContent = m[0];
+            frag.appendChild(sp);
+            last = m.index + m[0].length;
+          }
+          if (last < txt.length) frag.appendChild(doc.createTextNode(txt.slice(last)));
+          tn.parentNode?.replaceChild(frag, tn);
+        });
+      });
+    } catch (_) {}
   };
 
   // 正文阅读微调配方（主面板与快捷面板完全实时同步，不点保存时不露出输入框）
@@ -15847,17 +15948,23 @@
 
   const detectPageDarkMode = () => {
     try {
-      const parseRgbLum = (bg) => {
-        const m = String(bg || '').match(/rgba?\((\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\)/i);
+      const parseRgbLum = (col, minAlpha = 0.2) => {
+        const m = String(col || '').match(/rgba?\((\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\)/i);
         if (!m) return null;
         const a = m[4] !== undefined ? parseFloat(m[4]) : 1;
-        if (a < 0.2) return null;
+        if (a < minAlpha) return null;
         return (0.299 * Number(m[1]) + 0.587 * Number(m[2]) + 0.114 * Number(m[3])) / 255;
       };
+      // 优先检测正文文字亮度：深色/夜间主题（含壁纸与透明玻璃卡片）文字一定是亮色
+      const txtEl = doc.querySelector('#chat .mes .mes_text p') || doc.querySelector('#chat .mes .mes_text') || doc.body;
+      if (txtEl) {
+        const tLum = parseRgbLum(win.getComputedStyle(txtEl).color, 0.3);
+        if (tLum !== null) return tLum > 0.52;
+      }
       const probes = [doc.querySelector('#chat .mes .mes_block'), doc.querySelector('#chat .mes'), doc.getElementById('chat'), doc.getElementById('sheld'), doc.body];
       for (const el of probes) {
         if (!el) continue;
-        const lum = parseRgbLum(win.getComputedStyle(el).backgroundColor);
+        const lum = parseRgbLum(win.getComputedStyle(el).backgroundColor, 0.2);
         if (lum !== null) return lum < 0.45;
       }
       if (win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)').matches) return true;
@@ -15903,8 +16010,8 @@
       span.style.setProperty('text-shadow', 'none', 'important');
       span.style.setProperty('-webkit-text-stroke', '0 transparent', 'important');
     } else if (st === 'frosted') {
-      const fBg = isDark ? 'rgba(255, 255, 255, 0.11)' : 'rgba(255, 255, 255, 0.24)';
-      const fShadow = isDark ? '0 0 var(--st-mask-blur, 6px) rgba(215, 220, 232, 0.52)' : '0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55)';
+      const fBg = isDark ? 'rgba(22, 22, 28, 0.28)' : 'rgba(255, 255, 255, 0.24)';
+      const fShadow = isDark ? '0 0 var(--st-mask-blur, 6px) rgba(205, 210, 224, 0.58)' : '0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55)';
       span.style.setProperty('position', 'relative', 'important');
       span.style.setProperty('display', 'inline-block', 'important');
       span.style.setProperty('color', 'transparent', 'important');
@@ -16003,12 +16110,12 @@
       pointer-events: none !important;
     }
     html[data-st-mask-dark="1"] body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
-      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(215, 220, 232, 0.52) !important;
-      background: rgba(255, 255, 255, 0.11) !important;
-      background-color: rgba(255, 255, 255, 0.11) !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(205, 210, 224, 0.58) !important;
+      background: rgba(22, 22, 28, 0.28) !important;
+      background-color: rgba(22, 22, 28, 0.28) !important;
     }
     html[data-st-mask-dark="1"] body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed)::after {
-      background: rgba(255, 255, 255, 0.13) !important;
+      background: rgba(28, 28, 36, 0.26) !important;
     }
     html body span.st-tb-mask.st-tb-mask.st-tb-mask.revealed::after { display: none !important; }
     html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="custom"]:not(.revealed) {
@@ -18107,7 +18214,7 @@
       const isOwnNode = (n) => {
         if (!n || !n.classList) return false;
         for (const cls of n.classList) {
-          if (cls.startsWith('st-gl-rc-') || cls === 'st-tb-mask' || cls === 'st-tb-rep') return true;
+          if (cls.startsWith('st-gl-rc-') || cls === 'st-tb-mask' || cls === 'st-tb-rep' || cls === 'st-tb-dlg') return true;
         }
         return false;
       };
@@ -18152,11 +18259,16 @@
         !isOwnNode(m.target) &&
         Array.from(m.addedNodes).some(n => !isOwnNode(n))
       );
-      if (hasNonOwnAdded && activeStatusFontPayload) {
-        setTimeout(() => {
-          try { syncStatusFontToAllIframes(); } catch (_) {}
-          try { syncStatusFontInlinePass(); } catch (_) {}
-        }, 160);
+      if (hasNonOwnAdded) {
+        if (activeStatusFontPayload) {
+          setTimeout(() => {
+            try { syncStatusFontToAllIframes(); } catch (_) {}
+            try { syncStatusFontInlinePass(); } catch (_) {}
+          }, 160);
+        }
+        if (hasActiveQuoteStyle()) {
+          setTimeout(() => { try { syncDialogueQuoteSpans(); } catch (_) {} }, 220);
+        }
       }
       if (!config.maskEnabled && !config.textReplaceEnabled) return;
       if (hasNonOwnAdded) scheduleMask();
@@ -68773,157 +68885,184 @@
   if (sidePadCharInput) bindDecimalInput(sidePadCharInput, 'sidePaddingChar');
   if (sidePadUserInput) bindDecimalInput(sidePadUserInput, 'sidePaddingUser');
 
-  // 正文元素样式编辑器（心理 / 对话 / 引用 / 加粗）
-  const relemToggleBtn = root.querySelector('#st-tb-relem-toggle');
-  const relemBodyEl = root.querySelector('#st-tb-relem-body');
-  const relemTabsEl = root.querySelector('#st-tb-relem-tabs');
-  const relemEditorEl = root.querySelector('#st-tb-relem-editor');
-  let activeRelemKey = 'em';
+  // 正文元素样式编辑器（心理 / 对话，主面板与快捷面板共享实时同步）
+  const relemSyncRegistry = [];
   const ensureRelemObj = (k) => {
     if (!config.readElemStyles || typeof config.readElemStyles !== 'object') config.readElemStyles = {};
     if (!config.readElemStyles[k] || typeof config.readElemStyles[k] !== 'object') config.readElemStyles[k] = {};
     return config.readElemStyles[k];
   };
-  function renderReadElemEditor() {
-    if (!relemEditorEl) return;
-    const cur = (config.readElemStyles && config.readElemStyles[activeRelemKey]) ? config.readElemStyles[activeRelemKey] : {};
-    const names = { em: '心理 / 斜体 (*...*)', quote: '对话 / 引号 (“...”)', bq: '引用块 (> ...)', strong: '加粗 (**...**)' };
-    const colVal = /^#[0-9a-f]{6}$/i.test(cur.color || '') ? cur.color : '#666666';
-    const bgVal = /^#[0-9a-f]{6}$/i.test(cur.bgColor || '') ? cur.bgColor : '#888888';
-    const accVal = /^#[0-9a-f]{6}$/i.test(cur.accentColor || '') ? cur.accentColor : '#888888';
-    const bgOp = cur.bgOpacity !== undefined && cur.bgOpacity !== '' ? clamp(Number(cur.bgOpacity), 5, 100) : 18;
-    relemEditorEl.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;">
-        <span>${names[activeRelemKey] || activeRelemKey}</span>
-        <button type="button" class="st-tb-mini-btn" id="st-relem-reset-one" style="height:21px;padding:0 6px;font-size:10.5px;">重置本项</button>
-      </div>
-      <div class="st-tb-row" style="gap:5px;margin-bottom:0;">
-        <span style="font-size:11px;opacity:0.8;white-space:nowrap;">文字色</span>
-        <input type="color" id="st-relem-col" value="${colVal}" style="width:28px;height:22px;padding:0;border:none;background:none;cursor:pointer;" />
-        <button type="button" class="st-tb-mini-btn" id="st-relem-col-clr" style="height:22px;padding:0 6px;font-size:10px;">${cur.color ? '清除' : '默认'}</button>
-        <span style="font-size:11px;opacity:0.8;white-space:nowrap;margin-left:auto;">字号</span>
-        <input type="text" inputmode="decimal" class="st-tb-input" id="st-relem-fs" value="${cur.fontSize ?? ''}" placeholder="跟随" style="width:52px;height:24px;font-size:11px;padding:0 5px;" />
-      </div>
-      <div class="st-tb-row" style="gap:5px;margin-bottom:0;">
-        <span style="font-size:11px;opacity:0.8;white-space:nowrap;">背景色</span>
-        <input type="color" id="st-relem-bg" value="${bgVal}" style="width:28px;height:22px;padding:0;border:none;background:none;cursor:pointer;" />
-        <button type="button" class="st-tb-mini-btn" id="st-relem-bg-clr" style="height:22px;padding:0 6px;font-size:10px;">${cur.bgColor ? '无背景' : '未设'}</button>
-        <input type="range" id="st-relem-bgop" min="5" max="100" step="5" value="${bgOp}" style="flex:1;min-width:48px;" title="背景透明度" />
-        <span id="st-relem-bgop-v" style="font-size:10px;opacity:0.75;min-width:28px;text-align:right;">${bgOp}%</span>
-      </div>
-      <div class="st-tb-grid-2" style="gap:5px;">
-        <div class="st-tb-field-box" style="margin:0;">
-          <span>字形</span>
-          <select class="st-tb-select" id="st-relem-style" style="height:24px;font-size:11px;padding:0 5px;">
-            <option value=""${!cur.fontStyle ? ' selected' : ''}>默认</option>
-            <option value="normal"${cur.fontStyle === 'normal' ? ' selected' : ''}>正常（去斜体）</option>
-            <option value="italic"${cur.fontStyle === 'italic' ? ' selected' : ''}>斜体</option>
-          </select>
-        </div>
-        <div class="st-tb-field-box" style="margin:0;">
-          <span>粗细</span>
-          <select class="st-tb-select" id="st-relem-weight" style="height:24px;font-size:11px;padding:0 5px;">
-            <option value=""${!cur.fontWeight ? ' selected' : ''}>默认</option>
-            <option value="300"${String(cur.fontWeight) === '300' ? ' selected' : ''}>细体</option>
-            <option value="400"${String(cur.fontWeight) === '400' ? ' selected' : ''}>正常</option>
-            <option value="600"${String(cur.fontWeight) === '600' ? ' selected' : ''}>半粗</option>
-            <option value="700"${String(cur.fontWeight) === '700' ? ' selected' : ''}>加粗</option>
-          </select>
-        </div>
-        <div class="st-tb-field-box" style="margin:0;">
-          <span>装饰样式</span>
-          <select class="st-tb-select" id="st-relem-deco" style="height:24px;font-size:11px;padding:0 5px;">
-            <option value=""${!cur.deco ? ' selected' : ''}>默认</option>
-            <option value="none"${cur.deco === 'none' ? ' selected' : ''}>无装饰</option>
-            <option value="underline"${cur.deco === 'underline' ? ' selected' : ''}>实线下划线</option>
-            <option value="dashed"${cur.deco === 'dashed' ? ' selected' : ''}>虚线下划线</option>
-            <option value="wavy"${cur.deco === 'wavy' ? ' selected' : ''}>波浪下划线</option>
-            <option value="leftbar"${cur.deco === 'leftbar' ? ' selected' : ''}>左侧竖线</option>
-          </select>
-        </div>
-        <div class="st-tb-field-box" style="margin:0;">
-          <span>线条/装饰色</span>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <input type="color" id="st-relem-acc" value="${accVal}" style="width:28px;height:22px;padding:0;border:none;background:none;cursor:pointer;" />
-            <button type="button" class="st-tb-mini-btn" id="st-relem-acc-clr" style="height:22px;padding:0 5px;font-size:10px;">${cur.accentColor ? '清除' : '默认'}</button>
-          </div>
-        </div>
-        <div class="st-tb-field-box" style="margin:0;">
-          <span>圆角 (px)</span>
-          <input type="text" inputmode="decimal" class="st-tb-input" id="st-relem-rad" value="${cur.radius ?? ''}" placeholder="默认" style="height:24px;font-size:11px;padding:0 5px;" />
-        </div>
-        <div class="st-tb-field-box" style="margin:0;">
-          <span>内边距 (px)</span>
-          <input type="text" inputmode="decimal" class="st-tb-input" id="st-relem-pad" value="${cur.pad ?? ''}" placeholder="默认" style="height:24px;font-size:11px;padding:0 5px;" />
-        </div>
-      </div>`;
+  const renderAllReadElemEditors = () => {
+    relemSyncRegistry.forEach(fn => { try { fn(); } catch (_) {} });
+  };
+  function renderReadElemEditor() { renderAllReadElemEditors(); }
 
-    const setField = (k, v, rerender = false) => {
-      const o = ensureRelemObj(activeRelemKey);
-      if (v === '' || v === null || v === undefined) delete o[k];
-      else o[k] = v;
-      saveConfig();
-      applyReadingStyle();
-      if (rerender) renderReadElemEditor();
-    };
-    relemEditorEl.querySelector('#st-relem-col')?.addEventListener('input', (e) => setField('color', e.target.value));
-    relemEditorEl.querySelector('#st-relem-col-clr')?.addEventListener('click', () => setField('color', '', true));
-    relemEditorEl.querySelector('#st-relem-bg')?.addEventListener('input', (e) => setField('bgColor', e.target.value));
-    relemEditorEl.querySelector('#st-relem-bg-clr')?.addEventListener('click', () => setField('bgColor', '', true));
-    relemEditorEl.querySelector('#st-relem-bgop')?.addEventListener('input', (e) => {
-      const v = clamp(Number(e.target.value) || 18, 5, 100);
-      const lb = relemEditorEl.querySelector('#st-relem-bgop-v');
-      if (lb) lb.textContent = `${v}%`;
-      const o = ensureRelemObj(activeRelemKey);
-      o.bgOpacity = v;
-      if (!o.bgColor) o.bgColor = relemEditorEl.querySelector('#st-relem-bg')?.value || '#888888';
-      saveConfig();
-      applyReadingStyle();
-    });
-    relemEditorEl.querySelector('#st-relem-fs')?.addEventListener('input', (e) => {
-      const c = e.target.value.replace(/[^\d.]/g, '');
-      if (c !== e.target.value) e.target.value = c;
-      setField('fontSize', c);
-    });
-    relemEditorEl.querySelector('#st-relem-style')?.addEventListener('change', (e) => setField('fontStyle', e.target.value));
-    relemEditorEl.querySelector('#st-relem-weight')?.addEventListener('change', (e) => setField('fontWeight', e.target.value));
-    relemEditorEl.querySelector('#st-relem-deco')?.addEventListener('change', (e) => setField('deco', e.target.value));
-    relemEditorEl.querySelector('#st-relem-acc')?.addEventListener('input', (e) => setField('accentColor', e.target.value));
-    relemEditorEl.querySelector('#st-relem-acc-clr')?.addEventListener('click', () => setField('accentColor', '', true));
-    relemEditorEl.querySelector('#st-relem-rad')?.addEventListener('input', (e) => {
-      const c = e.target.value.replace(/[^\d.]/g, '');
-      if (c !== e.target.value) e.target.value = c;
-      setField('radius', c);
-    });
-    relemEditorEl.querySelector('#st-relem-pad')?.addEventListener('input', (e) => {
-      const c = e.target.value.replace(/[^\d.]/g, '');
-      if (c !== e.target.value) e.target.value = c;
-      setField('pad', c);
-    });
-    relemEditorEl.querySelector('#st-relem-reset-one')?.addEventListener('click', () => {
-      if (config.readElemStyles && config.readElemStyles[activeRelemKey]) delete config.readElemStyles[activeRelemKey];
-      saveConfig();
-      applyReadingStyle();
-      renderReadElemEditor();
-    });
-  }
-  if (relemToggleBtn && relemBodyEl) {
-    relemToggleBtn.addEventListener('click', () => {
-      const open = relemBodyEl.style.display === 'none';
-      relemBodyEl.style.display = open ? 'flex' : 'none';
-      relemToggleBtn.textContent = open ? '收起' : '展开';
-      if (open) renderReadElemEditor();
-    });
-  }
-  if (relemTabsEl) {
-    relemTabsEl.querySelectorAll('[data-relem]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeRelemKey = btn.dataset.relem || 'em';
-        relemTabsEl.querySelectorAll('[data-relem]').forEach(b => b.classList.toggle('active', b === btn));
-        renderReadElemEditor();
+  const mountReadElemEditor = (toggleBtn, bodyEl, tabsEl, editorEl) => {
+    if (!editorEl) return () => {};
+    let curKey = 'em';
+    const renderSelf = () => {
+      const cur = (config.readElemStyles && config.readElemStyles[curKey]) ? config.readElemStyles[curKey] : {};
+      const names = { em: '心理 (*...*)', quote: '对话 (“...” / 「...」 / 『...』)' };
+      const colVal = /^#[0-9a-f]{6}$/i.test(cur.color || '') ? cur.color : '#666666';
+      const bgVal = /^#[0-9a-f]{6}$/i.test(cur.bgColor || '') ? cur.bgColor : '#888888';
+      const accVal = /^#[0-9a-f]{6}$/i.test(cur.accentColor || '') ? cur.accentColor : '#888888';
+      const bgOp = cur.bgOpacity !== undefined && cur.bgOpacity !== '' ? clamp(Number(cur.bgOpacity), 5, 100) : 18;
+      editorEl.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;">
+          <span>${names[curKey] || curKey}</span>
+          <button type="button" class="st-tb-mini-btn st-relem-reset-one" style="height:21px;padding:0 6px;font-size:10.5px;">重置本项</button>
+        </div>
+        <div class="st-tb-row" style="gap:6px;margin-bottom:0;align-items:center;">
+          <span style="font-size:11px;opacity:0.8;white-space:nowrap;">文字色</span>
+          <input type="color" class="st-tb-round-color st-relem-col" value="${colVal}" />
+          <button type="button" class="st-tb-mini-btn st-relem-col-clr" style="height:22px;padding:0 6px;font-size:10px;">${cur.color ? '清除' : '默认'}</button>
+          <span style="font-size:11px;opacity:0.8;white-space:nowrap;margin-left:auto;">字号</span>
+          <input type="text" inputmode="decimal" class="st-tb-input st-relem-fs" value="${cur.fontSize ?? ''}" placeholder="跟随" style="width:52px;height:24px !important;min-height:24px !important;line-height:22px !important;font-size:11px;padding:0 5px !important;" />
+        </div>
+        <div class="st-tb-row" style="gap:6px;margin-bottom:0;align-items:center;">
+          <span style="font-size:11px;opacity:0.8;white-space:nowrap;">背景色</span>
+          <input type="color" class="st-tb-round-color st-relem-bg" value="${bgVal}" />
+          <button type="button" class="st-tb-mini-btn st-relem-bg-clr" style="height:22px;padding:0 6px;font-size:10px;">${cur.bgColor ? '无背景' : '未设'}</button>
+          <input type="range" class="st-relem-bgop" min="5" max="100" step="5" value="${bgOp}" style="flex:1;min-width:48px;" title="背景透明度" />
+          <span class="st-relem-bgop-v" style="font-size:10px;opacity:0.75;min-width:28px;text-align:right;">${bgOp}%</span>
+        </div>
+        <div class="st-tb-grid-2" style="gap:5px;">
+          <div class="st-tb-field-box" style="margin:0;">
+            <span>字形</span>
+            <select class="st-tb-select st-relem-style" style="height:24px;font-size:11px;padding:0 5px;">
+              <option value=""${!cur.fontStyle ? ' selected' : ''}>默认</option>
+              <option value="normal"${cur.fontStyle === 'normal' ? ' selected' : ''}>正常（去斜体）</option>
+              <option value="italic"${cur.fontStyle === 'italic' ? ' selected' : ''}>斜体</option>
+            </select>
+          </div>
+          <div class="st-tb-field-box" style="margin:0;">
+            <span>粗细</span>
+            <select class="st-tb-select st-relem-weight" style="height:24px;font-size:11px;padding:0 5px;">
+              <option value=""${!cur.fontWeight ? ' selected' : ''}>默认</option>
+              <option value="300"${String(cur.fontWeight) === '300' ? ' selected' : ''}>细体</option>
+              <option value="400"${String(cur.fontWeight) === '400' ? ' selected' : ''}>正常</option>
+              <option value="600"${String(cur.fontWeight) === '600' ? ' selected' : ''}>半粗</option>
+              <option value="700"${String(cur.fontWeight) === '700' ? ' selected' : ''}>加粗</option>
+            </select>
+          </div>
+          <div class="st-tb-field-box" style="margin:0;">
+            <span>装饰样式</span>
+            <select class="st-tb-select st-relem-deco" style="height:24px;font-size:11px;padding:0 5px;">
+              <option value=""${!cur.deco ? ' selected' : ''}>默认</option>
+              <option value="none"${cur.deco === 'none' ? ' selected' : ''}>无装饰</option>
+              <option value="underline"${cur.deco === 'underline' ? ' selected' : ''}>实线下划线</option>
+              <option value="dashed"${cur.deco === 'dashed' ? ' selected' : ''}>虚线下划线</option>
+              <option value="wavy"${cur.deco === 'wavy' ? ' selected' : ''}>波浪下划线</option>
+              <option value="leftbar"${cur.deco === 'leftbar' ? ' selected' : ''}>左侧竖线</option>
+            </select>
+          </div>
+          <div class="st-tb-field-box" style="margin:0;">
+            <span>线条/装饰色</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="color" class="st-tb-round-color st-relem-acc" value="${accVal}" />
+              <button type="button" class="st-tb-mini-btn st-relem-acc-clr" style="height:22px;padding:0 6px;font-size:10px;">${cur.accentColor ? '清除' : '默认'}</button>
+            </div>
+          </div>
+          <div class="st-tb-field-box" style="margin:0;">
+            <span>背景圆角 (px)</span>
+            <input type="text" inputmode="decimal" class="st-tb-input st-relem-rad" value="${cur.radius ?? ''}" placeholder="默认4" style="height:24px !important;min-height:24px !important;line-height:22px !important;font-size:11px;padding:0 5px !important;" />
+          </div>
+          <div class="st-tb-field-box" style="margin:0;">
+            <span>上下内距 (可负)</span>
+            <input type="text" class="st-tb-input st-relem-py" value="${cur.padY ?? ''}" placeholder="如 -2 或 2" style="height:24px !important;min-height:24px !important;line-height:22px !important;font-size:11px;padding:0 5px !important;" />
+          </div>
+          <div class="st-tb-field-box" style="margin:0;grid-column:span 2;">
+            <span>左右内距 (可负)</span>
+            <input type="text" class="st-tb-input st-relem-px" value="${cur.padX ?? ''}" placeholder="如 -2 或 4" style="height:24px !important;min-height:24px !important;line-height:22px !important;font-size:11px;padding:0 5px !important;" />
+          </div>
+        </div>`;
+
+      const setField = (k, v, rerender = false) => {
+        const o = ensureRelemObj(curKey);
+        if (v === '' || v === null || v === undefined) delete o[k];
+        else o[k] = v;
+        saveConfig();
+        applyReadingStyle();
+        if (rerender) renderAllReadElemEditors();
+      };
+      const cleanSigned = (val) => {
+        let s = String(val || '').replace(/[^\d.-]/g, '');
+        if (s.indexOf('-') > 0) s = s.replace(/-/g, '');
+        else if (s.startsWith('-')) s = '-' + s.slice(1).replace(/-/g, '');
+        return s;
+      };
+      editorEl.querySelector('.st-relem-col')?.addEventListener('input', (e) => setField('color', e.target.value));
+      editorEl.querySelector('.st-relem-col-clr')?.addEventListener('click', () => setField('color', '', true));
+      editorEl.querySelector('.st-relem-bg')?.addEventListener('input', (e) => setField('bgColor', e.target.value));
+      editorEl.querySelector('.st-relem-bg-clr')?.addEventListener('click', () => setField('bgColor', '', true));
+      editorEl.querySelector('.st-relem-bgop')?.addEventListener('input', (e) => {
+        const v = clamp(Number(e.target.value) || 18, 5, 100);
+        const lb = editorEl.querySelector('.st-relem-bgop-v');
+        if (lb) lb.textContent = `${v}%`;
+        const o = ensureRelemObj(curKey);
+        o.bgOpacity = v;
+        if (!o.bgColor) o.bgColor = editorEl.querySelector('.st-relem-bg')?.value || '#888888';
+        saveConfig();
+        applyReadingStyle();
       });
-    });
-  }
+      editorEl.querySelector('.st-relem-fs')?.addEventListener('input', (e) => {
+        const c = e.target.value.replace(/[^\d.]/g, '');
+        if (c !== e.target.value) e.target.value = c;
+        setField('fontSize', c);
+      });
+      editorEl.querySelector('.st-relem-style')?.addEventListener('change', (e) => setField('fontStyle', e.target.value));
+      editorEl.querySelector('.st-relem-weight')?.addEventListener('change', (e) => setField('fontWeight', e.target.value));
+      editorEl.querySelector('.st-relem-deco')?.addEventListener('change', (e) => setField('deco', e.target.value));
+      editorEl.querySelector('.st-relem-acc')?.addEventListener('input', (e) => setField('accentColor', e.target.value));
+      editorEl.querySelector('.st-relem-acc-clr')?.addEventListener('click', () => setField('accentColor', '', true));
+      editorEl.querySelector('.st-relem-rad')?.addEventListener('input', (e) => {
+        const c = e.target.value.replace(/[^\d.]/g, '');
+        if (c !== e.target.value) e.target.value = c;
+        setField('radius', c);
+      });
+      editorEl.querySelector('.st-relem-py')?.addEventListener('input', (e) => {
+        const c = cleanSigned(e.target.value);
+        if (c !== e.target.value) e.target.value = c;
+        setField('padY', c);
+      });
+      editorEl.querySelector('.st-relem-px')?.addEventListener('input', (e) => {
+        const c = cleanSigned(e.target.value);
+        if (c !== e.target.value) e.target.value = c;
+        setField('padX', c);
+      });
+      editorEl.querySelector('.st-relem-reset-one')?.addEventListener('click', () => {
+        if (config.readElemStyles && config.readElemStyles[curKey]) delete config.readElemStyles[curKey];
+        saveConfig();
+        applyReadingStyle();
+        renderAllReadElemEditors();
+      });
+    };
+    if (toggleBtn && bodyEl) {
+      toggleBtn.addEventListener('click', () => {
+        const open = bodyEl.style.display === 'none';
+        bodyEl.style.display = open ? 'flex' : 'none';
+        toggleBtn.textContent = open ? '收起' : '展开';
+        if (open) renderSelf();
+      });
+    }
+    if (tabsEl) {
+      tabsEl.querySelectorAll('[data-relem]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          curKey = btn.dataset.relem || 'em';
+          tabsEl.querySelectorAll('[data-relem]').forEach(b => b.classList.toggle('active', b === btn));
+          renderSelf();
+        });
+      });
+    }
+    relemSyncRegistry.push(renderSelf);
+    return renderSelf;
+  };
+  mountReadElemEditor(
+    root.querySelector('#st-tb-relem-toggle'),
+    root.querySelector('#st-tb-relem-body'),
+    root.querySelector('#st-tb-relem-tabs'),
+    root.querySelector('#st-tb-relem-editor')
+  );
   if (letterSpacingInput) bindDecimalInput(letterSpacingInput, 'letterSpacing');
 
   textIndentCheck.addEventListener('change', () => {
@@ -68956,7 +69095,7 @@
       applyReadingStyle();
       const qPop = root.querySelector('#st-tb-quick-read-pop');
       if (qPop) {
-        ['#st-qr-fs', '#st-qr-lh', '#st-qr-pg', '#st-qr-sp', '#st-qr-ls'].forEach(sel => { const el = qPop.querySelector(sel); if (el) el.value = ''; });
+        ['#st-qr-fs', '#st-qr-lh', '#st-qr-pg', '#st-qr-sp', '#st-qr-sp-char', '#st-qr-sp-user', '#st-qr-ls'].forEach(sel => { const el = qPop.querySelector(sel); if (el) el.value = ''; });
         const qi = qPop.querySelector('#st-qr-indent'); if (qi) qi.checked = false;
       }
       showImmNotice('已重置正文阅读微调');
@@ -80434,17 +80573,34 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
                 <button class="st-tb-mini-btn" id="st-qr-close" type="button">关闭</button>
               </div>
             </div>
+            <div style="display:flex;flex-direction:column;gap:7px;max-height:min(68vh,460px);overflow-y:auto;padding-right:2px;">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字号</span><input class="st-tb-input" id="st-qr-fs" type="text" inputmode="decimal" /></label>
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>行距</span><input class="st-tb-input" id="st-qr-lh" type="text" inputmode="decimal" /></label>
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>段距</span><input class="st-tb-input" id="st-qr-pg" type="text" inputmode="decimal" /></label>
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>边距</span><input class="st-tb-input" id="st-qr-sp" type="text" inputmode="decimal" /></label>
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字距</span><input class="st-tb-input" id="st-qr-ls" type="text" inputmode="decimal" /></label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字号 (px)</span><input class="st-tb-input" id="st-qr-fs" type="text" inputmode="decimal" /></label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>行距 (倍)</span><input class="st-tb-input" id="st-qr-lh" type="text" inputmode="decimal" /></label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>段距 (px)</span><input class="st-tb-input" id="st-qr-pg" type="text" inputmode="decimal" /></label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>通用边距</span><input class="st-tb-input" id="st-qr-sp" type="text" inputmode="decimal" /></label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>Char 边距</span><input class="st-tb-input" id="st-qr-sp-char" type="text" inputmode="decimal" placeholder="留空随通用" /></label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>User 边距</span><input class="st-tb-input" id="st-qr-sp-user" type="text" inputmode="decimal" placeholder="留空随通用" /></label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字距 (px)</span><input class="st-tb-input" id="st-qr-ls" type="text" inputmode="decimal" /></label>
             </div>
             <label class="st-tb-check" style="margin-top:2px;">
               <input type="checkbox" id="st-qr-indent" />
               <span>首行缩进</span>
             </label>
+            <div style="margin-top:2px;padding-top:6px;border-top:1px dashed var(--tb-border);">
+              <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600;margin-bottom:4px;">
+                <span>心理 / 对话样式</span>
+                <button class="st-tb-mini-btn" id="st-qr-relem-toggle" type="button">展开</button>
+              </div>
+              <div id="st-qr-relem-body" style="display:none;flex-direction:column;gap:6px;">
+                <div class="st-tb-grid-2" id="st-qr-relem-tabs" style="grid-template-columns:repeat(2,1fr);gap:5px;">
+                  <button class="st-tb-mini-btn active" data-relem="em" type="button">心理</button>
+                  <button class="st-tb-mini-btn" data-relem="quote" type="button">对话</button>
+                </div>
+                <div id="st-qr-relem-editor" style="display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:8px;background:var(--tb-surface);border:1px solid var(--tb-border);"></div>
+              </div>
+            </div>
+            </div>
             <div id="st-qr-preset-wrap" style="display:none;flex-direction:column;gap:6px;margin-top:4px;">
               <div id="st-qr-preset-sel-row" style="display:none;align-items:center;gap:5px;">
                 <select class="st-tb-select" id="st-qr-preset-sel" style="flex:1;min-width:0;height:28px;margin:0;padding:0 8px;font-size:11.5px;box-sizing:border-box;"></select>
@@ -80488,18 +80644,27 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           bindMirror('#st-qr-lh', '#st-tb-lineheight');
           bindMirror('#st-qr-pg', '#st-tb-paragap');
           bindMirror('#st-qr-sp', '#st-tb-sidepad');
+          bindMirror('#st-qr-sp-char', '#st-tb-sidepad-char');
+          bindMirror('#st-qr-sp-user', '#st-tb-sidepad-user');
           bindMirror('#st-qr-ls', '#st-tb-letterspacing');
           bindMirror('#st-qr-indent', '#st-tb-textindent', true);
+          mountReadElemEditor(
+            pop.querySelector('#st-qr-relem-toggle'),
+            pop.querySelector('#st-qr-relem-body'),
+            pop.querySelector('#st-qr-relem-tabs'),
+            pop.querySelector('#st-qr-relem-editor')
+          );
           bindReadPresetWidget(pop, 'st-qr-preset');
           readPresetSyncCallbacks.push(() => {
-            const mapP = [['#st-qr-fs', '#st-tb-fontsize'], ['#st-qr-lh', '#st-tb-lineheight'], ['#st-qr-pg', '#st-tb-paragap'], ['#st-qr-sp', '#st-tb-sidepad'], ['#st-qr-ls', '#st-tb-letterspacing']];
+            const mapP = [['#st-qr-fs', '#st-tb-fontsize'], ['#st-qr-lh', '#st-tb-lineheight'], ['#st-qr-pg', '#st-tb-paragap'], ['#st-qr-sp', '#st-tb-sidepad'], ['#st-qr-sp-char', '#st-tb-sidepad-char'], ['#st-qr-sp-user', '#st-tb-sidepad-user'], ['#st-qr-ls', '#st-tb-letterspacing']];
             mapP.forEach(([a, b]) => { const ae = pop.querySelector(a), be = root.querySelector(b); if (ae && be) ae.value = be.value; });
             const ai = pop.querySelector('#st-qr-indent'), bi = root.querySelector('#st-tb-textindent');
             if (ai && bi) ai.checked = bi.checked;
+            renderAllReadElemEditors();
           });
         }
         const syncQuickReadPop = () => {
-          const mapPairs = [['#st-qr-fs', '#st-tb-fontsize'], ['#st-qr-lh', '#st-tb-lineheight'], ['#st-qr-pg', '#st-tb-paragap'], ['#st-qr-sp', '#st-tb-sidepad'], ['#st-qr-ls', '#st-tb-letterspacing']];
+          const mapPairs = [['#st-qr-fs', '#st-tb-fontsize'], ['#st-qr-lh', '#st-tb-lineheight'], ['#st-qr-pg', '#st-tb-paragap'], ['#st-qr-sp', '#st-tb-sidepad'], ['#st-qr-sp-char', '#st-tb-sidepad-char'], ['#st-qr-sp-user', '#st-tb-sidepad-user'], ['#st-qr-ls', '#st-tb-letterspacing']];
           mapPairs.forEach(([a, b]) => {
             const ae = pop.querySelector(a);
             const be = root.querySelector(b);
