@@ -6032,15 +6032,25 @@
       pointer-events: none !important;
     }
 
+    :root, html {
+      --st-mf-bg: rgba(255, 255, 255, 0.24);
+      --st-mf-after: rgba(255, 255, 255, 0.26);
+      --st-mf-sh: rgba(145, 145, 158, 0.55);
+    }
+    html[data-st-mask-dark="1"] {
+      --st-mf-bg: rgba(22, 22, 28, 0.28);
+      --st-mf-after: rgba(28, 28, 36, 0.26);
+      --st-mf-sh: rgba(205, 210, 224, 0.58);
+    }
     html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
       position: relative !important;
       display: inline-block !important;
       vertical-align: baseline !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
-      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55) !important;
-      background: rgba(255, 255, 255, 0.24) !important;
-      background-color: rgba(255, 255, 255, 0.24) !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) var(--st-mf-sh, rgba(145, 145, 158, 0.55)) !important;
+      background: var(--st-mf-bg, rgba(255, 255, 255, 0.24)) !important;
+      background-color: var(--st-mf-bg, rgba(255, 255, 255, 0.24)) !important;
       backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       transform: translateZ(0) !important;
@@ -6060,24 +6070,10 @@
       inset: 0 !important;
       z-index: 3 !important;
       border-radius: inherit !important;
-      background: rgba(255, 255, 255, 0.26) !important;
+      background: var(--st-mf-after, rgba(255, 255, 255, 0.26)) !important;
       backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
       pointer-events: none !important;
-    }
-    html[data-st-mask-dark="1"] body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
-      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(205, 210, 224, 0.58) !important;
-      background: rgba(22, 22, 28, 0.28) !important;
-      background-color: rgba(22, 22, 28, 0.28) !important;
-      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
-      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
-      border: none !important;
-      box-shadow: none !important;
-    }
-    html[data-st-mask-dark="1"] body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed)::after {
-      background: rgba(28, 28, 36, 0.26) !important;
-      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
-      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
     }
     html body span.st-tb-mask.st-tb-mask.st-tb-mask.revealed::after {
       display: none !important;
@@ -11498,20 +11494,22 @@
                 <input class="st-tb-input" id="st-tb-paragap" type="text" inputmode="decimal" placeholder="" />
               </div>
               <div class="st-tb-field-box">
-                <span>通用左右边距 (px)</span>
-                <input class="st-tb-input" id="st-tb-sidepad" type="text" inputmode="decimal" placeholder="" />
-              </div>
-              <div class="st-tb-field-box">
-                <span>Char 左右边距 (px)</span>
-                <input class="st-tb-input" id="st-tb-sidepad-char" type="text" inputmode="decimal" placeholder="留空随通用" />
-              </div>
-              <div class="st-tb-field-box">
-                <span>User 左右边距 (px)</span>
-                <input class="st-tb-input" id="st-tb-sidepad-user" type="text" inputmode="decimal" placeholder="留空随通用" />
-              </div>
-              <div class="st-tb-field-box">
                 <span>字距 (px)</span>
                 <input class="st-tb-input" id="st-tb-letterspacing" type="text" inputmode="decimal" placeholder="" />
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;">
+              <div class="st-tb-field-box" style="margin:0;">
+                <span>通用边距</span>
+                <input class="st-tb-input" id="st-tb-sidepad" type="text" inputmode="decimal" placeholder="" />
+              </div>
+              <div class="st-tb-field-box" style="margin:0;">
+                <span>Char 边距</span>
+                <input class="st-tb-input" id="st-tb-sidepad-char" type="text" inputmode="decimal" placeholder="随通用" />
+              </div>
+              <div class="st-tb-field-box" style="margin:0;">
+                <span>User 边距</span>
+                <input class="st-tb-input" id="st-tb-sidepad-user" type="text" inputmode="decimal" placeholder="随通用" />
               </div>
             </div>
             <label class="st-tb-check">
@@ -13019,31 +13017,42 @@
       const py = parseSignedDecimal(cfg.padY);
       const px = parseSignedDecimal(cfg.padX);
 
-      if (hasBg) {
+      const accHex = (cfg.accentColor && /^#[0-9a-f]{6}$/i.test(cfg.accentColor)) ? cfg.accentColor : ((cfg.bgColor && /^#[0-9a-f]{6}$/i.test(cfg.bgColor)) ? cfg.bgColor : ((cfg.color && /^#[0-9a-f]{6}$/i.test(cfg.color)) ? cfg.color : ''));
+      const accCol = accHex || 'currentColor';
+      const effRad = rad !== null ? clamp(rad, 0, 24) : 4;
+      const effPy = py !== null ? clamp(py, -8, 20) : 0;
+      const effPx = px !== null ? clamp(px, -8, 24) : (hasBg ? 2 : 0);
+
+      if (cfg.deco === 'halfbg') {
+        // 半背景（文字下半部分高光，逐行 clone 渲染，跨多行也完全整齐）
+        const hbHex = (cfg.bgColor && /^#[0-9a-f]{6}$/i.test(cfg.bgColor)) ? cfg.bgColor : (accHex || '#f5c26b');
+        const hbOp = cfg.bgOpacity !== undefined && cfg.bgOpacity !== '' ? clamp(Number(cfg.bgOpacity) / 100, 0.08, 1) : 0.36;
+        const hbRgba = hexToRgbaSafe(hbHex, hbOp) || 'rgba(245, 194, 107, 0.36)';
+        const topPct = clamp(52 - effPy * 3, 25, 76);
+        const botPct = clamp(94 + effPy * 1.5, 80, 100);
+        decls.push(`background-color: transparent !important; background-image: linear-gradient(to bottom, transparent ${topPct}%, ${hbRgba} ${topPct}%, ${hbRgba} ${botPct}%, transparent ${botPct}%) !important; background-repeat: no-repeat !important; border-radius: ${effRad}px !important; padding: 0 ${Math.max(0, effPx)}px !important; box-decoration-break: clone !important; -webkit-box-decoration-break: clone !important;`);
+        if (effPx < 0) decls.push(`margin-left: ${effPx}px !important; margin-right: ${effPx}px !important;`);
+      } else if (hasBg) {
         const bgOp = cfg.bgOpacity !== undefined && cfg.bgOpacity !== '' ? clamp(Number(cfg.bgOpacity) / 100, 0.05, 1) : 0.18;
         const rgba = hexToRgbaSafe(cfg.bgColor, bgOp);
-        const effPy = py !== null ? clamp(py, -10, 20) : 0;
-        const effPx = px !== null ? clamp(px, -10, 24) : 2;
-        const effRad = rad !== null ? clamp(rad, 0, 24) : 4;
         if (rgba) {
-          if (effPy < 0 || effPx < 0) {
-            decls.push(`position: relative !important; z-index: 0 !important; background: transparent !important;`);
-            const beforeSels = sels.map(s => `${s}::before`).join(', ');
-            parts.push(`${beforeSels} { content: "" !important; position: absolute !important; z-index: -1 !important; pointer-events: none !important; top: calc(0px - ${effPy}px) !important; bottom: calc(0px - ${effPy}px) !important; left: calc(0px - ${effPx}px) !important; right: calc(0px - ${effPx}px) !important; border-radius: ${effRad}px !important; background: ${rgba} !important; }`);
+          if (effPy < 0) {
+            // 负数上下内距：使用逐行 linear-gradient 裁切上下边缘，彻底解决跨两行时 ::before 变成大矩形的问题
+            const insetY = Math.min(7, Math.abs(effPy));
+            decls.push(`background-color: transparent !important; background-image: linear-gradient(to bottom, transparent ${insetY}px, ${rgba} ${insetY}px, ${rgba} calc(100% - ${insetY}px), transparent calc(100% - ${insetY}px)) !important; background-repeat: no-repeat !important; border-radius: ${effRad}px !important; padding: 0 ${Math.max(0, effPx)}px !important; box-decoration-break: clone !important; -webkit-box-decoration-break: clone !important;`);
+            if (effPx < 0) decls.push(`margin-left: ${effPx}px !important; margin-right: ${effPx}px !important;`);
           } else {
-            decls.push(`background: ${rgba} !important; background-color: ${rgba} !important; border-radius: ${effRad}px !important; padding: ${effPy}px ${effPx}px !important; box-decoration-break: clone; -webkit-box-decoration-break: clone;`);
+            decls.push(`background: ${rgba} !important; background-color: ${rgba} !important; border-radius: ${effRad}px !important; padding: ${effPy}px ${Math.max(0, effPx)}px !important; box-decoration-break: clone !important; -webkit-box-decoration-break: clone !important;`);
+            if (effPx < 0) decls.push(`margin-left: ${effPx}px !important; margin-right: ${effPx}px !important;`);
           }
         }
       } else {
-        if (rad !== null) decls.push(`border-radius: ${clamp(rad, 0, 24)}px !important;`);
+        if (rad !== null) decls.push(`border-radius: ${effRad}px !important;`);
         if (py !== null || px !== null) {
-          const effPy = py !== null ? clamp(py, -10, 20) : 0;
-          const effPx = px !== null ? clamp(px, -10, 24) : 0;
           if (effPy >= 0 && effPx >= 0) decls.push(`padding: ${effPy}px ${effPx}px !important;`);
         }
       }
 
-      const accCol = (cfg.accentColor && /^#[0-9a-f]{6}$/i.test(cfg.accentColor)) ? cfg.accentColor : (cfg.color || 'currentColor');
       if (cfg.deco === 'none') {
         decls.push(`text-decoration: none !important; border-left: none !important;`);
       } else if (cfg.deco === 'underline') {
@@ -15982,6 +15991,36 @@
     });
     return isDark;
   };
+  let _maskDarkRaf = 0;
+  const scheduleSyncMaskDark = () => {
+    if (_maskDarkRaf) return;
+    _maskDarkRaf = requestAnimationFrame(() => {
+      _maskDarkRaf = 0;
+      syncMaskDarkAttr();
+      setTimeout(syncMaskDarkAttr, 120);
+    });
+  };
+  try {
+    syncMaskDarkAttr();
+    const mqDark = win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)');
+    if (mqDark) {
+      if (typeof mqDark.addEventListener === 'function') mqDark.addEventListener('change', scheduleSyncMaskDark);
+      else if (typeof mqDark.addListener === 'function') mqDark.addListener(scheduleSyncMaskDark);
+    }
+    if (typeof MutationObserver !== 'undefined') {
+      const darkAttrObs = new MutationObserver(scheduleSyncMaskDark);
+      darkAttrObs.observe(doc.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
+      if (doc.body) darkAttrObs.observe(doc.body, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
+      if (doc.head) {
+        const headStyleObs = new MutationObserver((muts) => {
+          if (muts.some(m => Array.from(m.addedNodes || []).some(n => n.tagName === 'STYLE' || n.tagName === 'LINK'))) {
+            scheduleSyncMaskDark();
+          }
+        });
+        headStyleObs.observe(doc.head, { childList: true });
+      }
+    }
+  } catch (_) {}
 
   const applyMaskSpanInlineShield = (span, revealed = false) => {
     if (!span) return;
@@ -16010,15 +16049,13 @@
       span.style.setProperty('text-shadow', 'none', 'important');
       span.style.setProperty('-webkit-text-stroke', '0 transparent', 'important');
     } else if (st === 'frosted') {
-      const fBg = isDark ? 'rgba(22, 22, 28, 0.28)' : 'rgba(255, 255, 255, 0.24)';
-      const fShadow = isDark ? '0 0 var(--st-mask-blur, 6px) rgba(205, 210, 224, 0.58)' : '0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55)';
       span.style.setProperty('position', 'relative', 'important');
       span.style.setProperty('display', 'inline-block', 'important');
       span.style.setProperty('color', 'transparent', 'important');
       span.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
-      span.style.setProperty('text-shadow', fShadow, 'important');
-      span.style.setProperty('background', fBg, 'important');
-      span.style.setProperty('background-color', fBg, 'important');
+      span.style.setProperty('text-shadow', '0 0 var(--st-mask-blur, 6px) var(--st-mf-sh, rgba(145, 145, 158, 0.55))', 'important');
+      span.style.setProperty('background', 'var(--st-mf-bg, rgba(255, 255, 255, 0.24))', 'important');
+      span.style.setProperty('background-color', 'var(--st-mf-bg, rgba(255, 255, 255, 0.24))', 'important');
       span.style.setProperty('backdrop-filter', 'blur(var(--st-mask-blur, 6px)) saturate(135%)', 'important');
       span.style.setProperty('-webkit-backdrop-filter', 'blur(var(--st-mask-blur, 6px)) saturate(135%)', 'important');
       span.style.setProperty('box-shadow', 'none', 'important');
@@ -68926,6 +68963,20 @@
           <input type="range" class="st-relem-bgop" min="5" max="100" step="5" value="${bgOp}" style="flex:1;min-width:48px;" title="背景透明度" />
           <span class="st-relem-bgop-v" style="font-size:10px;opacity:0.75;min-width:28px;text-align:right;">${bgOp}%</span>
         </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+          <div class="st-tb-field-box" style="margin:0;">
+            <span>圆角</span>
+            <input type="text" inputmode="decimal" class="st-tb-input st-relem-rad" value="${cur.radius ?? ''}" placeholder="4" style="height:24px !important;min-height:24px !important;line-height:22px !important;font-size:11px;padding:0 5px !important;" />
+          </div>
+          <div class="st-tb-field-box" style="margin:0;">
+            <span>上下内距</span>
+            <input type="text" class="st-tb-input st-relem-py" value="${cur.padY ?? ''}" placeholder="可负" style="height:24px !important;min-height:24px !important;line-height:22px !important;font-size:11px;padding:0 5px !important;" />
+          </div>
+          <div class="st-tb-field-box" style="margin:0;">
+            <span>左右内距</span>
+            <input type="text" class="st-tb-input st-relem-px" value="${cur.padX ?? ''}" placeholder="可负" style="height:24px !important;min-height:24px !important;line-height:22px !important;font-size:11px;padding:0 5px !important;" />
+          </div>
+        </div>
         <div class="st-tb-grid-2" style="gap:5px;">
           <div class="st-tb-field-box" style="margin:0;">
             <span>字形</span>
@@ -68950,6 +69001,7 @@
             <select class="st-tb-select st-relem-deco" style="height:24px;font-size:11px;padding:0 5px;">
               <option value=""${!cur.deco ? ' selected' : ''}>默认</option>
               <option value="none"${cur.deco === 'none' ? ' selected' : ''}>无装饰</option>
+              <option value="halfbg"${cur.deco === 'halfbg' ? ' selected' : ''}>半背景（下半高光）</option>
               <option value="underline"${cur.deco === 'underline' ? ' selected' : ''}>实线下划线</option>
               <option value="dashed"${cur.deco === 'dashed' ? ' selected' : ''}>虚线下划线</option>
               <option value="wavy"${cur.deco === 'wavy' ? ' selected' : ''}>波浪下划线</option>
@@ -68962,18 +69014,6 @@
               <input type="color" class="st-tb-round-color st-relem-acc" value="${accVal}" />
               <button type="button" class="st-tb-mini-btn st-relem-acc-clr" style="height:22px;padding:0 6px;font-size:10px;">${cur.accentColor ? '清除' : '默认'}</button>
             </div>
-          </div>
-          <div class="st-tb-field-box" style="margin:0;">
-            <span>背景圆角 (px)</span>
-            <input type="text" inputmode="decimal" class="st-tb-input st-relem-rad" value="${cur.radius ?? ''}" placeholder="默认4" style="height:24px !important;min-height:24px !important;line-height:22px !important;font-size:11px;padding:0 5px !important;" />
-          </div>
-          <div class="st-tb-field-box" style="margin:0;">
-            <span>上下内距 (可负)</span>
-            <input type="text" class="st-tb-input st-relem-py" value="${cur.padY ?? ''}" placeholder="如 -2 或 2" style="height:24px !important;min-height:24px !important;line-height:22px !important;font-size:11px;padding:0 5px !important;" />
-          </div>
-          <div class="st-tb-field-box" style="margin:0;grid-column:span 2;">
-            <span>左右内距 (可负)</span>
-            <input type="text" class="st-tb-input st-relem-px" value="${cur.padX ?? ''}" placeholder="如 -2 或 4" style="height:24px !important;min-height:24px !important;line-height:22px !important;font-size:11px;padding:0 5px !important;" />
           </div>
         </div>`;
 
@@ -80578,10 +80618,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字号 (px)</span><input class="st-tb-input" id="st-qr-fs" type="text" inputmode="decimal" /></label>
               <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>行距 (倍)</span><input class="st-tb-input" id="st-qr-lh" type="text" inputmode="decimal" /></label>
               <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>段距 (px)</span><input class="st-tb-input" id="st-qr-pg" type="text" inputmode="decimal" /></label>
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>通用边距</span><input class="st-tb-input" id="st-qr-sp" type="text" inputmode="decimal" /></label>
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>Char 边距</span><input class="st-tb-input" id="st-qr-sp-char" type="text" inputmode="decimal" placeholder="留空随通用" /></label>
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>User 边距</span><input class="st-tb-input" id="st-qr-sp-user" type="text" inputmode="decimal" placeholder="留空随通用" /></label>
               <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字距 (px)</span><input class="st-tb-input" id="st-qr-ls" type="text" inputmode="decimal" /></label>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>通用边距</span><input class="st-tb-input" id="st-qr-sp" type="text" inputmode="decimal" /></label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>Char 边距</span><input class="st-tb-input" id="st-qr-sp-char" type="text" inputmode="decimal" placeholder="随通用" /></label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>User 边距</span><input class="st-tb-input" id="st-qr-sp-user" type="text" inputmode="decimal" placeholder="随通用" /></label>
             </div>
             <label class="st-tb-check" style="margin-top:2px;">
               <input type="checkbox" id="st-qr-indent" />
