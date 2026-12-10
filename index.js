@@ -3324,6 +3324,7 @@
   let __stConfigCorruptLock = false;
   let __stStartupHydrating = true;
   let __stRecoveredFromBackupSource = '';
+  let __stLoadedFromSyncFallback = false;
   let config = { ...defaultConfig };
   let __localRawSaved = '';
   let __localParsedOk = false;
@@ -3353,6 +3354,7 @@
       if (!__localParsedOk || (localScore <= 5 && srvScore >= 15)) {
         config = { ...defaultConfig, ...srvBak };
         __stConfigCorruptLock = false;
+        __stLoadedFromSyncFallback = true;
         __stRecoveredFromBackupSource = '酒馆服务端备份';
         try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSlimLocalConfig(config))); } catch (__) {}
       }
@@ -3631,6 +3633,9 @@
           lsSaved = true;
         }
       } catch (_) {}
+    }
+    if (!lsSaved) {
+      flushIdbBackupNow(true);
     }
     scheduleRedundantBackups(force);
   };
@@ -58516,10 +58521,18 @@
       addCand(await cfgBackupIdb.get('prev_rich'), '本地高进度备份');
       addCand(readServerBackupSync(), '酒馆服务端备份');
       const curScore = __stConfigCorruptLock ? -1 : scoreConfigProgress(config);
-      candidates.sort((a, b) => (b.score - a.score) || (b.ts - a.ts));
+      const curTs = Number(config.__glcSaveTs || config.__glcBackupTs || 0);
+      candidates.sort((a, b) => {
+        const aOk = a.score >= 15 ? 1 : 0;
+        const bOk = b.score >= 15 ? 1 : 0;
+        if (aOk !== bOk) return bOk - aOk;
+        if (b.ts !== a.ts) return b.ts - a.ts;
+        return b.score - a.score;
+      });
       const best = candidates[0];
       const idbLatest = candidates.find(c => c.label === '本地 IndexedDB 备份')?.obj;
-      if (best && (__stConfigCorruptLock || (curScore <= 5 && best.score >= 15))) {
+      const shouldOverrideSyncFallback = Boolean(__stLoadedFromSyncFallback && best && best.score >= 15 && best.ts > curTs);
+      if (best && (__stConfigCorruptLock || (curScore <= 5 && best.score >= 15) || shouldOverrideSyncFallback)) {
         applyRecoveredConfigToUI(best.obj, best.label);
       } else {
         // 从 IndexedDB 无损回填因精简 localStorage 而剥离的大图与完整记录
