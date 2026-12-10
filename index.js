@@ -5952,11 +5952,15 @@
     html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="blur"]:not(.revealed) {
       display: inline-block !important;
       vertical-align: baseline !important;
+      background: transparent !important;
+      background-color: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
       filter: blur(var(--st-mask-blur, 6px)) !important;
       -webkit-filter: blur(var(--st-mask-blur, 6px)) !important;
       color: var(--st-mask-blur-col, inherit) !important;
       -webkit-text-fill-color: var(--st-mask-blur-col, currentColor) !important;
-      opacity: var(--st-mask-blur-op, 0.58) !important;
+      opacity: var(--st-mask-blur-op, 0.62) !important;
       padding: 0 2px !important;
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
@@ -6000,14 +6004,15 @@
       vertical-align: baseline !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
-      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55) !important;
-      background: rgba(255, 255, 255, 0.24) !important;
-      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
-      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(168, 175, 192, 0.72) !important;
+      background: rgba(168, 176, 192, 0.16) !important;
+      background-color: rgba(168, 176, 192, 0.16) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(145%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(145%) !important;
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
       border: none !important;
-      box-shadow: none !important;
+      box-shadow: inset 0 0 0 1px rgba(200, 208, 224, 0.22) !important;
       padding: 0 4px !important;
       border-radius: 5px !important;
       line-height: inherit !important;
@@ -6021,9 +6026,9 @@
       inset: 0 !important;
       z-index: 3 !important;
       border-radius: inherit !important;
-      background: rgba(255, 255, 255, 0.26) !important;
-      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
-      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      background: rgba(168, 176, 192, 0.08) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(145%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(145%) !important;
       pointer-events: none !important;
     }
     html body span.st-tb-mask.st-tb-mask.st-tb-mask.revealed::after {
@@ -11384,7 +11389,7 @@
               <button class="st-tb-btn" id="st-tb-font-del" type="button">删除</button>
             </div>
             <div class="st-tb-label" style="margin-top:4px;margin-bottom:3px;font-size:11px;opacity:0.85;">
-              <span>状态栏字体（仅状态栏生效）</span>
+              <span>状态栏字体</span>
               <span id="st-tb-status-font-status"></span>
             </div>
             <div class="st-tb-row">
@@ -12459,7 +12464,7 @@
       statusFontSelectEl.innerHTML = '';
       const defOptS = doc.createElement('option');
       defOptS.value = '';
-      defOptS.textContent = '默认（不单独设置）';
+      defOptS.textContent = '默认';
       statusFontSelectEl.appendChild(defOptS);
       config.fontRecipes.forEach((f) => {
         if (fq && !String(f.name || '').toLowerCase().includes(fq)) return;
@@ -12631,6 +12636,43 @@
     });
   };
 
+  const syncStatusFontInlinePass = () => {
+    try {
+      const fam = activeStatusFontPayload ? `"${activeStatusFontPayload.family}", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif` : '';
+      if (!fam) {
+        doc.querySelectorAll('[data-st-status-font-applied="1"]').forEach(el => {
+          const orig = el.dataset.stOrigFont || '';
+          if (orig) el.style.setProperty('font-family', orig);
+          else el.style.removeProperty('font-family');
+          delete el.dataset.stStatusFontApplied;
+          delete el.dataset.stOrigFont;
+        });
+        return;
+      }
+      const isIconEl = (el) => {
+        if (!el || !el.classList) return false;
+        if (el.tagName === 'SVG' || el.tagName === 'PATH' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return true;
+        for (const c of el.classList) {
+          if (c === 'fa' || c.startsWith('fa-') || c === 'material-icons' || c === 'material-symbols-outlined') return true;
+        }
+        return false;
+      };
+      const blockSel = '#chat .mes .mes_text > div:not(.mes_img_container):not([class*="st-tb-"]), #chat .mes .mes_text > section, #chat .mes .mes_text > header, #chat .mes .mes_text > footer, #chat .mes .mes_text > aside, #chat .mes .mes_text > article, #chat .mes .mes_text > details, #chat .mes .mes_text > table, #chat .mes .mes_text > fieldset, #chat .mes .mes_text > figure, #chat .mes .mes_text > blockquote';
+      doc.querySelectorAll(blockSel).forEach(box => {
+        const applyEl = (el) => {
+          if (isIconEl(el)) return;
+          if (el.dataset.stStatusFontApplied !== '1') {
+            el.dataset.stOrigFont = el.style.getPropertyValue('font-family') || '';
+            el.dataset.stStatusFontApplied = '1';
+          }
+          el.style.setProperty('font-family', fam, 'important');
+        };
+        applyEl(box);
+        box.querySelectorAll('*').forEach(applyEl);
+      });
+    } catch (_) {}
+  };
+
   const applyStatusBarFont = async () => {
     const stEl = root.querySelector('#st-tb-status-font-status');
     if (statusFontBlobUrl) {
@@ -12647,6 +12689,7 @@
     if (!config.activeStatusFontId) {
       if (stEl) stEl.textContent = '';
       syncStatusFontToAllIframes();
+      syncStatusFontInlinePass();
       return;
     }
 
@@ -12656,29 +12699,29 @@
       return;
     }
 
-    const iconNot = ':not(.fa):not(.fa-solid):not(.fa-regular):not(.fa-brands):not([class*="fa-"]):not(.material-icons):not(.material-symbols-outlined)';
+    const iconNot = ':not(.fa):not(.fa-solid):not(.fa-regular):not(.fa-brands):not([class*="fa-"]):not(.material-icons):not(.material-symbols-outlined):not(svg):not(path)';
+    const htmlBlockTags = ':is(div, section, header, footer, aside, article, nav, details, summary, table, fieldset, figure, main, pre, blockquote)';
     const statusSelectors = [
+      `#sheld #chat .mes .mes_block .mes_text > ${htmlBlockTags}:not(.mes_img_container):not([class*="st-tb-"])`,
+      `#sheld #chat .mes .mes_block .mes_text > ${htmlBlockTags}:not(.mes_img_container):not([class*="st-tb-"]) *${iconNot}`,
+      `#chat .mes .mes_text > ${htmlBlockTags}:not(.mes_img_container):not([class*="st-tb-"])`,
+      `#chat .mes .mes_text > ${htmlBlockTags}:not(.mes_img_container):not([class*="st-tb-"]) *${iconNot}`,
       `#chat .mes .mes_text details`, `#chat .mes .mes_text details *${iconNot}`,
       `#chat .mes .mes_text table`, `#chat .mes .mes_text table *${iconNot}`,
       `#chat .mes .mes_text [class*="status"]`, `#chat .mes .mes_text [class*="status"] *${iconNot}`,
       `#chat .mes .mes_text [id*="status"]`, `#chat .mes .mes_text [id*="status"] *${iconNot}`,
-      `#chat .mes .mes_text [class*="stat-"]`, `#chat .mes .mes_text [class*="stat-"] *${iconNot}`,
-      `#chat .mes .mes_text [class*="stat_"]`, `#chat .mes .mes_text [class*="stat_"] *${iconNot}`,
-      `#chat .mes .mes_text [class*="hud"]`, `#chat .mes .mes_text [class*="hud"] *${iconNot}`,
-      `#chat .mes .mes_text [class*="panel"]`, `#chat .mes .mes_text [class*="panel"] *${iconNot}`,
-      `#chat .mes .mes_text [class*="card"]`, `#chat .mes .mes_text [class*="card"] *${iconNot}`,
-      `#chat .mes .mes_text [class*="sheet"]`, `#chat .mes .mes_text [class*="sheet"] *${iconNot}`,
-      `#chat .mes .mes_text [class*="mvu"]`, `#chat .mes .mes_text [class*="mvu"] *${iconNot}`,
       `#chat .mes .mes_block > [class*="status"]`, `#chat .mes .mes_block > [class*="status"] *${iconNot}`,
       `body > [id*="status"]:not(#st-tb-root)`, `body > [id*="status"]:not(#st-tb-root) *${iconNot}`,
       `body > [class*="status"]:not(#st-tb-root)`, `body > [class*="status"]:not(#st-tb-root) *${iconNot}`,
     ].join(',\n');
 
     const applyStatusFamilyRule = (familyName, faceCss = '', cssLink = '') => {
-      if (statusFontStyleEl.parentNode) doc.head.appendChild(statusFontStyleEl);
+      if (doc.body) doc.body.appendChild(statusFontStyleEl);
+      else if (statusFontStyleEl.parentNode) doc.head.appendChild(statusFontStyleEl);
       statusFontStyleEl.textContent = `${faceCss}\nhtml body ${statusSelectors.replace(/\n/g, '\nhtml body ')} { font-family: "${familyName}", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif !important; }`;
       activeStatusFontPayload = { family: familyName, faceCss, cssLink };
       syncStatusFontToAllIframes();
+      syncStatusFontInlinePass();
     };
 
     if (recipe.type === 'local') {
@@ -12712,10 +12755,12 @@
         }
         const mainFace = `@font-face { font-family: "${fam}"; src: url("${statusFontBlobUrl}"); font-display: swap; }`;
         const iframeFace = `@font-face { font-family: "${fam}"; src: url("${iframeSrcUrl}"); font-display: swap; }`;
-        if (statusFontStyleEl.parentNode) doc.head.appendChild(statusFontStyleEl);
+        if (doc.body) doc.body.appendChild(statusFontStyleEl);
+        else if (statusFontStyleEl.parentNode) doc.head.appendChild(statusFontStyleEl);
         statusFontStyleEl.textContent = `${mainFace}\nhtml body ${statusSelectors.replace(/\n/g, '\nhtml body ')} { font-family: "${fam}", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif !important; }`;
         activeStatusFontPayload = { family: fam, faceCss: iframeFace, cssLink: '' };
         syncStatusFontToAllIframes();
+        syncStatusFontInlinePass();
         if (stEl) stEl.textContent = '已应用';
       } catch (_) {
         if (stEl) stEl.textContent = '读取失败';
@@ -15716,24 +15761,23 @@
     if (!span) return;
     const st = span.dataset.style || config.maskStyle || 'blur';
     if (revealed) {
-      span.style.removeProperty('filter');
-      span.style.removeProperty('-webkit-filter');
-      span.style.removeProperty('color');
-      span.style.removeProperty('-webkit-text-fill-color');
-      span.style.removeProperty('text-shadow');
-      span.style.removeProperty('-webkit-text-stroke');
-      span.style.removeProperty('opacity');
-      span.style.removeProperty('background');
+      ['filter', '-webkit-filter', 'color', '-webkit-text-fill-color', 'text-shadow', '-webkit-text-stroke', 'opacity', 'background', 'background-color', 'backdrop-filter', '-webkit-backdrop-filter', 'box-shadow', 'border'].forEach(p => span.style.removeProperty(p));
       return;
     }
     if (st === 'blur') {
       span.style.setProperty('display', 'inline-block', 'important');
+      span.style.setProperty('background', 'transparent', 'important');
+      span.style.setProperty('background-color', 'transparent', 'important');
+      span.style.setProperty('border', 'none', 'important');
+      span.style.setProperty('box-shadow', 'none', 'important');
       span.style.setProperty('filter', 'blur(var(--st-mask-blur, 6px))', 'important');
       span.style.setProperty('-webkit-filter', 'blur(var(--st-mask-blur, 6px))', 'important');
-      span.style.setProperty('opacity', '0.58', 'important');
+      span.style.setProperty('opacity', '0.62', 'important');
     } else if (st === 'bar') {
       span.style.setProperty('position', 'relative', 'important');
       span.style.setProperty('display', 'inline-block', 'important');
+      span.style.setProperty('background', 'transparent', 'important');
+      span.style.setProperty('background-color', 'transparent', 'important');
       span.style.setProperty('color', 'transparent', 'important');
       span.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
       span.style.setProperty('text-shadow', 'none', 'important');
@@ -15743,7 +15787,13 @@
       span.style.setProperty('display', 'inline-block', 'important');
       span.style.setProperty('color', 'transparent', 'important');
       span.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
-      span.style.setProperty('text-shadow', '0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55)', 'important');
+      span.style.setProperty('text-shadow', '0 0 var(--st-mask-blur, 6px) rgba(168, 175, 192, 0.72)', 'important');
+      span.style.setProperty('background', 'rgba(168, 176, 192, 0.16)', 'important');
+      span.style.setProperty('background-color', 'rgba(168, 176, 192, 0.16)', 'important');
+      span.style.setProperty('backdrop-filter', 'blur(var(--st-mask-blur, 6px)) saturate(145%)', 'important');
+      span.style.setProperty('-webkit-backdrop-filter', 'blur(var(--st-mask-blur, 6px)) saturate(145%)', 'important');
+      span.style.setProperty('box-shadow', 'inset 0 0 0 1px rgba(200, 208, 224, 0.22)', 'important');
+      span.style.setProperty('border', 'none', 'important');
     }
   };
 
@@ -15803,8 +15853,10 @@
       vertical-align: baseline !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
-      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55) !important;
-      background: rgba(255, 255, 255, 0.24) !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(168, 175, 192, 0.72) !important;
+      background: rgba(168, 176, 192, 0.16) !important;
+      background-color: rgba(168, 176, 192, 0.16) !important;
+      box-shadow: inset 0 0 0 1px rgba(200, 208, 224, 0.22) !important;
       backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       transform: translateZ(0) !important;
@@ -15822,7 +15874,7 @@
       inset: 0 !important;
       z-index: 3 !important;
       border-radius: inherit !important;
-      background: rgba(255, 255, 255, 0.26) !important;
+      background: rgba(168, 176, 192, 0.08) !important;
       backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
       pointer-events: none !important;
@@ -17963,7 +18015,10 @@
         Array.from(m.addedNodes).some(n => !isOwnNode(n))
       );
       if (hasNonOwnAdded && activeStatusFontPayload) {
-        setTimeout(() => { try { syncStatusFontToAllIframes(); } catch (_) {} }, 160);
+        setTimeout(() => {
+          try { syncStatusFontToAllIframes(); } catch (_) {}
+          try { syncStatusFontInlinePass(); } catch (_) {}
+        }, 160);
       }
       if (!config.maskEnabled && !config.textReplaceEnabled) return;
       if (hasNonOwnAdded) scheduleMask();
@@ -80323,7 +80378,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             <div id="st-qf-search-res" style="display:none;flex-direction:column;gap:3px;max-height:96px;overflow-y:auto;padding:3px;border:1px solid var(--tb-border);border-radius:6px;background:var(--tb-surface);"></div>
             <div style="font-size:11px;opacity:0.78;">正文字体</div>
             <select class="st-tb-select" id="st-qf-select" style="width:100%;"></select>
-            <div style="font-size:11px;opacity:0.78;">状态栏字体（仅状态栏生效）</div>
+            <div style="font-size:11px;opacity:0.78;">状态栏字体</div>
             <select class="st-tb-select" id="st-qf-status-select" style="width:100%;"></select>
             <div id="st-qf-rename-box" style="display:none;gap:4px;">
               <input class="st-tb-input" id="st-qf-rename-inp" type="text" placeholder="输入新字体名称" style="flex:1;min-width:0;" />
