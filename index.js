@@ -3195,6 +3195,7 @@
     textIndent: false,
     fontRecipes: [],
     activeFontId: '',
+    activeStatusFontId: '',
   };
 
   const SERVER_BACKUP_KEY = 'goulaicai_backup_v1';
@@ -5940,7 +5941,7 @@
     }
 
     /* 聊天正文打码样式（超高权重与独立合成层，防止外部字体管理器或主题样式覆盖模糊效果） */
-    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask {
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask {
       position: relative !important;
       z-index: 20 !important;
       cursor: pointer !important;
@@ -5948,7 +5949,7 @@
       transition: filter 0.15s ease, -webkit-filter 0.15s ease, background 0.15s ease, color 0.15s ease;
     }
 
-    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="blur"]:not(.revealed) {
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="blur"]:not(.revealed) {
       display: inline-block !important;
       vertical-align: baseline !important;
       filter: blur(var(--st-mask-blur, 6px)) !important;
@@ -5964,7 +5965,7 @@
       -webkit-user-select: none !important;
     }
 
-    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="bar"]:not(.revealed) {
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="bar"]:not(.revealed) {
       position: relative !important;
       display: inline-block !important;
       vertical-align: baseline !important;
@@ -5980,7 +5981,7 @@
       user-select: none !important;
       -webkit-user-select: none !important;
     }
-    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="bar"]:not(.revealed)::after {
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="bar"]:not(.revealed)::after {
       content: "" !important;
       position: absolute !important;
       top: calc(0px - var(--st-mask-bar-py, 0px)) !important;
@@ -5993,7 +5994,7 @@
       pointer-events: none !important;
     }
 
-    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
       position: relative !important;
       display: inline-block !important;
       vertical-align: baseline !important;
@@ -6014,7 +6015,7 @@
       user-select: none !important;
       -webkit-user-select: none !important;
     }
-    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed)::after {
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed)::after {
       content: "" !important;
       position: absolute !important;
       inset: 0 !important;
@@ -6025,11 +6026,11 @@
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
       pointer-events: none !important;
     }
-    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask.revealed::after {
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask.revealed::after {
       display: none !important;
     }
 
-    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="custom"]:not(.revealed) {
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="custom"]:not(.revealed) {
       display: inline !important;
       padding: 0 !important;
       background: transparent !important;
@@ -6037,7 +6038,7 @@
       -webkit-text-fill-color: var(--st-mask-custom-col, currentColor) !important;
     }
 
-    html body #chat .mes .mes_text span.st-tb-mask.st-tb-mask.st-tb-mask.revealed {
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask.revealed {
       filter: none !important;
       -webkit-filter: none !important;
       transform: none !important;
@@ -7252,6 +7253,7 @@
       line-height: 25px !important; padding: 0 8px !important; box-sizing: border-box !important;
     }
     #st-tb-root #st-qf-select,
+    #st-tb-root #st-qf-status-select,
     #st-tb-root #st-qt-select {
       flex: 0 0 auto !important;
       height: 27px !important; min-height: 27px !important; max-height: 27px !important;
@@ -9590,6 +9592,10 @@
   fontStyleEl.id = 'st-tb-font-style';
   doc.head.appendChild(fontStyleEl);
 
+  const statusFontStyleEl = doc.createElement('style');
+  statusFontStyleEl.id = 'st-tb-status-font-style';
+  doc.head.appendChild(statusFontStyleEl);
+
   let fontLinkEl = null;
 
   // ==================== DOM 挂载 ====================
@@ -11369,10 +11375,20 @@
               </div>
             </div>
             <div id="st-tb-font-search-results" style="display:none;flex-direction:column;gap:3px;max-height:110px;overflow-y:auto;margin-bottom:6px;padding:4px;border:1px solid var(--tb-border);border-radius:6px;background:var(--tb-surface);"></div>
+            <div class="st-tb-label" style="margin-bottom:3px;font-size:11px;opacity:0.85;">
+              <span>正文字体</span>
+            </div>
             <div class="st-tb-row">
               <select class="st-tb-select" id="st-tb-font-select"></select>
               <button class="st-tb-btn" id="st-tb-font-rename" type="button">重命名</button>
               <button class="st-tb-btn" id="st-tb-font-del" type="button">删除</button>
+            </div>
+            <div class="st-tb-label" style="margin-top:4px;margin-bottom:3px;font-size:11px;opacity:0.85;">
+              <span>状态栏字体（仅状态栏生效）</span>
+              <span id="st-tb-status-font-status"></span>
+            </div>
+            <div class="st-tb-row">
+              <select class="st-tb-select" id="st-tb-status-font-select"></select>
             </div>
             <div id="st-tb-font-upload-name-box" style="display:none; margin-bottom:6px;">
               <div class="st-tb-row">
@@ -12437,6 +12453,26 @@
     fontSelect.value = config.activeFontId;
     fontDelBtn.disabled = !config.activeFontId;
     fontDelBtn.style.opacity = config.activeFontId ? '1' : '0.45';
+
+    const statusFontSelectEl = root.querySelector('#st-tb-status-font-select');
+    if (statusFontSelectEl) {
+      statusFontSelectEl.innerHTML = '';
+      const defOptS = doc.createElement('option');
+      defOptS.value = '';
+      defOptS.textContent = '默认（不单独设置）';
+      statusFontSelectEl.appendChild(defOptS);
+      config.fontRecipes.forEach((f) => {
+        if (fq && !String(f.name || '').toLowerCase().includes(fq)) return;
+        const opt = doc.createElement('option');
+        opt.value = f.id;
+        const tag = f.type === 'local' ? '[本地]' : '[链接]';
+        opt.textContent = `${tag} ${f.name}`;
+        statusFontSelectEl.appendChild(opt);
+      });
+      const sExists = config.fontRecipes.some(f => f.id === config.activeStatusFontId);
+      if (!sExists) config.activeStatusFontId = '';
+      statusFontSelectEl.value = config.activeStatusFontId;
+    }
   };
 
   const applyCustomFont = async () => {
@@ -12520,6 +12556,210 @@
     }
   };
 
+  // ==================== 独立状态栏字体（仅作用于行内状态栏与 iframe 状态栏，不影响正文） ====================
+  let statusFontBlobUrl = null;
+  let statusFontLinkEl = null;
+  let statusFontDataUrlCache = { id: '', url: '' };
+  let activeStatusFontPayload = null; // { family, faceCss, cssLink }
+
+  const getAccessibleStatusIframes = () => {
+    const out = [];
+    const seen = new Set();
+    try {
+      doc.querySelectorAll('iframe').forEach((ifr) => {
+        if (!ifr || seen.has(ifr)) return;
+        if (ifr.closest && ifr.closest('#st-tb-root')) return;
+        try {
+          const ifDoc = ifr.contentDocument || ifr.contentWindow?.document;
+          if (ifDoc && ifDoc.body) {
+            seen.add(ifr);
+            out.push({ ifr, ifDoc });
+          }
+        } catch (_) {}
+      });
+    } catch (_) {}
+    return out;
+  };
+
+  const applyStatusFontToIframeDoc = (ifDoc) => {
+    if (!ifDoc || !ifDoc.head) return;
+    try {
+      const oldSt = ifDoc.getElementById('st-tb-iframe-status-font-style');
+      const oldLk = ifDoc.getElementById('st-tb-iframe-status-font-link');
+      if (!activeStatusFontPayload) {
+        if (oldSt) oldSt.remove();
+        if (oldLk) oldLk.remove();
+        return;
+      }
+      if (activeStatusFontPayload.cssLink) {
+        let lk = oldLk;
+        if (!lk) {
+          lk = ifDoc.createElement('link');
+          lk.id = 'st-tb-iframe-status-font-link';
+          lk.rel = 'stylesheet';
+          ifDoc.head.appendChild(lk);
+        }
+        if (lk.href !== activeStatusFontPayload.cssLink) lk.href = activeStatusFontPayload.cssLink;
+      } else if (oldLk) {
+        oldLk.remove();
+      }
+      let st = oldSt;
+      if (!st) {
+        st = ifDoc.createElement('style');
+        st.id = 'st-tb-iframe-status-font-style';
+        ifDoc.head.appendChild(st);
+      }
+      const fam = activeStatusFontPayload.family;
+      const css = `${activeStatusFontPayload.faceCss || ''}\nhtml, body, body *:not(.fa):not(.fa-solid):not(.fa-regular):not(.fa-brands):not([class*="fa-"]):not(.material-icons):not(.material-symbols-outlined) { font-family: "${fam}", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif !important; }`;
+      if (st.textContent !== css) st.textContent = css;
+    } catch (_) {}
+  };
+
+  const syncStatusFontToAllIframes = () => {
+    getAccessibleStatusIframes().forEach(({ ifr, ifDoc }) => {
+      applyStatusFontToIframeDoc(ifDoc);
+      if (!ifr.__stStatusFontLoadBound) {
+        ifr.__stStatusFontLoadBound = true;
+        ifr.addEventListener('load', () => {
+          try {
+            const d = ifr.contentDocument || ifr.contentWindow?.document;
+            if (d) applyStatusFontToIframeDoc(d);
+            if (config.maskEnabled && typeof scheduleApplyMasks === 'function') scheduleApplyMasks(120);
+          } catch (_) {}
+        });
+      }
+    });
+  };
+
+  const applyStatusBarFont = async () => {
+    const stEl = root.querySelector('#st-tb-status-font-status');
+    if (statusFontBlobUrl) {
+      win.URL.revokeObjectURL(statusFontBlobUrl);
+      statusFontBlobUrl = null;
+    }
+    if (statusFontLinkEl) {
+      statusFontLinkEl.remove();
+      statusFontLinkEl = null;
+    }
+    statusFontStyleEl.textContent = '';
+    activeStatusFontPayload = null;
+
+    if (!config.activeStatusFontId) {
+      if (stEl) stEl.textContent = '';
+      syncStatusFontToAllIframes();
+      return;
+    }
+
+    const recipe = config.fontRecipes.find(f => f.id === config.activeStatusFontId);
+    if (!recipe) {
+      syncStatusFontToAllIframes();
+      return;
+    }
+
+    const iconNot = ':not(.fa):not(.fa-solid):not(.fa-regular):not(.fa-brands):not([class*="fa-"]):not(.material-icons):not(.material-symbols-outlined)';
+    const statusSelectors = [
+      `#chat .mes .mes_text details`, `#chat .mes .mes_text details *${iconNot}`,
+      `#chat .mes .mes_text table`, `#chat .mes .mes_text table *${iconNot}`,
+      `#chat .mes .mes_text [class*="status"]`, `#chat .mes .mes_text [class*="status"] *${iconNot}`,
+      `#chat .mes .mes_text [id*="status"]`, `#chat .mes .mes_text [id*="status"] *${iconNot}`,
+      `#chat .mes .mes_text [class*="stat-"]`, `#chat .mes .mes_text [class*="stat-"] *${iconNot}`,
+      `#chat .mes .mes_text [class*="stat_"]`, `#chat .mes .mes_text [class*="stat_"] *${iconNot}`,
+      `#chat .mes .mes_text [class*="hud"]`, `#chat .mes .mes_text [class*="hud"] *${iconNot}`,
+      `#chat .mes .mes_text [class*="panel"]`, `#chat .mes .mes_text [class*="panel"] *${iconNot}`,
+      `#chat .mes .mes_text [class*="card"]`, `#chat .mes .mes_text [class*="card"] *${iconNot}`,
+      `#chat .mes .mes_text [class*="sheet"]`, `#chat .mes .mes_text [class*="sheet"] *${iconNot}`,
+      `#chat .mes .mes_text [class*="mvu"]`, `#chat .mes .mes_text [class*="mvu"] *${iconNot}`,
+      `#chat .mes .mes_block > [class*="status"]`, `#chat .mes .mes_block > [class*="status"] *${iconNot}`,
+      `body > [id*="status"]:not(#st-tb-root)`, `body > [id*="status"]:not(#st-tb-root) *${iconNot}`,
+      `body > [class*="status"]:not(#st-tb-root)`, `body > [class*="status"]:not(#st-tb-root) *${iconNot}`,
+    ].join(',\n');
+
+    const applyStatusFamilyRule = (familyName, faceCss = '', cssLink = '') => {
+      if (statusFontStyleEl.parentNode) doc.head.appendChild(statusFontStyleEl);
+      statusFontStyleEl.textContent = `${faceCss}\nhtml body ${statusSelectors.replace(/\n/g, '\nhtml body ')} { font-family: "${familyName}", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif !important; }`;
+      activeStatusFontPayload = { family: familyName, faceCss, cssLink };
+      syncStatusFontToAllIframes();
+    };
+
+    if (recipe.type === 'local') {
+      if (stEl) stEl.textContent = '加载中...';
+      try {
+        const blob = await dbGetFont(recipe.id);
+        if (!blob) {
+          if (stEl) stEl.textContent = '本地文件丢失';
+          return;
+        }
+        statusFontBlobUrl = win.URL.createObjectURL(blob);
+        const fam = `ST_TB_StatusFont_${recipe.id.replace(/[^a-zA-Z0-9]/g, '')}`;
+        let iframeSrcUrl = statusFontBlobUrl;
+        if (blob.size <= 14 * 1024 * 1024) {
+          if (statusFontDataUrlCache.id === recipe.id && statusFontDataUrlCache.url) {
+            iframeSrcUrl = statusFontDataUrlCache.url;
+          } else {
+            try {
+              const dataUrl = await new Promise((resolve) => {
+                const fr = new FileReader();
+                fr.onload = () => resolve(typeof fr.result === 'string' ? fr.result : '');
+                fr.onerror = () => resolve('');
+                fr.readAsDataURL(blob);
+              });
+              if (dataUrl) {
+                statusFontDataUrlCache = { id: recipe.id, url: dataUrl };
+                iframeSrcUrl = dataUrl;
+              }
+            } catch (_) {}
+          }
+        }
+        const mainFace = `@font-face { font-family: "${fam}"; src: url("${statusFontBlobUrl}"); font-display: swap; }`;
+        const iframeFace = `@font-face { font-family: "${fam}"; src: url("${iframeSrcUrl}"); font-display: swap; }`;
+        if (statusFontStyleEl.parentNode) doc.head.appendChild(statusFontStyleEl);
+        statusFontStyleEl.textContent = `${mainFace}\nhtml body ${statusSelectors.replace(/\n/g, '\nhtml body ')} { font-family: "${fam}", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif !important; }`;
+        activeStatusFontPayload = { family: fam, faceCss: iframeFace, cssLink: '' };
+        syncStatusFontToAllIframes();
+        if (stEl) stEl.textContent = '已应用';
+      } catch (_) {
+        if (stEl) stEl.textContent = '读取失败';
+      }
+      return;
+    }
+
+    const url = String(recipe.url || '').trim();
+    if (!url) return;
+    const isCssLink = /\.css(\?|$)/i.test(url) || /fonts\.googleapis\.com/i.test(url) || /zeoseven/i.test(url);
+    if (isCssLink) {
+      statusFontLinkEl = doc.createElement('link');
+      statusFontLinkEl.rel = 'stylesheet';
+      statusFontLinkEl.href = url;
+      doc.head.appendChild(statusFontLinkEl);
+      let fam = String(recipe.family || '').trim();
+      if (!fam) {
+        const m = url.match(/family=([^:&]+)/i);
+        if (m) fam = decodeURIComponent(m[1]).replace(/\+/g, ' ');
+      }
+      if (!fam) {
+        try {
+          const res = await win.fetch(url);
+          if (res.ok) {
+            const cssText = await res.text();
+            const fm = cssText.match(/font-family\s*:\s*['"]?([^'";}]+)/i);
+            if (fm) fam = fm[1].trim();
+          }
+        } catch (_) {}
+      }
+      if (fam) {
+        applyStatusFamilyRule(fam, '', url);
+        if (stEl) stEl.textContent = '已应用';
+      } else {
+        if (stEl) stEl.textContent = '已加载CSS（可填族名）';
+      }
+    } else {
+      const fam = `ST_TB_StatusUrlFont_${recipe.id.replace(/[^a-zA-Z0-9]/g, '')}`;
+      const faceCss = `@font-face { font-family: "${fam}"; src: url("${url}"); font-display: swap; }`;
+      applyStatusFamilyRule(fam, faceCss, '');
+      if (stEl) stEl.textContent = '已应用';
+    }
+  };
+
   // ==================== 阅读微调（含首行缩进 + 0贴边对称） & 沉浸模式 ====================
   const parsePositiveDecimal = (val) => {
     const s = String(val ?? '').trim();
@@ -12552,26 +12792,55 @@
     }
     if (sp !== null) {
       parts.push(`
-        :root { --card-pad-x: ${sp}px !important; }
-        #sheld, #chat {
+        :root, html, body {
+          --card-pad-x: ${sp}px !important;
+          --mes-padding-x: ${sp}px !important;
+          --chat-padding-x: ${sp}px !important;
+        }
+        html body #sheld,
+        html body #sheld #chat,
+        html body #chat {
           padding-left: 0 !important;
           padding-right: 0 !important;
           padding-inline: 0 !important;
+          padding-inline-start: 0 !important;
+          padding-inline-end: 0 !important;
           scrollbar-gutter: auto !important;
           box-sizing: border-box !important;
         }
-        #chat .mes {
+        @media (max-width: 1000px) {
+          html body #sheld,
+          html body #sheld #chat,
+          html body #chat {
+            width: 100% !important;
+            max-width: 100% !important;
+            left: 0 !important;
+            right: 0 !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            margin-inline: 0 !important;
+          }
+        }
+        html body #sheld #chat .mes,
+        html body #chat .mes,
+        html body #chat .mes[is_user="true"],
+        html body #chat .mes[is_user="false"],
+        html body #chat .mes[is_system="true"] {
           width: 100% !important;
           max-width: 100% !important;
           padding-left: ${sp}px !important;
           padding-right: ${sp}px !important;
           padding-inline: ${sp}px !important;
+          padding-inline-start: ${sp}px !important;
+          padding-inline-end: ${sp}px !important;
           margin-left: 0 !important;
           margin-right: 0 !important;
           margin-inline: 0 !important;
           box-sizing: border-box !important;
         }
-        #chat .mes_block {
+        html body #sheld #chat .mes .mes_block,
+        html body #chat .mes .mes_block,
+        html body #chat .mes_block {
           width: 100% !important;
           max-width: 100% !important;
           min-width: 0 !important;
@@ -12579,31 +12848,44 @@
           padding-left: 0 !important;
           padding-right: 0 !important;
           padding-inline: 0 !important;
+          padding-inline-start: 0 !important;
+          padding-inline-end: 0 !important;
           margin-left: 0 !important;
           margin-right: 0 !important;
           margin-inline: 0 !important;
           box-sizing: border-box !important;
         }
-        #chat .mes_text {
+        html body #sheld #chat .mes .mes_block .mes_text,
+        html body #chat .mes .mes_text,
+        html body #chat .mes_text,
+        html body #sheld #chat .mes .mes_block .mes_reasoning,
+        html body #chat .mes .mes_reasoning {
           width: 100% !important;
           max-width: 100% !important;
           min-width: 0 !important;
           padding-left: 0 !important;
           padding-right: 0 !important;
           padding-inline: 0 !important;
+          padding-inline-start: 0 !important;
+          padding-inline-end: 0 !important;
           margin-left: 0 !important;
           margin-right: 0 !important;
           margin-inline: 0 !important;
           box-sizing: border-box !important;
         }
-        #chat .mes_text p {
+        html body #sheld #chat .mes .mes_block .mes_text > p,
+        html body #chat .mes .mes_text p,
+        html body #chat .mes_text > blockquote {
           padding-left: 0 !important;
           padding-right: 0 !important;
+          padding-inline: 0 !important;
           margin-left: 0 !important;
           margin-right: 0 !important;
+          margin-inline: 0 !important;
         }
       `);
     }
+    if (readStyleEl.parentNode) doc.head.appendChild(readStyleEl);
     readStyleEl.textContent = parts.join('\n');
   };
 
@@ -15128,15 +15410,33 @@
 
   const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-  const clearMasks = () => {
-    runWithoutObserve(() => {
-      const nodes = doc.querySelectorAll('#chat .st-tb-mask');
+  const clearMasksInRoot = (targetDoc, rootNode) => {
+    if (!targetDoc || !rootNode) return;
+    try {
+      const nodes = rootNode.querySelectorAll('.st-tb-mask');
       nodes.forEach(span => {
+        if (span.closest && span.closest('#st-tb-root')) return;
         const parent = span.parentNode;
         if (!parent) return;
         const orig = span.dataset.orig !== undefined ? span.dataset.orig : (span.textContent || '');
-        parent.replaceChild(doc.createTextNode(orig), span);
+        parent.replaceChild(targetDoc.createTextNode(orig), span);
         parent.normalize();
+      });
+    } catch (_) {}
+  };
+
+  const clearMasks = () => {
+    runWithoutObserve(() => {
+      clearMasksInRoot(doc, doc.body);
+      try {
+        doc.querySelectorAll('*').forEach(el => {
+          if (el.shadowRoot && (!el.closest || !el.closest('#st-tb-root'))) {
+            clearMasksInRoot(doc, el.shadowRoot);
+          }
+        });
+      } catch (_) {}
+      getAccessibleStatusIframes().forEach(({ ifDoc }) => {
+        clearMasksInRoot(ifDoc, ifDoc.body);
       });
     });
   };
@@ -15393,9 +15693,13 @@
   };
   const updateMaskGroupLive = (grpId, prop, val) => {
     if (!grpId || !config.maskEnabled) return;
-    const nodes = doc.querySelectorAll(`#chat .mes .mes_text span.st-tb-mask[data-mask-grp="${grpId}"]`);
-    if (!nodes.length) { scheduleApplyMasks(40); return; }
-    nodes.forEach(sp => {
+    const allNodes = [];
+    try { doc.querySelectorAll(`span.st-tb-mask[data-mask-grp="${grpId}"]`).forEach(n => { if (!n.closest('#st-tb-root')) allNodes.push(n); }); } catch (_) {}
+    getAccessibleStatusIframes().forEach(({ ifDoc }) => {
+      try { ifDoc.querySelectorAll(`span.st-tb-mask[data-mask-grp="${grpId}"]`).forEach(n => allNodes.push(n)); } catch (_) {}
+    });
+    if (!allNodes.length) { scheduleApplyMasks(40); return; }
+    allNodes.forEach(sp => {
       if (prop === 'imgH') {
         sp.dataset.maskedImgH = String(val);
         const im = sp.querySelector('img.st-tb-mask-img');
@@ -15443,6 +15747,273 @@
     }
   };
 
+  const IFRAME_MASK_CSS = `
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask {
+      position: relative !important;
+      z-index: 20 !important;
+      cursor: pointer !important;
+      border-radius: 3px;
+      transition: filter 0.15s ease, -webkit-filter 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="blur"]:not(.revealed) {
+      display: inline-block !important;
+      vertical-align: baseline !important;
+      filter: blur(var(--st-mask-blur, 6px)) !important;
+      -webkit-filter: blur(var(--st-mask-blur, 6px)) !important;
+      color: var(--st-mask-blur-col, inherit) !important;
+      -webkit-text-fill-color: var(--st-mask-blur-col, currentColor) !important;
+      opacity: var(--st-mask-blur-op, 0.58) !important;
+      padding: 0 2px !important;
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="bar"]:not(.revealed) {
+      position: relative !important;
+      display: inline-block !important;
+      vertical-align: baseline !important;
+      background: transparent !important;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent !important;
+      text-shadow: none !important;
+      -webkit-text-stroke: 0 transparent !important;
+      border-radius: var(--st-mask-bar-rad, 3px) !important;
+      padding: 0 var(--st-mask-bar-px, 3px) !important;
+      line-height: 1.15 !important;
+      overflow: visible !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="bar"]:not(.revealed)::after {
+      content: "" !important;
+      position: absolute !important;
+      top: calc(0px - var(--st-mask-bar-py, 0px)) !important;
+      bottom: calc(0px - var(--st-mask-bar-py, 0px)) !important;
+      left: 0 !important;
+      right: 0 !important;
+      z-index: 3 !important;
+      border-radius: var(--st-mask-bar-rad, 3px) !important;
+      background: var(--st-mask-bar-bg, #2c2c30) !important;
+      pointer-events: none !important;
+    }
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
+      position: relative !important;
+      display: inline-block !important;
+      vertical-align: baseline !important;
+      color: transparent !important;
+      -webkit-text-fill-color: transparent !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55) !important;
+      background: rgba(255, 255, 255, 0.24) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
+      transform: translateZ(0) !important;
+      -webkit-transform: translateZ(0) !important;
+      padding: 0 4px !important;
+      border-radius: 5px !important;
+      line-height: inherit !important;
+      overflow: visible !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed)::after {
+      content: "" !important;
+      position: absolute !important;
+      inset: 0 !important;
+      z-index: 3 !important;
+      border-radius: inherit !important;
+      background: rgba(255, 255, 255, 0.26) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      pointer-events: none !important;
+    }
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask.revealed::after { display: none !important; }
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="custom"]:not(.revealed) {
+      display: inline !important;
+      padding: 0 !important;
+      background: transparent !important;
+      color: var(--st-mask-custom-col, inherit) !important;
+      -webkit-text-fill-color: var(--st-mask-custom-col, currentColor) !important;
+    }
+    html body span.st-tb-mask.st-tb-mask.st-tb-mask.revealed {
+      filter: none !important;
+      -webkit-filter: none !important;
+      transform: none !important;
+      -webkit-transform: none !important;
+      opacity: 1 !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      text-shadow: none !important;
+      border: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      color: inherit !important;
+      -webkit-text-fill-color: currentColor !important;
+    }
+  `;
+
+  const syncMaskVarsToIframeDoc = (ifDoc) => {
+    if (!ifDoc || !ifDoc.documentElement) return;
+    try {
+      const rootStyle = doc.documentElement.style;
+      ['--st-mask-blur', '--st-mask-bar-bg', '--st-mask-bar-rad', '--st-mask-bar-py', '--st-mask-bar-px', '--st-mask-custom-col'].forEach(p => {
+        const v = rootStyle.getPropertyValue(p);
+        if (v) ifDoc.documentElement.style.setProperty(p, v);
+        else ifDoc.documentElement.style.removeProperty(p);
+      });
+    } catch (_) {}
+  };
+
+  const ensureIframeMaskSupport = (ifr, ifDoc) => {
+    if (!ifDoc || !ifDoc.head) return;
+    try {
+      if (!ifDoc.getElementById('st-tb-iframe-mask-style')) {
+        const st = ifDoc.createElement('style');
+        st.id = 'st-tb-iframe-mask-style';
+        st.textContent = IFRAME_MASK_CSS;
+        ifDoc.head.appendChild(st);
+      }
+      syncMaskVarsToIframeDoc(ifDoc);
+      if (!ifDoc.__stMaskClickBound) {
+        ifDoc.__stMaskClickBound = true;
+        ifDoc.addEventListener('click', (e) => {
+          const target = e.target?.closest?.('.st-tb-mask');
+          if (!target) return;
+          const revealed = target.classList.toggle('revealed');
+          applyMaskSpanInlineShield(target, revealed);
+          if (target.dataset.style === 'custom') {
+            if (revealed) {
+              target.textContent = target.dataset.orig ?? '';
+            } else if (target.dataset.maskedImg) {
+              target.textContent = '';
+              const im = ifDoc.createElement('img');
+              im.className = 'st-tb-mask-img';
+              im.src = target.dataset.maskedImg;
+              im.alt = '打码';
+              im.style.cssText = `height:${Number(target.dataset.maskedImgH) || 22}px;width:auto;max-width:120px;object-fit:contain;vertical-align:middle;display:inline-block;border-radius:3px;`;
+              target.appendChild(im);
+            } else {
+              target.textContent = target.dataset.masked ?? getCustomMaskDisplay(target.dataset.orig ?? '');
+            }
+          }
+        });
+      }
+      if (ifr && !ifr.__stMaskLoadBound) {
+        ifr.__stMaskLoadBound = true;
+        ifr.addEventListener('load', () => {
+          if (config.maskEnabled) scheduleApplyMasks(120);
+          if (activeStatusFontPayload) {
+            try {
+              const d = ifr.contentDocument || ifr.contentWindow?.document;
+              if (d) applyStatusFontToIframeDoc(d);
+            } catch (_) {}
+          }
+        });
+      }
+    } catch (_) {}
+  };
+
+  const applyMasksToContainer = (targetDoc, container, regex, ruleMap, isMainDoc) => {
+    if (!targetDoc || !container) return;
+    const skipTags = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'SVG', 'CANVAS', 'MATH']);
+    const walker = targetDoc.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) => {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const p = node.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        if (skipTags.has(p.tagName) || p.classList.contains('st-tb-mask') || p.isContentEditable) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        if (p.closest && p.closest('[contenteditable="true"], .CodeMirror, .monaco-editor, .ace_editor')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        if (isMainDoc && p.closest && p.closest('#st-tb-root, #send_form, #form_sheld, .drawer-content:not(.openDrawer)')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      },
+    });
+
+    const targets = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      regex.lastIndex = 0;
+      if (regex.test(n.nodeValue)) targets.push(n);
+    }
+
+    targets.forEach(textNode => {
+      const text = textNode.nodeValue;
+      regex.lastIndex = 0;
+      let lastIdx = 0;
+      let match;
+      const frag = targetDoc.createDocumentFragment();
+
+      while ((match = regex.exec(text)) !== null) {
+        if (match.index > lastIdx) frag.appendChild(targetDoc.createTextNode(text.slice(lastIdx, match.index)));
+        const origWord = match[0];
+        const rule = ruleMap.get(origWord.toLowerCase()) || null;
+        const st = (rule && rule.style) ? rule.style : config.maskStyle;
+        const col = (rule && rule.color) ? rule.color : '';
+        const span = targetDoc.createElement('span');
+        span.className = 'st-tb-mask';
+        span.dataset.style = st;
+        if (rule && rule.grpId) span.dataset.maskGrp = rule.grpId;
+        span.dataset.orig = origWord;
+        span.title = '点击切换显示';
+
+        if (col) {
+          if (st === 'bar') span.style.setProperty('--st-mask-bar-bg', col);
+          else if (st === 'custom') span.style.setProperty('--st-mask-custom-col', col);
+        }
+        if (rule) {
+          if (st === 'bar') {
+            if (rule.barRadius !== null && !Number.isNaN(rule.barRadius)) span.style.setProperty('--st-mask-bar-rad', `${clamp(rule.barRadius, 0, 14)}px`);
+            if (rule.barPadY !== null && !Number.isNaN(rule.barPadY)) span.style.setProperty('--st-mask-bar-py', `${clamp(rule.barPadY, -6, 8)}px`);
+            if (rule.barPadX !== null && !Number.isNaN(rule.barPadX)) span.style.setProperty('--st-mask-bar-px', `${clamp(rule.barPadX, 0, 14)}px`);
+          } else if ((st === 'blur' || st === 'frosted') && rule.blurPx !== null && !Number.isNaN(rule.blurPx)) {
+            span.style.setProperty('--st-mask-blur', `${clamp(rule.blurPx, 2, 14)}px`);
+          }
+        }
+
+        if (st === 'custom') {
+          if (rule && rule.customImg) {
+            const imgH = clamp(Number(rule.customImgH) || 22, 14, 42);
+            span.dataset.maskedImg = rule.customImg;
+            span.dataset.maskedImgH = String(imgH);
+            if (isMainDoc) {
+              renderMaskImgIntoSpan(span, rule.customImg, imgH);
+            } else {
+              const im = targetDoc.createElement('img');
+              im.className = 'st-tb-mask-img';
+              im.src = rule.customImg;
+              im.alt = '打码';
+              im.style.cssText = `height:${imgH}px;width:auto;max-width:120px;object-fit:contain;vertical-align:middle;display:inline-block;border-radius:3px;`;
+              span.appendChild(im);
+            }
+          } else {
+            let masked;
+            if (rule && rule.customText && rule.customText.trim()) {
+              const rawC = rule.customText.trim();
+              masked = config.maskRepeat ? (Array.from(rawC)[0] || '○').repeat(Math.max(1, Array.from(origWord).length)) : rawC;
+            } else {
+              masked = getCustomMaskDisplay(origWord);
+            }
+            span.dataset.masked = masked;
+            span.textContent = masked;
+          }
+        } else {
+          span.textContent = origWord;
+        }
+
+        applyMaskSpanInlineShield(span, false);
+        frag.appendChild(span);
+        lastIdx = match.index + origWord.length;
+      }
+      if (lastIdx < text.length) frag.appendChild(targetDoc.createTextNode(text.slice(lastIdx)));
+      textNode.parentNode?.replaceChild(frag, textNode);
+    });
+  };
+
   const applyMasks = () => {
     clearMasks();
     if (!config.maskEnabled) return;
@@ -15451,92 +16022,24 @@
     if (!words.length) return;
 
     const regex = new RegExp(words.map(escapeRegExp).join('|'), 'gi');
-    const containers = doc.querySelectorAll('#chat .mes_text');
 
     runWithoutObserve(() => {
-      containers.forEach(container => {
-        const walker = doc.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
-          acceptNode: (node) => {
-            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-            const p = node.parentElement;
-            if (!p) return NodeFilter.FILTER_REJECT;
-            const tag = p.tagName;
-            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT' || p.classList.contains('st-tb-mask')) {
-              return NodeFilter.FILTER_REJECT;
-            }
-            return NodeFilter.FILTER_ACCEPT;
-          },
-        });
+      // 1) 主文档全页面扫描（覆盖正文、思维链、角色名、行内状态栏、悬浮窗等，自动排除工具箱与输入框）
+      if (doc.body) applyMasksToContainer(doc, doc.body, regex, ruleMap, true);
 
-        const targets = [];
-        let n;
-        while ((n = walker.nextNode())) {
-          regex.lastIndex = 0;
-          if (regex.test(n.nodeValue)) targets.push(n);
-        }
-
-        targets.forEach(textNode => {
-          const text = textNode.nodeValue;
-          regex.lastIndex = 0;
-          let lastIdx = 0;
-          let match;
-          const frag = doc.createDocumentFragment();
-
-          while ((match = regex.exec(text)) !== null) {
-            if (match.index > lastIdx) frag.appendChild(doc.createTextNode(text.slice(lastIdx, match.index)));
-            const origWord = match[0];
-            const rule = ruleMap.get(origWord.toLowerCase()) || null;
-            const st = (rule && rule.style) ? rule.style : config.maskStyle;
-            const col = (rule && rule.color) ? rule.color : '';
-            const span = doc.createElement('span');
-            span.className = 'st-tb-mask';
-            span.dataset.style = st;
-            if (rule && rule.grpId) span.dataset.maskGrp = rule.grpId;
-            span.dataset.orig = origWord;
-            span.title = '点击切换显示';
-
-            if (col) {
-              if (st === 'bar') span.style.setProperty('--st-mask-bar-bg', col);
-              else if (st === 'custom') span.style.setProperty('--st-mask-custom-col', col);
-            }
-            if (rule) {
-              if (st === 'bar') {
-                if (rule.barRadius !== null && !Number.isNaN(rule.barRadius)) span.style.setProperty('--st-mask-bar-rad', `${clamp(rule.barRadius, 0, 14)}px`);
-                if (rule.barPadY !== null && !Number.isNaN(rule.barPadY)) span.style.setProperty('--st-mask-bar-py', `${clamp(rule.barPadY, -6, 8)}px`);
-                if (rule.barPadX !== null && !Number.isNaN(rule.barPadX)) span.style.setProperty('--st-mask-bar-px', `${clamp(rule.barPadX, 0, 14)}px`);
-              } else if ((st === 'blur' || st === 'frosted') && rule.blurPx !== null && !Number.isNaN(rule.blurPx)) {
-                span.style.setProperty('--st-mask-blur', `${clamp(rule.blurPx, 2, 14)}px`);
-              }
-            }
-
-            if (st === 'custom') {
-              if (rule && rule.customImg) {
-                const imgH = clamp(Number(rule.customImgH) || 22, 14, 42);
-                span.dataset.maskedImg = rule.customImg;
-                span.dataset.maskedImgH = String(imgH);
-                renderMaskImgIntoSpan(span, rule.customImg, imgH);
-              } else {
-                let masked;
-                if (rule && rule.customText && rule.customText.trim()) {
-                  const rawC = rule.customText.trim();
-                  masked = config.maskRepeat ? (Array.from(rawC)[0] || '○').repeat(Math.max(1, Array.from(origWord).length)) : rawC;
-                } else {
-                  masked = getCustomMaskDisplay(origWord);
-                }
-                span.dataset.masked = masked;
-                span.textContent = masked;
-              }
-            } else {
-              span.textContent = origWord;
-            }
-
-            applyMaskSpanInlineShield(span, false);
-            frag.appendChild(span);
-            lastIdx = match.index + origWord.length;
+      // 2) 穿透开放 Shadow DOM
+      try {
+        doc.querySelectorAll('*').forEach(el => {
+          if (el.shadowRoot && (!el.closest || !el.closest('#st-tb-root'))) {
+            applyMasksToContainer(doc, el.shadowRoot, regex, ruleMap, false);
           }
-          if (lastIdx < text.length) frag.appendChild(doc.createTextNode(text.slice(lastIdx)));
-          textNode.parentNode?.replaceChild(frag, textNode);
         });
+      } catch (_) {}
+
+      // 3) 穿透同源 / srcdoc 状态栏 iframe（如酒馆助手前端状态栏卡片）
+      getAccessibleStatusIframes().forEach(({ ifr, ifDoc }) => {
+        ensureIframeMaskSupport(ifr, ifDoc);
+        applyMasksToContainer(ifDoc, ifDoc.body, regex, ruleMap, false);
       });
     });
   };
@@ -17454,13 +17957,16 @@
           } catch (_) {}
         }, 180);
       }
-      if (!config.maskEnabled && !config.textReplaceEnabled) return;
-      const relevant = mutations.some(m =>
-        m.target === chatEl &&
+      const hasNonOwnAdded = mutations.some(m =>
         m.addedNodes.length > 0 &&
-        !(m.target && m.target.classList && m.target.classList.contains('st-tb-mask'))
+        !isOwnNode(m.target) &&
+        Array.from(m.addedNodes).some(n => !isOwnNode(n))
       );
-      if (relevant) scheduleMask();
+      if (hasNonOwnAdded && activeStatusFontPayload) {
+        setTimeout(() => { try { syncStatusFontToAllIframes(); } catch (_) {} }, 160);
+      }
+      if (!config.maskEnabled && !config.textReplaceEnabled) return;
+      if (hasNonOwnAdded) scheduleMask();
     });
     chatObserver.observe(chatEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
   };
@@ -66690,6 +67196,12 @@
       _maskVarRaf = 0;
       if (val === null) doc.documentElement.style.removeProperty(prop);
       else doc.documentElement.style.setProperty(prop, val);
+      getAccessibleStatusIframes().forEach(({ ifDoc }) => {
+        try {
+          if (val === null) ifDoc.documentElement.style.removeProperty(prop);
+          else ifDoc.documentElement.style.setProperty(prop, val);
+        } catch (_) {}
+      });
     });
   };
   if (maskBlurRange) {
@@ -67656,6 +68168,15 @@
     renderFontSelect();
     applyCustomFont();
   });
+  const statusFontSelectMain = root.querySelector('#st-tb-status-font-select');
+  if (statusFontSelectMain) {
+    statusFontSelectMain.addEventListener('change', () => {
+      config.activeStatusFontId = statusFontSelectMain.value;
+      saveConfig();
+      renderFontSelect();
+      applyStatusBarFont();
+    });
+  }
 
   fontUploadBtn.addEventListener('click', () => {
     fontFileInput.value = '';
@@ -68029,6 +68550,10 @@
     const removed = config.fontRecipes[idx];
     config.fontRecipes.splice(idx, 1);
     config.activeFontId = '';
+    if (config.activeStatusFontId === id) {
+      config.activeStatusFontId = '';
+      applyStatusBarFont();
+    }
     saveConfig();
     if (removed.type === 'local') {
       try { await dbDeleteFont(id); } catch (_) {}
@@ -70000,6 +70525,7 @@
 
   applyReadingStyle();
   applyCustomFont();
+  applyStatusBarFont();
   applyImmersive();
   if (config.keepAlive) startKeepAlive();
   syncUI();
@@ -76670,6 +77196,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     styleEl.remove();
     readStyleEl.remove();
     fontStyleEl.remove();
+    statusFontStyleEl.remove();
     delete win.__stToolboxCleanup;
   };
 
@@ -79794,7 +80321,10 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               <button class="st-pr-search-clear" id="st-qf-search-clear" type="button" title="清空搜索">×</button>
             </div>
             <div id="st-qf-search-res" style="display:none;flex-direction:column;gap:3px;max-height:96px;overflow-y:auto;padding:3px;border:1px solid var(--tb-border);border-radius:6px;background:var(--tb-surface);"></div>
+            <div style="font-size:11px;opacity:0.78;">正文字体</div>
             <select class="st-tb-select" id="st-qf-select" style="width:100%;"></select>
+            <div style="font-size:11px;opacity:0.78;">状态栏字体（仅状态栏生效）</div>
+            <select class="st-tb-select" id="st-qf-status-select" style="width:100%;"></select>
             <div id="st-qf-rename-box" style="display:none;gap:4px;">
               <input class="st-tb-input" id="st-qf-rename-inp" type="text" placeholder="输入新字体名称" style="flex:1;min-width:0;" />
               <button class="st-tb-mini-btn active" id="st-qf-rename-save" type="button">保存</button>
@@ -79817,6 +80347,20 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             }, 60);
           });
           const qfSel = fpop.querySelector('#st-qf-select');
+          const qfStatusSel = fpop.querySelector('#st-qf-status-select');
+          if (qfStatusSel) {
+            qfStatusSel.addEventListener('change', () => {
+              const mainS = root.querySelector('#st-tb-status-font-select');
+              if (mainS) {
+                mainS.value = qfStatusSel.value;
+                mainS.dispatchEvent(new Event('change', { bubbles: true }));
+              } else {
+                config.activeStatusFontId = qfStatusSel.value;
+                saveConfig();
+                applyStatusBarFont();
+              }
+            });
+          }
           const qfSearch = fpop.querySelector('#st-qf-search');
           const qfRes = fpop.querySelector('#st-qf-search-res');
           const qfRenBtn = fpop.querySelector('#st-qf-rename');
@@ -79906,6 +80450,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
         if (qSel && mainSel) {
           qSel.innerHTML = mainSel.innerHTML;
           qSel.value = mainSel.value;
+        }
+        const qStatusSel = fpop.querySelector('#st-qf-status-select');
+        const mainStatusSel = root.querySelector('#st-tb-status-font-select');
+        if (qStatusSel && mainStatusSel) {
+          qStatusSel.innerHTML = mainStatusSel.innerHTML;
+          qStatusSel.value = mainStatusSel.value;
         }
         root.querySelector('#st-tb-quick-read-pop')?.classList.remove('open');
         fpop.classList.add('open');
