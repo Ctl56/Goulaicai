@@ -13785,9 +13785,41 @@
   const isTbKeyboardInputActive = () => {
     try {
       const ae = doc.activeElement;
-      return Boolean(ae && root && root.contains(ae) && isTbTextInputEl(ae));
+      return Boolean(ae && isTbTextInputEl(ae));
     } catch (_) {
       return false;
+    }
+  };
+
+  const getTextareaCaretScreenPos = (ta) => {
+    try {
+      const rect = ta.getBoundingClientRect();
+      const cs = win.getComputedStyle(ta);
+      const pos = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : (typeof ta.selectionStart === 'number' ? ta.selectionStart : 0);
+      const mirror = doc.createElement('div');
+      const props = ['boxSizing','width','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','lineHeight','textTransform','wordSpacing','textIndent'];
+      mirror.style.position = 'fixed';
+      mirror.style.left = '-9999px';
+      mirror.style.top = '0';
+      mirror.style.visibility = 'hidden';
+      mirror.style.whiteSpace = 'pre-wrap';
+      mirror.style.wordWrap = 'break-word';
+      mirror.style.overflowWrap = 'break-word';
+      props.forEach(p => { mirror.style[p] = cs[p]; });
+      mirror.style.width = `${rect.width}px`;
+      const beforeText = String(ta.value || '').slice(0, pos);
+      mirror.textContent = beforeText;
+      const span = doc.createElement('span');
+      span.textContent = '​';
+      mirror.appendChild(span);
+      (doc.body || doc.documentElement).appendChild(mirror);
+      const lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 13) * 1.5;
+      const caretOffsetTop = span.offsetTop;
+      mirror.remove();
+      const visTop = rect.top + caretOffsetTop - (ta.scrollTop || 0);
+      return { top: visTop, bottom: visTop + lh + 6 };
+    } catch (_) {
+      return null;
     }
   };
 
@@ -13809,6 +13841,7 @@
     el.style.paddingTop = o.paddingTop;
     el.style.paddingBottom = o.paddingBottom;
     el.style.overflowY = o.overflowY;
+    el.style.alignItems = o.alignItems || '';
     el.style.transform = o.transform;
     delete el._stKbOrig;
     if (el.dataset) delete el.dataset.stKbAdapted;
@@ -13824,27 +13857,49 @@
   const ensureInputVisibleInContainer = (ae, container, availTop, availBottom) => {
     if (!ae || !container) return;
     try {
+      const isTa = String(ae.tagName || '').toUpperCase() === 'TEXTAREA';
+      if (isTa && ae.scrollHeight > ae.clientHeight + 2) {
+        const cPos0 = getTextareaCaretScreenPos(ae);
+        const taR = ae.getBoundingClientRect();
+        if (cPos0) {
+          if (cPos0.bottom > taR.bottom - 6) {
+            ae.scrollTop += Math.ceil(cPos0.bottom - (taR.bottom - 6));
+          } else if (cPos0.top < taR.top + 6) {
+            ae.scrollTop -= Math.ceil((taR.top + 6) - cPos0.top);
+          }
+        }
+      }
+      const targetPos = () => {
+        if (isTa) {
+          const cp = getTextareaCaretScreenPos(ae);
+          if (cp) return cp;
+        }
+        const r = ae.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom };
+      };
       let cur = ae.parentElement;
       while (cur && cur !== container.parentElement) {
         const cs = win.getComputedStyle(cur);
         const oy = cs ? cs.overflowY : '';
         if ((oy === 'auto' || oy === 'scroll') && cur.scrollHeight > cur.clientHeight + 2) {
-          const aeR = ae.getBoundingClientRect();
+          const tp = targetPos();
           const curR = cur.getBoundingClientRect();
-          const visTop = Math.max(availTop + 6, curR.top + 6);
-          const visBot = Math.min(availBottom - 8, curR.bottom - 6);
-          if (aeR.bottom > visBot) {
-            cur.scrollTop += Math.ceil(aeR.bottom - visBot + 10);
-          } else if (aeR.top < visTop) {
-            cur.scrollTop -= Math.ceil(visTop - aeR.top + 10);
+          const visTop = Math.max(availTop + 8, curR.top + 6);
+          const visBot = Math.min(availBottom - 12, curR.bottom - 6);
+          if (tp.bottom > visBot) {
+            cur.scrollTop += Math.ceil(tp.bottom - visBot + 12);
+          } else if (tp.top < visTop) {
+            cur.scrollTop -= Math.ceil(visTop - tp.top + 12);
           }
         }
         if (cur === container) break;
         cur = cur.parentElement;
       }
-      const aeR2 = ae.getBoundingClientRect();
-      if (aeR2.bottom > availBottom - 4 || aeR2.top < availTop + 4) {
-        ae.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (!isTa) {
+        const aeR2 = ae.getBoundingClientRect();
+        if (aeR2.bottom > availBottom - 4 || aeR2.top < availTop + 4) {
+          ae.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
       }
     } catch (_) {}
   };
@@ -13876,7 +13931,7 @@
       const keep = new Set();
 
       // 1. Check fullscreen modal mask first
-      const mask = ae.closest('[id^="st-tb-"][id$="-mask"], [id^="st-tb-"][id$="-modal"], .st-px-lim-pop-mask');
+      const mask = ae.closest('[id^="st-tb-"][id$="-mask"], [id^="st-tb-"][id$="-modal"], .st-cm-modal-mask, .st-tb-qd-modal-mask, .st-px-lim-pop-mask');
       if (mask) {
         const box = mask.firstElementChild;
         if (!mask._stKbOrig) {
@@ -13885,7 +13940,7 @@
             top: mask.style.top, left: mask.style.left, bottom: mask.style.bottom,
             height: mask.style.height, maxHeight: mask.style.maxHeight,
             paddingTop: mask.style.paddingTop, paddingBottom: mask.style.paddingBottom,
-            overflowY: mask.style.overflowY, transform: mask.style.transform,
+            overflowY: mask.style.overflowY, alignItems: mask.style.alignItems, transform: mask.style.transform,
             rectTop: mr.top, rectH: mr.height,
           };
         }
@@ -13898,12 +13953,16 @@
         mask.style.bottom = 'auto';
         mask.style.height = `${vvH}px`;
         mask.style.paddingTop = `${padTop}px`;
-        mask.style.paddingBottom = '8px';
+        mask.style.paddingBottom = '12px';
         mask.style.overflowY = 'auto';
+        const boxH = box ? box.getBoundingClientRect().height : 0;
+        if (boxH > vvH - padTop - 16) {
+          mask.style.alignItems = 'flex-start';
+        }
 
-        // 保持弹窗原始尺寸不被挤压，仅允许外层遮罩滚动并确保输入框可见
+        // 保持弹窗原始尺寸不被挤压，仅允许外层遮罩滚动并定位到当前输入行
         restoreAllKbAdaptedExcept(keep);
-        ensureInputVisibleInContainer(ae, box || mask, availTop, availBottom);
+        ensureInputVisibleInContainer(ae, mask, availTop, availBottom);
         return;
       }
 
@@ -13936,20 +13995,27 @@
 
       const origTop = pop._stKbOrig.rectTop;
       const origH = Math.max(140, pop._stKbOrig.rectH || 280);
-      // 锁定原始高度，防止 100vh 随键盘弹出缩小时把正常窗口挤扁
-      pop.style.height = pop._stKbOrig.height || `${Math.round(origH)}px`;
-      pop.style.maxHeight = `${Math.max(Math.round(origH), Math.round(kbBaseFullH))}px`;
-
-      // 仅在当前输入框真的会被键盘挡住时，才整体上移窗口把输入框露出来；不挡住就不动
-      const aeRNow = ae.getBoundingClientRect();
-      const curPopTop = pop.getBoundingClientRect().top;
-      const inputBotInOrig = origTop + (aeRNow.bottom - curPopTop);
-      if (inputBotInOrig > availBottom - 8) {
-        const shiftUp = inputBotInOrig - (availBottom - 8);
-        const newTop = Math.max(availTop, origTop - shiftUp);
+      if (pop.id === 'st-tb-dm-panel') {
+        // 私聊输入框固定在面板最底端：把面板顶到安全顶距上方，仅当剩余可视高度小于面板高度时让消息区微缩，保证输入框绝不被键盘遮挡
+        const targetH = Math.min(origH, availH);
+        const newTop = clamp(origTop, availTop, Math.max(availTop, availBottom - targetH));
         pop.style.top = `${Math.round(newTop)}px`;
+        pop.style.height = `${Math.round(targetH)}px`;
+        pop.style.maxHeight = `${Math.round(availH)}px`;
       } else {
-        pop.style.top = `${Math.round(origTop)}px`;
+        // 其他正常窗口：锁定原始高度绝不挤扁，仅在输入框会被键盘挡住时才上移窗口
+        pop.style.height = pop._stKbOrig.height || `${Math.round(origH)}px`;
+        pop.style.maxHeight = `${Math.max(Math.round(origH), Math.round(kbBaseFullH))}px`;
+        const aeRNow = ae.getBoundingClientRect();
+        const curPopTop = pop.getBoundingClientRect().top;
+        const inputBotInOrig = origTop + (aeRNow.bottom - curPopTop);
+        if (inputBotInOrig > availBottom - 8) {
+          const shiftUp = inputBotInOrig - (availBottom - 8);
+          const newTop = Math.max(availTop, origTop - shiftUp);
+          pop.style.top = `${Math.round(newTop)}px`;
+        } else {
+          pop.style.top = `${Math.round(origTop)}px`;
+        }
       }
 
       if (pop.id === 'st-tb-dm-panel' && ae.id === 'st-dm-inp') {
@@ -13976,6 +14042,11 @@
   };
   root.addEventListener('focusin', (e) => {
     if (isTbTextInputEl(e.target)) scheduleKbViewportSync();
+  }, true);
+  root.addEventListener('click', (e) => {
+    if (e.target && String(e.target.tagName || '').toUpperCase() === 'TEXTAREA' && doc.activeElement === e.target) {
+      setTimeout(syncKeyboardViewportAdaptation, 40);
+    }
   }, true);
   root.addEventListener('focusout', () => {
     setTimeout(syncKeyboardViewportAdaptation, 120);
