@@ -3192,6 +3192,9 @@
     lineHeight: '',
     paraGap: '',
     sidePadding: '',
+    sidePaddingChar: '',
+    sidePaddingUser: '',
+    readElemStyles: {},
     textIndent: false,
     fontRecipes: [],
     activeFontId: '',
@@ -6004,15 +6007,15 @@
       vertical-align: baseline !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
-      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(168, 175, 192, 0.72) !important;
-      background: rgba(168, 176, 192, 0.16) !important;
-      background-color: rgba(168, 176, 192, 0.16) !important;
-      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(145%) !important;
-      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(145%) !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55) !important;
+      background: rgba(255, 255, 255, 0.24) !important;
+      background-color: rgba(255, 255, 255, 0.24) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
       border: none !important;
-      box-shadow: inset 0 0 0 1px rgba(200, 208, 224, 0.22) !important;
+      box-shadow: none !important;
       padding: 0 4px !important;
       border-radius: 5px !important;
       line-height: inherit !important;
@@ -6026,10 +6029,24 @@
       inset: 0 !important;
       z-index: 3 !important;
       border-radius: inherit !important;
-      background: rgba(168, 176, 192, 0.08) !important;
-      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(145%) !important;
-      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(145%) !important;
+      background: rgba(255, 255, 255, 0.26) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
       pointer-events: none !important;
+    }
+    html[data-st-mask-dark="1"] body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(215, 220, 232, 0.52) !important;
+      background: rgba(255, 255, 255, 0.11) !important;
+      background-color: rgba(255, 255, 255, 0.11) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    html[data-st-mask-dark="1"] body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed)::after {
+      background: rgba(255, 255, 255, 0.13) !important;
+      backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
     }
     html body span.st-tb-mask.st-tb-mask.st-tb-mask.revealed::after {
       display: none !important;
@@ -11450,8 +11467,16 @@
                 <input class="st-tb-input" id="st-tb-paragap" type="text" inputmode="decimal" placeholder="" />
               </div>
               <div class="st-tb-field-box">
-                <span>左右边距 (px)</span>
+                <span>通用左右边距 (px)</span>
                 <input class="st-tb-input" id="st-tb-sidepad" type="text" inputmode="decimal" placeholder="" />
+              </div>
+              <div class="st-tb-field-box">
+                <span>Char 左右边距 (px)</span>
+                <input class="st-tb-input" id="st-tb-sidepad-char" type="text" inputmode="decimal" placeholder="留空随通用" />
+              </div>
+              <div class="st-tb-field-box">
+                <span>User 左右边距 (px)</span>
+                <input class="st-tb-input" id="st-tb-sidepad-user" type="text" inputmode="decimal" placeholder="留空随通用" />
               </div>
               <div class="st-tb-field-box">
                 <span>字距 (px)</span>
@@ -11462,6 +11487,21 @@
               <input type="checkbox" id="st-tb-textindent" />
               <span>首行缩进</span>
             </label>
+            <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--tb-border);">
+              <div class="st-tb-label" style="margin-bottom:5px;">
+                <span>心理 / 对话 / 引用 / 加粗样式</span>
+                <button class="st-tb-mini-btn" id="st-tb-relem-toggle" type="button">展开</button>
+              </div>
+              <div id="st-tb-relem-body" style="display:none;flex-direction:column;gap:7px;">
+                <div class="st-tb-grid-2" id="st-tb-relem-tabs" style="grid-template-columns:repeat(4,1fr);gap:4px;">
+                  <button class="st-tb-mini-btn active" data-relem="em" type="button">心理</button>
+                  <button class="st-tb-mini-btn" data-relem="quote" type="button">对话</button>
+                  <button class="st-tb-mini-btn" data-relem="bq" type="button">引用</button>
+                  <button class="st-tb-mini-btn" data-relem="strong" type="button">加粗</button>
+                </div>
+                <div id="st-tb-relem-editor" style="display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:8px;background:var(--tb-surface);border:1px solid var(--tb-border);"></div>
+              </div>
+            </div>
             <div id="st-tb-read-preset-wrap" style="display:none;flex-direction:column;gap:6px;margin-top:7px;">
               <div id="st-tb-read-preset-sel-row" style="display:none;align-items:center;gap:5px;">
                 <select class="st-tb-select" id="st-tb-read-preset-sel" style="flex:1;min-width:0;height:28px;margin:0;padding:0 8px;font-size:11.5px;box-sizing:border-box;"></select>
@@ -12813,11 +12853,22 @@
     return Number.isFinite(n) && n >= 0 ? n : null;
   };
 
+  const hexToRgbaSafe = (hex, alpha = 1) => {
+    const clean = String(hex || '').replace('#', '').trim();
+    if (!/^[0-9a-f]{6}$/i.test(clean)) return '';
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${clamp(Number(alpha), 0, 1).toFixed(2)})`;
+  };
+
   const applyReadingStyle = () => {
     const fs = parsePositiveDecimal(config.fontSize);
     const lh = parsePositiveDecimal(config.lineHeight);
     const pg = parsePositiveDecimal(config.paraGap);
     const sp = parsePositiveDecimal(config.sidePadding);
+    const spChar = parsePositiveDecimal(config.sidePaddingChar);
+    const spUser = parsePositiveDecimal(config.sidePaddingUser);
     const ls = parsePositiveDecimal(config.letterSpacing);
 
     const textRules = [];
@@ -12835,21 +12886,15 @@
     if (config.textIndent) {
       parts.push(`#chat .mes_text p { text-indent: 2em !important; }`);
     }
-    if (sp !== null) {
+    const anySp = sp !== null || spChar !== null || spUser !== null;
+    if (anySp) {
       parts.push(`
-        :root, html, body {
-          --card-pad-x: ${sp}px !important;
-          --mes-padding-x: ${sp}px !important;
-          --chat-padding-x: ${sp}px !important;
-        }
         html body #sheld,
         html body #sheld #chat,
         html body #chat {
           padding-left: 0 !important;
           padding-right: 0 !important;
           padding-inline: 0 !important;
-          padding-inline-start: 0 !important;
-          padding-inline-end: 0 !important;
           scrollbar-gutter: auto !important;
           box-sizing: border-box !important;
         }
@@ -12863,74 +12908,106 @@
             right: 0 !important;
             margin-left: 0 !important;
             margin-right: 0 !important;
-            margin-inline: 0 !important;
           }
         }
-        html body #sheld #chat .mes,
-        html body #chat .mes,
-        html body #chat .mes[is_user="true"],
-        html body #chat .mes[is_user="false"],
-        html body #chat .mes[is_system="true"] {
-          width: 100% !important;
-          max-width: 100% !important;
-          padding-left: ${sp}px !important;
-          padding-right: ${sp}px !important;
-          padding-inline: ${sp}px !important;
-          padding-inline-start: ${sp}px !important;
-          padding-inline-end: ${sp}px !important;
-          margin-left: 0 !important;
-          margin-right: 0 !important;
-          margin-inline: 0 !important;
-          box-sizing: border-box !important;
-        }
-        html body #sheld #chat .mes .mes_block,
-        html body #chat .mes .mes_block,
-        html body #chat .mes_block {
-          width: 100% !important;
-          max-width: 100% !important;
-          min-width: 0 !important;
-          flex: 1 1 auto !important;
-          padding-left: 0 !important;
-          padding-right: 0 !important;
-          padding-inline: 0 !important;
-          padding-inline-start: 0 !important;
-          padding-inline-end: 0 !important;
-          margin-left: 0 !important;
-          margin-right: 0 !important;
-          margin-inline: 0 !important;
-          box-sizing: border-box !important;
-        }
-        html body #sheld #chat .mes .mes_block .mes_text,
-        html body #chat .mes .mes_text,
-        html body #chat .mes_text,
-        html body #sheld #chat .mes .mes_block .mes_reasoning,
-        html body #chat .mes .mes_reasoning {
-          width: 100% !important;
-          max-width: 100% !important;
-          min-width: 0 !important;
-          padding-left: 0 !important;
-          padding-right: 0 !important;
-          padding-inline: 0 !important;
-          padding-inline-start: 0 !important;
-          padding-inline-end: 0 !important;
-          margin-left: 0 !important;
-          margin-right: 0 !important;
-          margin-inline: 0 !important;
-          box-sizing: border-box !important;
-        }
-        html body #sheld #chat .mes .mes_block .mes_text > p,
-        html body #chat .mes .mes_text p,
-        html body #chat .mes_text > blockquote {
-          padding-left: 0 !important;
-          padding-right: 0 !important;
-          padding-inline: 0 !important;
-          margin-left: 0 !important;
-          margin-right: 0 !important;
-          margin-inline: 0 !important;
-        }
       `);
+      // 注意：仅调整外层 .mes 的左右边距，绝不清空 .mes_block / .mes_text / blockquote 原有内边距（保留主题卡片竖线与文字之间的原生留白）
+      if (sp !== null) {
+        parts.push(`
+          html body #sheld #chat .mes,
+          html body #chat .mes {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-left: ${sp}px !important;
+            padding-right: ${sp}px !important;
+            padding-inline: ${sp}px !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            box-sizing: border-box !important;
+          }
+        `);
+      }
+      if (spChar !== null) {
+        parts.push(`
+          html body #sheld #chat .mes[is_user="false"],
+          html body #chat .mes[is_user="false"] {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-left: ${spChar}px !important;
+            padding-right: ${spChar}px !important;
+            padding-inline: ${spChar}px !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            box-sizing: border-box !important;
+          }
+        `);
+      }
+      if (spUser !== null) {
+        parts.push(`
+          html body #sheld #chat .mes[is_user="true"],
+          html body #chat .mes[is_user="true"] {
+            width: 100% !important;
+            max-width: 100% !important;
+            padding-left: ${spUser}px !important;
+            padding-right: ${spUser}px !important;
+            padding-inline: ${spUser}px !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            box-sizing: border-box !important;
+          }
+        `);
+      }
     }
-    if (readStyleEl.parentNode) doc.head.appendChild(readStyleEl);
+
+    // 正文元素精细样式（心理/斜体、对话/引号、引用块、加粗）
+    const elemSelMap = {
+      em: 'html body #chat .mes .mes_text em, html body #chat .mes .mes_text i',
+      quote: 'html body #chat .mes .mes_text q',
+      bq: 'html body #chat .mes .mes_text blockquote, html body #chat .mes .mes_text blockquote p',
+      strong: 'html body #chat .mes .mes_text strong, html body #chat .mes .mes_text b',
+    };
+    const rStyles = (config.readElemStyles && typeof config.readElemStyles === 'object') ? config.readElemStyles : {};
+    Object.keys(elemSelMap).forEach((key) => {
+      const cfg = rStyles[key];
+      if (!cfg || typeof cfg !== 'object') return;
+      const decls = [];
+      if (cfg.color && /^#[0-9a-f]{6}$/i.test(cfg.color)) {
+        decls.push(`color: ${cfg.color} !important; -webkit-text-fill-color: ${cfg.color} !important;`);
+      }
+      if (cfg.bgColor && /^#[0-9a-f]{6}$/i.test(cfg.bgColor)) {
+        const bgOp = cfg.bgOpacity !== undefined && cfg.bgOpacity !== '' ? clamp(Number(cfg.bgOpacity) / 100, 0.05, 1) : 0.18;
+        const rgba = hexToRgbaSafe(cfg.bgColor, bgOp);
+        if (rgba) decls.push(`background: ${rgba} !important; background-color: ${rgba} !important;`);
+      }
+      const efs = parsePositiveDecimal(cfg.fontSize);
+      if (efs !== null && efs > 0) decls.push(`font-size: ${efs}px !important;`);
+      if (cfg.fontStyle === 'normal' || cfg.fontStyle === 'italic') decls.push(`font-style: ${cfg.fontStyle} !important;`);
+      if (cfg.fontWeight && ['300', '400', '600', '700'].includes(String(cfg.fontWeight))) decls.push(`font-weight: ${cfg.fontWeight} !important;`);
+      const rad = parsePositiveDecimal(cfg.radius);
+      if (rad !== null) decls.push(`border-radius: ${rad}px !important;`);
+      const pad = parsePositiveDecimal(cfg.pad);
+      if (pad !== null) {
+        decls.push(key === 'bq' ? `padding: ${pad}px ${Math.round(pad * 1.3)}px !important;` : `padding: ${Math.max(0, Math.round(pad * 0.4))}px ${pad}px !important;`);
+      }
+      const accCol = (cfg.accentColor && /^#[0-9a-f]{6}$/i.test(cfg.accentColor)) ? cfg.accentColor : (cfg.color || 'currentColor');
+      if (cfg.deco === 'none') {
+        decls.push(`text-decoration: none !important; border-left: none !important;`);
+      } else if (cfg.deco === 'underline') {
+        decls.push(`text-decoration: underline solid ${accCol} !important; text-underline-offset: 3px !important;`);
+      } else if (cfg.deco === 'dashed') {
+        decls.push(`text-decoration: underline dashed ${accCol} !important; text-underline-offset: 3px !important;`);
+      } else if (cfg.deco === 'wavy') {
+        decls.push(`text-decoration: underline wavy ${accCol} !important; text-underline-offset: 3px !important;`);
+      } else if (cfg.deco === 'leftbar') {
+        decls.push(`border-left: 3px solid ${accCol} !important; padding-left: ${pad !== null ? Math.max(6, pad) : 8}px !important; display: ${key === 'bq' ? 'block' : 'inline-block'} !important;`);
+      }
+      if (decls.length) {
+        parts.push(`${elemSelMap[key]} { ${decls.join(' ')} }`);
+      }
+    });
+
+    if (doc.body) doc.body.appendChild(readStyleEl);
+    else if (readStyleEl.parentNode) doc.head.appendChild(readStyleEl);
     readStyleEl.textContent = parts.join('\n');
   };
 
@@ -12941,6 +13018,11 @@
     if (lineHeightInput) lineHeightInput.value = config.lineHeight ?? '';
     if (paraGapInput) paraGapInput.value = config.paraGap ?? '';
     if (sidePadInput) sidePadInput.value = config.sidePadding ?? '';
+    const spCharIn = root.querySelector('#st-tb-sidepad-char');
+    const spUserIn = root.querySelector('#st-tb-sidepad-user');
+    if (spCharIn) spCharIn.value = config.sidePaddingChar ?? '';
+    if (spUserIn) spUserIn.value = config.sidePaddingUser ?? '';
+    if (typeof renderReadElemEditor === 'function') renderReadElemEditor();
     if (letterSpacingInput) letterSpacingInput.value = config.letterSpacing ?? '';
     if (textIndentCheck) textIndentCheck.checked = Boolean(config.textIndent);
   };
@@ -13002,6 +13084,9 @@
         lineHeight: config.lineHeight ?? '',
         paraGap: config.paraGap ?? '',
         sidePadding: config.sidePadding ?? '',
+        sidePaddingChar: config.sidePaddingChar ?? '',
+        sidePaddingUser: config.sidePaddingUser ?? '',
+        readElemStyles: JSON.parse(JSON.stringify(config.readElemStyles || {})),
         letterSpacing: config.letterSpacing ?? '',
         textIndent: Boolean(config.textIndent),
       };
@@ -13029,6 +13114,9 @@
       config.lineHeight = hit.lineHeight ?? '';
       config.paraGap = hit.paraGap ?? '';
       config.sidePadding = hit.sidePadding ?? '';
+      config.sidePaddingChar = hit.sidePaddingChar ?? '';
+      config.sidePaddingUser = hit.sidePaddingUser ?? '';
+      config.readElemStyles = hit.readElemStyles ? JSON.parse(JSON.stringify(hit.readElemStyles)) : {};
       config.letterSpacing = hit.letterSpacing ?? '';
       config.textIndent = Boolean(hit.textIndent);
       syncReadInputsFromConfig();
@@ -15757,6 +15845,37 @@
     });
   };
 
+  const detectPageDarkMode = () => {
+    try {
+      const parseRgbLum = (bg) => {
+        const m = String(bg || '').match(/rgba?\((\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\)/i);
+        if (!m) return null;
+        const a = m[4] !== undefined ? parseFloat(m[4]) : 1;
+        if (a < 0.2) return null;
+        return (0.299 * Number(m[1]) + 0.587 * Number(m[2]) + 0.114 * Number(m[3])) / 255;
+      };
+      const probes = [doc.querySelector('#chat .mes .mes_block'), doc.querySelector('#chat .mes'), doc.getElementById('chat'), doc.getElementById('sheld'), doc.body];
+      for (const el of probes) {
+        if (!el) continue;
+        const lum = parseRgbLum(win.getComputedStyle(el).backgroundColor);
+        if (lum !== null) return lum < 0.45;
+      }
+      if (win.matchMedia && win.matchMedia('(prefers-color-scheme: dark)').matches) return true;
+    } catch (_) {}
+    return false;
+  };
+  const syncMaskDarkAttr = () => {
+    const isDark = detectPageDarkMode();
+    const flag = isDark ? '1' : '0';
+    if (doc.documentElement.dataset.stMaskDark !== flag) {
+      doc.documentElement.dataset.stMaskDark = flag;
+    }
+    getAccessibleStatusIframes().forEach(({ ifDoc }) => {
+      try { if (ifDoc?.documentElement) ifDoc.documentElement.dataset.stMaskDark = flag; } catch (_) {}
+    });
+    return isDark;
+  };
+
   const applyMaskSpanInlineShield = (span, revealed = false) => {
     if (!span) return;
     const st = span.dataset.style || config.maskStyle || 'blur';
@@ -15764,6 +15883,7 @@
       ['filter', '-webkit-filter', 'color', '-webkit-text-fill-color', 'text-shadow', '-webkit-text-stroke', 'opacity', 'background', 'background-color', 'backdrop-filter', '-webkit-backdrop-filter', 'box-shadow', 'border'].forEach(p => span.style.removeProperty(p));
       return;
     }
+    const isDark = doc.documentElement.dataset.stMaskDark === '1';
     if (st === 'blur') {
       span.style.setProperty('display', 'inline-block', 'important');
       span.style.setProperty('background', 'transparent', 'important');
@@ -15772,7 +15892,7 @@
       span.style.setProperty('box-shadow', 'none', 'important');
       span.style.setProperty('filter', 'blur(var(--st-mask-blur, 6px))', 'important');
       span.style.setProperty('-webkit-filter', 'blur(var(--st-mask-blur, 6px))', 'important');
-      span.style.setProperty('opacity', '0.62', 'important');
+      span.style.setProperty('opacity', '0.58', 'important');
     } else if (st === 'bar') {
       span.style.setProperty('position', 'relative', 'important');
       span.style.setProperty('display', 'inline-block', 'important');
@@ -15783,16 +15903,18 @@
       span.style.setProperty('text-shadow', 'none', 'important');
       span.style.setProperty('-webkit-text-stroke', '0 transparent', 'important');
     } else if (st === 'frosted') {
+      const fBg = isDark ? 'rgba(255, 255, 255, 0.11)' : 'rgba(255, 255, 255, 0.24)';
+      const fShadow = isDark ? '0 0 var(--st-mask-blur, 6px) rgba(215, 220, 232, 0.52)' : '0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55)';
       span.style.setProperty('position', 'relative', 'important');
       span.style.setProperty('display', 'inline-block', 'important');
       span.style.setProperty('color', 'transparent', 'important');
       span.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
-      span.style.setProperty('text-shadow', '0 0 var(--st-mask-blur, 6px) rgba(168, 175, 192, 0.72)', 'important');
-      span.style.setProperty('background', 'rgba(168, 176, 192, 0.16)', 'important');
-      span.style.setProperty('background-color', 'rgba(168, 176, 192, 0.16)', 'important');
-      span.style.setProperty('backdrop-filter', 'blur(var(--st-mask-blur, 6px)) saturate(145%)', 'important');
-      span.style.setProperty('-webkit-backdrop-filter', 'blur(var(--st-mask-blur, 6px)) saturate(145%)', 'important');
-      span.style.setProperty('box-shadow', 'inset 0 0 0 1px rgba(200, 208, 224, 0.22)', 'important');
+      span.style.setProperty('text-shadow', fShadow, 'important');
+      span.style.setProperty('background', fBg, 'important');
+      span.style.setProperty('background-color', fBg, 'important');
+      span.style.setProperty('backdrop-filter', 'blur(var(--st-mask-blur, 6px)) saturate(135%)', 'important');
+      span.style.setProperty('-webkit-backdrop-filter', 'blur(var(--st-mask-blur, 6px)) saturate(135%)', 'important');
+      span.style.setProperty('box-shadow', 'none', 'important');
       span.style.setProperty('border', 'none', 'important');
     }
   };
@@ -15853,14 +15975,15 @@
       vertical-align: baseline !important;
       color: transparent !important;
       -webkit-text-fill-color: transparent !important;
-      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(168, 175, 192, 0.72) !important;
-      background: rgba(168, 176, 192, 0.16) !important;
-      background-color: rgba(168, 176, 192, 0.16) !important;
-      box-shadow: inset 0 0 0 1px rgba(200, 208, 224, 0.22) !important;
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(145, 145, 158, 0.55) !important;
+      background: rgba(255, 255, 255, 0.24) !important;
+      background-color: rgba(255, 255, 255, 0.24) !important;
       backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(135%) !important;
       transform: translateZ(0) !important;
       -webkit-transform: translateZ(0) !important;
+      border: none !important;
+      box-shadow: none !important;
       padding: 0 4px !important;
       border-radius: 5px !important;
       line-height: inherit !important;
@@ -15874,10 +15997,18 @@
       inset: 0 !important;
       z-index: 3 !important;
       border-radius: inherit !important;
-      background: rgba(168, 176, 192, 0.08) !important;
+      background: rgba(255, 255, 255, 0.26) !important;
       backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
       -webkit-backdrop-filter: blur(var(--st-mask-blur, 6px)) saturate(140%) !important;
       pointer-events: none !important;
+    }
+    html[data-st-mask-dark="1"] body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed) {
+      text-shadow: 0 0 var(--st-mask-blur, 6px) rgba(215, 220, 232, 0.52) !important;
+      background: rgba(255, 255, 255, 0.11) !important;
+      background-color: rgba(255, 255, 255, 0.11) !important;
+    }
+    html[data-st-mask-dark="1"] body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="frosted"]:not(.revealed)::after {
+      background: rgba(255, 255, 255, 0.13) !important;
     }
     html body span.st-tb-mask.st-tb-mask.st-tb-mask.revealed::after { display: none !important; }
     html body span.st-tb-mask.st-tb-mask.st-tb-mask[data-style="custom"]:not(.revealed) {
@@ -15931,6 +16062,9 @@
         ifDoc.addEventListener('click', (e) => {
           const target = e.target?.closest?.('.st-tb-mask');
           if (!target) return;
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          e.preventDefault();
           const revealed = target.classList.toggle('revealed');
           applyMaskSpanInlineShield(target, revealed);
           if (target.dataset.style === 'custom') {
@@ -15948,7 +16082,7 @@
               target.textContent = target.dataset.masked ?? getCustomMaskDisplay(target.dataset.orig ?? '');
             }
           }
-        });
+        }, true);
       }
       if (ifr && !ifr.__stMaskLoadBound) {
         ifr.__stMaskLoadBound = true;
@@ -15979,7 +16113,7 @@
         if (p.closest && p.closest('[contenteditable="true"], .CodeMirror, .monaco-editor, .ace_editor')) {
           return NodeFilter.FILTER_REJECT;
         }
-        if (isMainDoc && p.closest && p.closest('#st-tb-root, #send_form, #form_sheld, .drawer-content:not(.openDrawer)')) {
+        if (isMainDoc && p.closest && p.closest('#st-tb-root, #send_form, #form_sheld, .drawer-content:not(.openDrawer), [class*="jj-"], [id*="jj-"], [class*="danping"], [class*="duanping"], [class*="para-comment"], [class*="paragraph-comment"]')) {
           return NodeFilter.FILTER_REJECT;
         }
         return NodeFilter.FILTER_ACCEPT;
@@ -16066,9 +16200,10 @@
     });
   };
 
-  const applyMasks = () => {
-    clearMasks();
+  const applyMasks = (incremental = false) => {
+    if (!incremental) clearMasks();
     if (!config.maskEnabled) return;
+    syncMaskDarkAttr();
     const ruleMap = getMaskRuleMap();
     const words = Array.from(ruleMap.values()).map(x => x.word).sort((a, b) => b.length - a.length);
     if (!words.length) return;
@@ -17931,6 +18066,9 @@
   const onMaskClick = (e) => {
     const target = e.target?.closest?.('.st-tb-mask');
     if (!target) return;
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    e.preventDefault();
     const revealed = target.classList.toggle('revealed');
     applyMaskSpanInlineShield(target, revealed);
     if (target.dataset.style === 'custom') {
@@ -17945,7 +18083,7 @@
       });
     }
   };
-  doc.addEventListener('click', onMaskClick);
+  doc.addEventListener('click', onMaskClick, true);
 
   let maskDebounce = null;
   const scheduleMask = () => {
@@ -17954,7 +18092,7 @@
     const sb = doc.getElementById('mes_stop');
     const streaming = sb && !sb.classList.contains('displayNone') && sb.style.display !== 'none';
     maskDebounce = setTimeout(() => {
-      if (config.maskEnabled) applyMasks();
+      if (config.maskEnabled) applyMasks(true);
       if (config.textReplaceEnabled) applyTextReplaces();
     }, streaming ? 1100 : 320);
   };
@@ -68630,6 +68768,162 @@
   bindDecimalInput(lineHeightInput, 'lineHeight');
   bindDecimalInput(paraGapInput, 'paraGap');
   bindDecimalInput(sidePadInput, 'sidePadding');
+  const sidePadCharInput = root.querySelector('#st-tb-sidepad-char');
+  const sidePadUserInput = root.querySelector('#st-tb-sidepad-user');
+  if (sidePadCharInput) bindDecimalInput(sidePadCharInput, 'sidePaddingChar');
+  if (sidePadUserInput) bindDecimalInput(sidePadUserInput, 'sidePaddingUser');
+
+  // 正文元素样式编辑器（心理 / 对话 / 引用 / 加粗）
+  const relemToggleBtn = root.querySelector('#st-tb-relem-toggle');
+  const relemBodyEl = root.querySelector('#st-tb-relem-body');
+  const relemTabsEl = root.querySelector('#st-tb-relem-tabs');
+  const relemEditorEl = root.querySelector('#st-tb-relem-editor');
+  let activeRelemKey = 'em';
+  const ensureRelemObj = (k) => {
+    if (!config.readElemStyles || typeof config.readElemStyles !== 'object') config.readElemStyles = {};
+    if (!config.readElemStyles[k] || typeof config.readElemStyles[k] !== 'object') config.readElemStyles[k] = {};
+    return config.readElemStyles[k];
+  };
+  function renderReadElemEditor() {
+    if (!relemEditorEl) return;
+    const cur = (config.readElemStyles && config.readElemStyles[activeRelemKey]) ? config.readElemStyles[activeRelemKey] : {};
+    const names = { em: '心理 / 斜体 (*...*)', quote: '对话 / 引号 (“...”)', bq: '引用块 (> ...)', strong: '加粗 (**...**)' };
+    const colVal = /^#[0-9a-f]{6}$/i.test(cur.color || '') ? cur.color : '#666666';
+    const bgVal = /^#[0-9a-f]{6}$/i.test(cur.bgColor || '') ? cur.bgColor : '#888888';
+    const accVal = /^#[0-9a-f]{6}$/i.test(cur.accentColor || '') ? cur.accentColor : '#888888';
+    const bgOp = cur.bgOpacity !== undefined && cur.bgOpacity !== '' ? clamp(Number(cur.bgOpacity), 5, 100) : 18;
+    relemEditorEl.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;">
+        <span>${names[activeRelemKey] || activeRelemKey}</span>
+        <button type="button" class="st-tb-mini-btn" id="st-relem-reset-one" style="height:21px;padding:0 6px;font-size:10.5px;">重置本项</button>
+      </div>
+      <div class="st-tb-row" style="gap:5px;margin-bottom:0;">
+        <span style="font-size:11px;opacity:0.8;white-space:nowrap;">文字色</span>
+        <input type="color" id="st-relem-col" value="${colVal}" style="width:28px;height:22px;padding:0;border:none;background:none;cursor:pointer;" />
+        <button type="button" class="st-tb-mini-btn" id="st-relem-col-clr" style="height:22px;padding:0 6px;font-size:10px;">${cur.color ? '清除' : '默认'}</button>
+        <span style="font-size:11px;opacity:0.8;white-space:nowrap;margin-left:auto;">字号</span>
+        <input type="text" inputmode="decimal" class="st-tb-input" id="st-relem-fs" value="${cur.fontSize ?? ''}" placeholder="跟随" style="width:52px;height:24px;font-size:11px;padding:0 5px;" />
+      </div>
+      <div class="st-tb-row" style="gap:5px;margin-bottom:0;">
+        <span style="font-size:11px;opacity:0.8;white-space:nowrap;">背景色</span>
+        <input type="color" id="st-relem-bg" value="${bgVal}" style="width:28px;height:22px;padding:0;border:none;background:none;cursor:pointer;" />
+        <button type="button" class="st-tb-mini-btn" id="st-relem-bg-clr" style="height:22px;padding:0 6px;font-size:10px;">${cur.bgColor ? '无背景' : '未设'}</button>
+        <input type="range" id="st-relem-bgop" min="5" max="100" step="5" value="${bgOp}" style="flex:1;min-width:48px;" title="背景透明度" />
+        <span id="st-relem-bgop-v" style="font-size:10px;opacity:0.75;min-width:28px;text-align:right;">${bgOp}%</span>
+      </div>
+      <div class="st-tb-grid-2" style="gap:5px;">
+        <div class="st-tb-field-box" style="margin:0;">
+          <span>字形</span>
+          <select class="st-tb-select" id="st-relem-style" style="height:24px;font-size:11px;padding:0 5px;">
+            <option value=""${!cur.fontStyle ? ' selected' : ''}>默认</option>
+            <option value="normal"${cur.fontStyle === 'normal' ? ' selected' : ''}>正常（去斜体）</option>
+            <option value="italic"${cur.fontStyle === 'italic' ? ' selected' : ''}>斜体</option>
+          </select>
+        </div>
+        <div class="st-tb-field-box" style="margin:0;">
+          <span>粗细</span>
+          <select class="st-tb-select" id="st-relem-weight" style="height:24px;font-size:11px;padding:0 5px;">
+            <option value=""${!cur.fontWeight ? ' selected' : ''}>默认</option>
+            <option value="300"${String(cur.fontWeight) === '300' ? ' selected' : ''}>细体</option>
+            <option value="400"${String(cur.fontWeight) === '400' ? ' selected' : ''}>正常</option>
+            <option value="600"${String(cur.fontWeight) === '600' ? ' selected' : ''}>半粗</option>
+            <option value="700"${String(cur.fontWeight) === '700' ? ' selected' : ''}>加粗</option>
+          </select>
+        </div>
+        <div class="st-tb-field-box" style="margin:0;">
+          <span>装饰样式</span>
+          <select class="st-tb-select" id="st-relem-deco" style="height:24px;font-size:11px;padding:0 5px;">
+            <option value=""${!cur.deco ? ' selected' : ''}>默认</option>
+            <option value="none"${cur.deco === 'none' ? ' selected' : ''}>无装饰</option>
+            <option value="underline"${cur.deco === 'underline' ? ' selected' : ''}>实线下划线</option>
+            <option value="dashed"${cur.deco === 'dashed' ? ' selected' : ''}>虚线下划线</option>
+            <option value="wavy"${cur.deco === 'wavy' ? ' selected' : ''}>波浪下划线</option>
+            <option value="leftbar"${cur.deco === 'leftbar' ? ' selected' : ''}>左侧竖线</option>
+          </select>
+        </div>
+        <div class="st-tb-field-box" style="margin:0;">
+          <span>线条/装饰色</span>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <input type="color" id="st-relem-acc" value="${accVal}" style="width:28px;height:22px;padding:0;border:none;background:none;cursor:pointer;" />
+            <button type="button" class="st-tb-mini-btn" id="st-relem-acc-clr" style="height:22px;padding:0 5px;font-size:10px;">${cur.accentColor ? '清除' : '默认'}</button>
+          </div>
+        </div>
+        <div class="st-tb-field-box" style="margin:0;">
+          <span>圆角 (px)</span>
+          <input type="text" inputmode="decimal" class="st-tb-input" id="st-relem-rad" value="${cur.radius ?? ''}" placeholder="默认" style="height:24px;font-size:11px;padding:0 5px;" />
+        </div>
+        <div class="st-tb-field-box" style="margin:0;">
+          <span>内边距 (px)</span>
+          <input type="text" inputmode="decimal" class="st-tb-input" id="st-relem-pad" value="${cur.pad ?? ''}" placeholder="默认" style="height:24px;font-size:11px;padding:0 5px;" />
+        </div>
+      </div>`;
+
+    const setField = (k, v, rerender = false) => {
+      const o = ensureRelemObj(activeRelemKey);
+      if (v === '' || v === null || v === undefined) delete o[k];
+      else o[k] = v;
+      saveConfig();
+      applyReadingStyle();
+      if (rerender) renderReadElemEditor();
+    };
+    relemEditorEl.querySelector('#st-relem-col')?.addEventListener('input', (e) => setField('color', e.target.value));
+    relemEditorEl.querySelector('#st-relem-col-clr')?.addEventListener('click', () => setField('color', '', true));
+    relemEditorEl.querySelector('#st-relem-bg')?.addEventListener('input', (e) => setField('bgColor', e.target.value));
+    relemEditorEl.querySelector('#st-relem-bg-clr')?.addEventListener('click', () => setField('bgColor', '', true));
+    relemEditorEl.querySelector('#st-relem-bgop')?.addEventListener('input', (e) => {
+      const v = clamp(Number(e.target.value) || 18, 5, 100);
+      const lb = relemEditorEl.querySelector('#st-relem-bgop-v');
+      if (lb) lb.textContent = `${v}%`;
+      const o = ensureRelemObj(activeRelemKey);
+      o.bgOpacity = v;
+      if (!o.bgColor) o.bgColor = relemEditorEl.querySelector('#st-relem-bg')?.value || '#888888';
+      saveConfig();
+      applyReadingStyle();
+    });
+    relemEditorEl.querySelector('#st-relem-fs')?.addEventListener('input', (e) => {
+      const c = e.target.value.replace(/[^\d.]/g, '');
+      if (c !== e.target.value) e.target.value = c;
+      setField('fontSize', c);
+    });
+    relemEditorEl.querySelector('#st-relem-style')?.addEventListener('change', (e) => setField('fontStyle', e.target.value));
+    relemEditorEl.querySelector('#st-relem-weight')?.addEventListener('change', (e) => setField('fontWeight', e.target.value));
+    relemEditorEl.querySelector('#st-relem-deco')?.addEventListener('change', (e) => setField('deco', e.target.value));
+    relemEditorEl.querySelector('#st-relem-acc')?.addEventListener('input', (e) => setField('accentColor', e.target.value));
+    relemEditorEl.querySelector('#st-relem-acc-clr')?.addEventListener('click', () => setField('accentColor', '', true));
+    relemEditorEl.querySelector('#st-relem-rad')?.addEventListener('input', (e) => {
+      const c = e.target.value.replace(/[^\d.]/g, '');
+      if (c !== e.target.value) e.target.value = c;
+      setField('radius', c);
+    });
+    relemEditorEl.querySelector('#st-relem-pad')?.addEventListener('input', (e) => {
+      const c = e.target.value.replace(/[^\d.]/g, '');
+      if (c !== e.target.value) e.target.value = c;
+      setField('pad', c);
+    });
+    relemEditorEl.querySelector('#st-relem-reset-one')?.addEventListener('click', () => {
+      if (config.readElemStyles && config.readElemStyles[activeRelemKey]) delete config.readElemStyles[activeRelemKey];
+      saveConfig();
+      applyReadingStyle();
+      renderReadElemEditor();
+    });
+  }
+  if (relemToggleBtn && relemBodyEl) {
+    relemToggleBtn.addEventListener('click', () => {
+      const open = relemBodyEl.style.display === 'none';
+      relemBodyEl.style.display = open ? 'flex' : 'none';
+      relemToggleBtn.textContent = open ? '收起' : '展开';
+      if (open) renderReadElemEditor();
+    });
+  }
+  if (relemTabsEl) {
+    relemTabsEl.querySelectorAll('[data-relem]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeRelemKey = btn.dataset.relem || 'em';
+        relemTabsEl.querySelectorAll('[data-relem]').forEach(b => b.classList.toggle('active', b === btn));
+        renderReadElemEditor();
+      });
+    });
+  }
   if (letterSpacingInput) bindDecimalInput(letterSpacingInput, 'letterSpacing');
 
   textIndentCheck.addEventListener('change', () => {
@@ -68644,7 +68938,13 @@
       config.lineHeight = '';
       config.paraGap = '';
       config.sidePadding = '';
+      config.sidePaddingChar = '';
+      config.sidePaddingUser = '';
+      config.readElemStyles = {};
       config.letterSpacing = '';
+      if (sidePadCharInput) sidePadCharInput.value = '';
+      if (sidePadUserInput) sidePadUserInput.value = '';
+      renderReadElemEditor();
       config.textIndent = false;
       fontSizeInput.value = '';
       lineHeightInput.value = '';
@@ -85224,7 +85524,19 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     }, 650);
   })();
 
-  setInterval(() => { if (!doc.hidden && typeof updateAdvJobTabBadges === 'function') updateAdvJobTabBadges(); }, 6000);
+  setInterval(() => {
+    if (doc.hidden) return;
+    if (typeof updateAdvJobTabBadges === 'function') updateAdvJobTabBadges();
+    if (config.maskEnabled) {
+      const prev = doc.documentElement.dataset.stMaskDark;
+      syncMaskDarkAttr();
+      if (prev && prev !== doc.documentElement.dataset.stMaskDark) {
+        doc.querySelectorAll('span.st-tb-mask:not(.revealed)').forEach(sp => {
+          if (!sp.closest('#st-tb-root')) applyMaskSpanInlineShield(sp, false);
+        });
+      }
+    }
+  }, 4000);
   // iOS 切屏会触发 pagehide，绝不能在 pagehide 时调用 cleanup() 杀掉保活音频与工具箱，仅在真正 unload 时清理
   window.addEventListener('unload', cleanup);
 })();
