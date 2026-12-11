@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   const win = window.parent || window;
   const doc = win.document;
 
@@ -3189,6 +3189,8 @@
     puppyPendingCloudGifts: [],
     keepAliveMode: 'strong', // 'strong' | 'light'
     fontSize: '',
+    fontWeight: '',
+    fontColor: '',
     lineHeight: '',
     paraGap: '',
     sidePadding: '',
@@ -3269,18 +3271,72 @@
     return val;
   };
 
+  const CFG_PRIMARY_DB_NAME = 'st_personal_toolbox_db_v1';
+  const primaryCfgIdb = {
+    _dbP: null,
+    open() {
+      if (this._dbP) return this._dbP;
+      if (!win.indexedDB) return Promise.resolve(null);
+      this._dbP = new Promise((resolve) => {
+        try {
+          const req = win.indexedDB.open(CFG_PRIMARY_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('state')) db.createObjectStore('state');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (_) { resolve(null); }
+      });
+      return this._dbP;
+    },
+    async put(key, val) {
+      if (!key || !val) return false;
+      try {
+        const db = await this.open();
+        if (!db) return false;
+        return await new Promise((resolve) => {
+          const tx = db.transaction('state', 'readwrite');
+          tx.objectStore('state').put(val, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+          tx.onabort = () => resolve(false);
+        });
+      } catch (_) { return false; }
+    },
+    async get(key) {
+      if (!key) return null;
+      try {
+        const db = await this.open();
+        if (!db) return null;
+        return await new Promise((resolve) => {
+          const tx = db.transaction('state', 'readonly');
+          const req = tx.objectStore('state').get(key);
+          req.onsuccess = () => resolve((req.result && typeof req.result === 'object') ? req.result : null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) { return null; }
+    },
+  };
+  const withBootTimeout = (p, ms = 1800) => Promise.race([
+    p.catch(() => null),
+    new Promise((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+
   let __stConfigCorruptLock = false;
   let __stStartupHydrating = true;
   let __stRecoveredFromBackupSource = '';
+  let __stUseIndependentIdb = Boolean(win.indexedDB);
   let config = { ...defaultConfig };
   let __localRawSaved = '';
+  let __localParsedObj = null;
   let __localParsedOk = false;
   try {
     __localRawSaved = win.localStorage.getItem(STORAGE_KEY) || '';
     if (__localRawSaved) {
       const parsedLocal = JSON.parse(__localRawSaved);
       if (parsedLocal && typeof parsedLocal === 'object') {
-        config = { ...defaultConfig, ...parsedLocal };
+        __localParsedObj = parsedLocal;
         __localParsedOk = true;
       } else {
         __stConfigCorruptLock = true;
@@ -3292,24 +3348,68 @@
       try { win.localStorage.setItem(STORAGE_KEY + '_corrupt_bak', __localRawSaved); } catch (__) {}
     }
   }
-  // 启动同步防丢检查：若 localStorage 为空/损坏/接近重置，立即尝试从酒馆服务端 extensionSettings 恢复
+
+  // 启动前先同步等待独立 IndexedDB 加载完毕（彻底不占酒馆 localStorage 5MB 配额，且绝不产生异步竞态）
+  let __idbPrimaryObj = null;
+  if (__stUseIndependentIdb) {
+    __idbPrimaryObj = await withBootTimeout(primaryCfgIdb.get('config'), 1800);
+  }
+  let __loadedAnyPrimary = false;
+  if (__idbPrimaryObj && __localParsedObj) {
+    const idbScore = scoreConfigProgress(__idbPrimaryObj);
+    const locScore = scoreConfigProgress(__localParsedObj);
+    const idbTs = Number(__idbPrimaryObj.__glcSavedAt || __idbPrimaryObj.__glcBackupTs || 0);
+    const locTs = Number(__localParsedObj.__glcSavedAt || __localParsedObj.__glcBackupTs || 0);
+    const pickLocal = (locScore > idbScore) || (locScore === idbScore && locTs >= idbTs);
+    config = { ...defaultConfig, ...(pickLocal ? __localParsedObj : __idbPrimaryObj) };
+    __loadedAnyPrimary = true;
+  } else if (__idbPrimaryObj) {
+    config = { ...defaultConfig, ...__idbPrimaryObj };
+    __loadedAnyPrimary = true;
+    __stConfigCorruptLock = false;
+  } else if (__localParsedObj) {
+    config = { ...defaultConfig, ...__localParsedObj };
+    __loadedAnyPrimary = true;
+  }
+
+  // 若首次从旧版 localStorage 迁移到独立 IndexedDB：先完整写入并回读校验成功，再移除 localStorage 释放空间
+  if (__stUseIndependentIdb && __localParsedObj && !__stConfigCorruptLock) {
+    try {
+      const migSnap = JSON.parse(JSON.stringify(config));
+      migSnap.__glcSavedAt = Date.now();
+      const putOk = await withBootTimeout(primaryCfgIdb.put('config', migSnap), 2000);
+      if (putOk) {
+        const verifyObj = await withBootTimeout(primaryCfgIdb.get('config'), 1500);
+        if (verifyObj && typeof verifyObj === 'object') {
+          try { win.localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 启动同步防丢检查：若主存储为空/损坏/接近重置，立即尝试从本地备份或酒馆服务端恢复
   try {
     const srvBak = readServerBackupSync();
     if (srvBak) {
-      const localScore = __localParsedOk ? scoreConfigProgress(config) : -1;
+      const curScore = __loadedAnyPrimary ? scoreConfigProgress(config) : -1;
       const srvScore = scoreConfigProgress(srvBak);
-      if (!__localParsedOk || (localScore <= 5 && srvScore >= 15)) {
+      if (!__loadedAnyPrimary || (curScore <= 5 && srvScore >= 15)) {
         config = { ...defaultConfig, ...srvBak };
         __stConfigCorruptLock = false;
+        __loadedAnyPrimary = true;
         __stRecoveredFromBackupSource = '酒馆服务端备份';
-        try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (__) {}
+        if (__stUseIndependentIdb) {
+          primaryCfgIdb.put('config', JSON.parse(JSON.stringify(config)));
+        } else {
+          try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (__) {}
+        }
       }
     }
   } catch (_) {}
   try {
     const hidFlag = win.localStorage.getItem('st_tb_pup_hidden_v1');
     if (hidFlag === '1') config.puppyDesktopHidden = true;
-    else if (hidFlag === '0' && !win.localStorage.getItem(STORAGE_KEY)) config.puppyDesktopHidden = false;
+    else if (hidFlag === '0' && !__loadedAnyPrimary) config.puppyDesktopHidden = false;
   } catch (_) {}
 
   if (config.activeTab === 'mask') config.activeTab = 'chats';
@@ -3526,55 +3626,46 @@
     __srvBackupTimer = setTimeout(() => flushServerBackupNow(false), 2400);
   };
 
+  let __primaryIdbSaveTimer = null;
+  let __primaryIdbPending = false;
+  const flushPrimaryIdbNow = () => {
+    clearTimeout(__primaryIdbSaveTimer);
+    __primaryIdbSaveTimer = null;
+    __primaryIdbPending = false;
+    if (!__stUseIndependentIdb || __stConfigCorruptLock) return;
+    try {
+      config.__glcSavedAt = Date.now();
+      const snap = JSON.parse(JSON.stringify(config));
+      primaryCfgIdb.put('config', snap).then((ok) => {
+        if (ok) {
+          try {
+            if (win.localStorage.getItem(STORAGE_KEY)) win.localStorage.removeItem(STORAGE_KEY);
+          } catch (_) {}
+        }
+      }).catch(() => {});
+    } catch (_) {}
+  };
+  win.addEventListener('pagehide', () => { if (__primaryIdbPending) flushPrimaryIdbNow(); });
+  doc.addEventListener('visibilitychange', () => { if (doc.hidden && __primaryIdbPending) flushPrimaryIdbNow(); });
+
   const saveConfig = (opts = {}) => {
     const force = Boolean(opts && opts.force);
     if (__stConfigCorruptLock && !force) return;
     if (force) __stConfigCorruptLock = false;
+    config.__glcSavedAt = Date.now();
     if (typeof scheduleCloudPupPush === 'function') scheduleCloudPupPush();
     try { win.localStorage.setItem('st_tb_pup_hidden_v1', config.puppyDesktopHidden ? '1' : '0'); } catch (_) {}
     try { offloadDmImagesToIdb(); } catch (_) {}
-    let lsSaved = false;
-    try {
-      win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-      lsSaved = true;
-    } catch (_) {}
-    if (!lsSaved) {
-      // localStorage 满容自愈：优先清理较早的私聊大图缓存，确保隐藏小狗、私信已读、面板尺寸等核心配置绝不丢失
-      try {
-        const dmHist = config.puppyDmHistory;
-        if (dmHist && typeof dmHist === 'object') {
-          const imgs = [];
-          Object.keys(dmHist).forEach(fid => {
-            const arr = dmHist[fid];
-            if (!Array.isArray(arr)) return;
-            arr.forEach(m => {
-              if (m && typeof m.img === 'string' && m.img.length > 200) {
-                imgs.push({ m, ts: Number(m.ts || 0) });
-              }
-            });
-          });
-          imgs.sort((a, b) => a.ts - b.ts);
-          for (let i = 0; i < imgs.length; i++) {
-            imgs[i].m.img = '';
-            if (!imgs[i].m.text) imgs[i].m.text = '[图片缓存已自动清理以释放空间]';
-            try {
-              win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-              lsSaved = true;
-              break;
-            } catch (_) {}
-          }
-        }
-        // 极端情况：若仍超限，裁剪私聊记录至每好友最近 30 条后再试
-        if (!lsSaved && dmHist && typeof dmHist === 'object') {
-          Object.keys(dmHist).forEach(fid => {
-            if (Array.isArray(dmHist[fid]) && dmHist[fid].length > 30) {
-              dmHist[fid] = dmHist[fid].slice(-30);
-            }
-          });
-          win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-          lsSaved = true;
-        }
-      } catch (_) {}
+    if (__stUseIndependentIdb) {
+      if (force) {
+        flushPrimaryIdbNow();
+      } else {
+        __primaryIdbPending = true;
+        clearTimeout(__primaryIdbSaveTimer);
+        __primaryIdbSaveTimer = setTimeout(flushPrimaryIdbNow, 80);
+      }
+    } else {
+      if (__stUseIndependentIdb) { flushPrimaryIdbNow(); } else { try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); } catch (_) {} }
     }
     scheduleRedundantBackups(force);
   };
@@ -11468,20 +11559,43 @@
                 <button class="st-tb-mini-btn" id="st-tb-read-reset" type="button">重置</button>
               </div>
             </div>
-            <div class="st-tb-grid-2">
-              <div class="st-tb-field-box">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+              <div class="st-tb-field-box" style="margin:0;">
                 <span>字号 (px)</span>
                 <input class="st-tb-input" id="st-tb-fontsize" type="text" inputmode="decimal" placeholder="" />
               </div>
-              <div class="st-tb-field-box">
+              <div class="st-tb-field-box" style="margin:0;">
+                <span>粗细</span>
+                <select class="st-tb-select" id="st-tb-fontweight" style="height:28px;padding:0 5px;font-size:11.5px;">
+                  <option value="">默认</option>
+                  <option value="200">200 极细</option>
+                  <option value="300">300 细体</option>
+                  <option value="400">400 常规</option>
+                  <option value="500">500 中等</option>
+                  <option value="600">600 半粗</option>
+                  <option value="700">700 粗体</option>
+                  <option value="800">800 特粗</option>
+                  <option value="900">900 黑体</option>
+                </select>
+              </div>
+              <div class="st-tb-field-box" style="margin:0;">
+                <span>字色</span>
+                <div style="display:flex;align-items:center;gap:4px;height:28px;">
+                  <input type="color" class="st-tb-round-color" id="st-tb-fontcolor" value="#222222" style="width:24px;height:24px;flex-shrink:0;" />
+                  <button class="st-tb-mini-btn" id="st-tb-fontcolor-clr" type="button" style="flex:1;min-width:0;height:24px;padding:0 4px;font-size:10px;">默认</button>
+                </div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;">
+              <div class="st-tb-field-box" style="margin:0;">
                 <span>行距 (倍)</span>
                 <input class="st-tb-input" id="st-tb-lineheight" type="text" inputmode="decimal" placeholder="" />
               </div>
-              <div class="st-tb-field-box">
+              <div class="st-tb-field-box" style="margin:0;">
                 <span>段距 (px)</span>
                 <input class="st-tb-input" id="st-tb-paragap" type="text" inputmode="decimal" placeholder="" />
               </div>
-              <div class="st-tb-field-box">
+              <div class="st-tb-field-box" style="margin:0;">
                 <span>字距 (px)</span>
                 <input class="st-tb-input" id="st-tb-letterspacing" type="text" inputmode="decimal" placeholder="" />
               </div>
@@ -12259,6 +12373,9 @@
 
   const readResetBtn = root.querySelector('#st-tb-read-reset');
   const fontSizeInput = root.querySelector('#st-tb-fontsize');
+  const fontWeightSelect = root.querySelector('#st-tb-fontweight');
+  const fontColorInput = root.querySelector('#st-tb-fontcolor');
+  const fontColorClearBtn = root.querySelector('#st-tb-fontcolor-clr');
   const lineHeightInput = root.querySelector('#st-tb-lineheight');
   const paraGapInput = root.querySelector('#st-tb-paragap');
   const sidePadInput = root.querySelector('#st-tb-sidepad');
@@ -12879,6 +12996,10 @@
 
   const applyReadingStyle = () => {
     const fs = parsePositiveDecimal(config.fontSize);
+    const fwRaw = String(config.fontWeight ?? '').trim();
+    const fw = /^[1-9]00$/.test(fwRaw) ? fwRaw : '';
+    const fcRaw = String(config.fontColor ?? '').trim();
+    const fc = /^#[0-9a-f]{6}$/i.test(fcRaw) ? fcRaw : '';
     const lh = parsePositiveDecimal(config.lineHeight);
     const pg = parsePositiveDecimal(config.paraGap);
     const sp = parsePositiveDecimal(config.sidePadding);
@@ -12888,6 +13009,8 @@
 
     const textRules = [];
     if (fs !== null && fs > 0) textRules.push(`font-size: ${fs}px !important;`);
+    if (fw) textRules.push(`font-weight: ${fw} !important;`);
+    if (fc) textRules.push(`color: ${fc} !important; -webkit-text-fill-color: ${fc} !important;`);
     if (lh !== null && lh > 0) textRules.push(`line-height: ${lh} !important;`);
     if (ls !== null) textRules.push(`letter-spacing: ${ls}px !important;`);
 
@@ -12901,78 +13024,28 @@
     if (config.textIndent) {
       parts.push(`#chat .mes_text p { text-indent: 2em !important; }`);
     }
-    const anySp = sp !== null || spChar !== null || spUser !== null;
-    if (anySp) {
+    // 左右边距严格只作用于正文 .mes_text，绝不挤压外层 .mes 里的思维链 (.mes_reasoning_details / .mes_reasoning)，并排除正文内嵌的 <details> 思维链
+    const emitSidePadRule = (mesSel, val) => {
       parts.push(`
-        html body #sheld,
-        html body #sheld #chat,
-        html body #chat {
-          padding-left: 0 !important;
-          padding-right: 0 !important;
-          padding-inline: 0 !important;
-          scrollbar-gutter: auto !important;
+        html body #sheld #chat ${mesSel} .mes_text,
+        html body #chat ${mesSel} .mes_text {
+          padding-left: ${val}px !important;
+          padding-right: ${val}px !important;
+          padding-inline: ${val}px !important;
           box-sizing: border-box !important;
         }
-        @media (max-width: 1000px) {
-          html body #sheld,
-          html body #sheld #chat,
-          html body #chat {
-            width: 100% !important;
-            max-width: 100% !important;
-            left: 0 !important;
-            right: 0 !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
-          }
+        html body #chat ${mesSel} .mes_text > details,
+        html body #chat ${mesSel} .mes_text > .mes_reasoning,
+        html body #chat ${mesSel} .mes_text > .mes_reasoning_details,
+        html body #chat ${mesSel} .mes_text > .reasoning_content {
+          margin-left: -${val}px !important;
+          margin-right: -${val}px !important;
         }
       `);
-      // 注意：仅调整外层 .mes 的左右边距，绝不清空 .mes_block / .mes_text / blockquote 原有内边距（保留主题卡片竖线与文字之间的原生留白）
-      if (sp !== null) {
-        parts.push(`
-          html body #sheld #chat .mes,
-          html body #chat .mes {
-            width: 100% !important;
-            max-width: 100% !important;
-            padding-left: ${sp}px !important;
-            padding-right: ${sp}px !important;
-            padding-inline: ${sp}px !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
-            box-sizing: border-box !important;
-          }
-        `);
-      }
-      if (spChar !== null) {
-        parts.push(`
-          html body #sheld #chat .mes[is_user="false"],
-          html body #chat .mes[is_user="false"] {
-            width: 100% !important;
-            max-width: 100% !important;
-            padding-left: ${spChar}px !important;
-            padding-right: ${spChar}px !important;
-            padding-inline: ${spChar}px !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
-            box-sizing: border-box !important;
-          }
-        `);
-      }
-      if (spUser !== null) {
-        parts.push(`
-          html body #sheld #chat .mes[is_user="true"],
-          html body #chat .mes[is_user="true"] {
-            width: 100% !important;
-            max-width: 100% !important;
-            padding-left: ${spUser}px !important;
-            padding-right: ${spUser}px !important;
-            padding-inline: ${spUser}px !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
-            box-sizing: border-box !important;
-          }
-        `);
-      }
-    }
+    };
+    if (sp !== null) emitSidePadRule('.mes', sp);
+    if (spChar !== null) emitSidePadRule('.mes[is_user="false"]', spChar);
+    if (spUser !== null) emitSidePadRule('.mes[is_user="true"]', spUser);
 
     const parseSignedDecimal = (val) => {
       const s = String(val ?? '').trim();
@@ -13113,6 +13186,9 @@
   const readPresetSyncCallbacks = [];
   const syncReadInputsFromConfig = () => {
     if (fontSizeInput) fontSizeInput.value = config.fontSize ?? '';
+    if (fontWeightSelect) fontWeightSelect.value = config.fontWeight ?? '';
+    if (fontColorInput) fontColorInput.value = /^#[0-9a-f]{6}$/i.test(config.fontColor || '') ? config.fontColor : '#222222';
+    if (fontColorClearBtn) fontColorClearBtn.textContent = config.fontColor ? '清除' : '默认';
     if (lineHeightInput) lineHeightInput.value = config.lineHeight ?? '';
     if (paraGapInput) paraGapInput.value = config.paraGap ?? '';
     if (sidePadInput) sidePadInput.value = config.sidePadding ?? '';
@@ -13179,6 +13255,8 @@
         id: 'rp_' + Date.now() + '_' + Math.floor(Math.random() * 999),
         name: nm,
         fontSize: config.fontSize ?? '',
+        fontWeight: config.fontWeight ?? '',
+        fontColor: config.fontColor ?? '',
         lineHeight: config.lineHeight ?? '',
         paraGap: config.paraGap ?? '',
         sidePadding: config.sidePadding ?? '',
@@ -13209,6 +13287,8 @@
       if (!hit) return;
       config.readActivePresetId = pid;
       config.fontSize = hit.fontSize ?? '';
+      config.fontWeight = hit.fontWeight ?? '';
+      config.fontColor = hit.fontColor ?? '';
       config.lineHeight = hit.lineHeight ?? '';
       config.paraGap = hit.paraGap ?? '';
       config.sidePadding = hit.sidePadding ?? '';
@@ -15694,15 +15774,84 @@
     let isOpen = false;
     let wbData = null;
 
+    let wiModCache = null;
+    const getWiMod = async () => {
+      if (wiModCache !== null) return wiModCache;
+      try {
+        wiModCache = await import('/scripts/world-info.js');
+      } catch (_) {
+        try {
+          wiModCache = await import('../../../scripts/world-info.js');
+        } catch (__) {
+          wiModCache = false;
+        }
+      }
+      return wiModCache;
+    };
+
+    const syncNativeWiEditorIfOpen = async (wiMod) => {
+      try {
+        const sel = doc.querySelector('#world_editor_select');
+        if (!sel) return;
+        const opt = sel.options[sel.selectedIndex];
+        const curName = String(opt?.textContent || opt?.value || '').trim();
+        if (curName !== wbName && String(sel.value || '').trim() !== wbName) return;
+        if (wiMod && typeof wiMod.reloadEditor === 'function') {
+          await wiMod.reloadEditor(wbName);
+          return;
+        }
+        // Fallback: directly sync .disable_entry toggles in native DOM + trigger change
+        const entriesMap = (wbData && wbData.entries && typeof wbData.entries === 'object') ? wbData.entries : {};
+        Object.values(entriesMap).forEach((e) => {
+          if (!e || e.uid === undefined) return;
+          const row = doc.querySelector(`#world_popup_entries_list .world_entry[uid="${e.uid}"]`);
+          if (!row) return;
+          const killBtn = row.querySelector('.killSwitch, .disable_entry');
+          if (killBtn) {
+            killBtn.classList.toggle('fa-toggle-off', Boolean(e.disable));
+            killBtn.classList.toggle('fa-toggle-on', !Boolean(e.disable));
+          }
+        });
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      } catch (_) {}
+    };
+
     const saveWbData = async (okMsg = '已同步保存到世界书') => {
       const ctx = getContext();
-      const hdrs = typeof ctx?.getRequestHeaders === 'function' ? ctx.getRequestHeaders() : { 'Content-Type': 'application/json' };
-      const res = await win.fetch('/api/worldinfo/edit', {
-        method: 'POST',
-        headers: hdrs,
-        body: JSON.stringify({ name: wbName, data: wbData }),
-      });
-      if (!res || !res.ok) throw new Error('save failed');
+      const wiMod = await getWiMod();
+      let savedViaNative = false;
+      try {
+        if (typeof ctx?.saveWorldInfo === 'function') {
+          await ctx.saveWorldInfo(wbName, wbData, true);
+          savedViaNative = true;
+        } else if (wiMod && typeof wiMod.saveWorldInfo === 'function') {
+          await wiMod.saveWorldInfo(wbName, wbData, true);
+          savedViaNative = true;
+        }
+      } catch (_) {
+        savedViaNative = false;
+      }
+      if (!savedViaNative) {
+        const hdrs = typeof ctx?.getRequestHeaders === 'function' ? ctx.getRequestHeaders() : { 'Content-Type': 'application/json' };
+        const res = await win.fetch('/api/worldinfo/edit', {
+          method: 'POST',
+          headers: hdrs,
+          body: JSON.stringify({ name: wbName, data: wbData }),
+        });
+        if (!res || !res.ok) throw new Error('save failed');
+        try {
+          if (wiMod && wiMod.worldInfoCache && typeof wiMod.worldInfoCache.set === 'function') {
+            wiMod.worldInfoCache.set(wbName, JSON.parse(JSON.stringify(wbData)));
+          }
+        } catch (_) {}
+        try {
+          if (ctx?.eventSource && typeof ctx.eventSource.emit === 'function') {
+            const evType = ctx?.eventTypes?.WORLDINFO_UPDATED || 'worldinfo_updated';
+            await ctx.eventSource.emit(evType, wbName, wbData);
+          }
+        } catch (_) {}
+      }
+      await syncNativeWiEditorIfOpen(wiMod);
       showImmNotice(okMsg);
     };
 
@@ -15866,19 +16015,30 @@
       isOpen = !isOpen;
       expB.textContent = isOpen ? '收起' : '展开';
       body.style.display = isOpen ? 'flex' : 'none';
-      if (!isOpen || loaded) return;
-      loaded = true;
-      body.innerHTML = '<div style="font-size:11px;opacity:0.7;padding:4px 2px;">正在读取世界书条目...</div>';
+      if (!isOpen) return;
+      if (!loaded) {
+        body.innerHTML = '<div style="font-size:11px;opacity:0.7;padding:4px 2px;">正在读取世界书条目...</div>';
+      }
       try {
         const ctx = getContext();
-        const hdrs = typeof ctx?.getRequestHeaders === 'function' ? ctx.getRequestHeaders() : { 'Content-Type': 'application/json' };
-        const res = await win.fetch('/api/worldinfo/get', {
-          method: 'POST',
-          headers: hdrs,
-          body: JSON.stringify({ name: wbName }),
-        });
-        if (!res || !res.ok) throw new Error('fetch failed');
-        wbData = await res.json();
+        const wiMod = await getWiMod();
+        let fresh = null;
+        try {
+          if (typeof ctx?.loadWorldInfo === 'function') fresh = await ctx.loadWorldInfo(wbName);
+          else if (wiMod && typeof wiMod.loadWorldInfo === 'function') fresh = await wiMod.loadWorldInfo(wbName);
+        } catch (_) {}
+        if (!fresh || typeof fresh !== 'object') {
+          const hdrs = typeof ctx?.getRequestHeaders === 'function' ? ctx.getRequestHeaders() : { 'Content-Type': 'application/json' };
+          const res = await win.fetch('/api/worldinfo/get', {
+            method: 'POST',
+            headers: hdrs,
+            body: JSON.stringify({ name: wbName }),
+          });
+          if (!res || !res.ok) throw new Error('fetch failed');
+          fresh = await res.json();
+        }
+        wbData = JSON.parse(JSON.stringify(fresh));
+        loaded = true;
         renderEntries();
       } catch (_) {
         loaded = false;
@@ -67438,6 +67598,9 @@
     opacityVal.textContent = `${Math.round(config.opacity * 100)}%`;
 
     if (doc.activeElement !== fontSizeInput) fontSizeInput.value = config.fontSize ?? '';
+    if (fontWeightSelect && doc.activeElement !== fontWeightSelect) fontWeightSelect.value = config.fontWeight ?? '';
+    if (fontColorInput && doc.activeElement !== fontColorInput) fontColorInput.value = /^#[0-9a-f]{6}$/i.test(config.fontColor || '') ? config.fontColor : '#222222';
+    if (fontColorClearBtn) fontColorClearBtn.textContent = config.fontColor ? '清除' : '默认';
     if (doc.activeElement !== lineHeightInput) lineHeightInput.value = config.lineHeight ?? '';
     if (doc.activeElement !== paraGapInput) paraGapInput.value = config.paraGap ?? '';
     if (doc.activeElement !== sidePadInput) sidePadInput.value = config.sidePadding ?? '';
@@ -69190,6 +69353,33 @@
     });
   };
   bindDecimalInput(fontSizeInput, 'fontSize');
+  if (fontWeightSelect) {
+    fontWeightSelect.addEventListener('change', () => {
+      config.fontWeight = fontWeightSelect.value || '';
+      saveConfig();
+      applyReadingStyle();
+      notifyReadPresetsUpdated();
+    });
+  }
+  if (fontColorInput) {
+    fontColorInput.addEventListener('input', () => {
+      config.fontColor = fontColorInput.value || '';
+      if (fontColorClearBtn) fontColorClearBtn.textContent = config.fontColor ? '清除' : '默认';
+      saveConfig();
+      applyReadingStyle();
+      notifyReadPresetsUpdated();
+    });
+  }
+  if (fontColorClearBtn) {
+    fontColorClearBtn.addEventListener('click', () => {
+      config.fontColor = '';
+      if (fontColorInput) fontColorInput.value = '#222222';
+      fontColorClearBtn.textContent = '默认';
+      saveConfig();
+      applyReadingStyle();
+      notifyReadPresetsUpdated();
+    });
+  }
   bindDecimalInput(lineHeightInput, 'lineHeight');
   bindDecimalInput(paraGapInput, 'paraGap');
   bindDecimalInput(sidePadInput, 'sidePadding');
@@ -69390,6 +69580,8 @@
   readResetBtn.addEventListener('click', () => {
     openGuardConfirm('重置正文阅读微调？', '确定清空字号、行距、段距、边距、字距与首行缩进并恢复默认吗？', () => {
       config.fontSize = '';
+      config.fontWeight = '';
+      config.fontColor = '';
       config.lineHeight = '';
       config.paraGap = '';
       config.sidePadding = '';
@@ -69402,6 +69594,9 @@
       renderReadElemEditor();
       config.textIndent = false;
       fontSizeInput.value = '';
+      if (fontWeightSelect) fontWeightSelect.value = '';
+      if (fontColorInput) fontColorInput.value = '#222222';
+      if (fontColorClearBtn) fontColorClearBtn.textContent = '默认';
       lineHeightInput.value = '';
       paraGapInput.value = '';
       sidePadInput.value = '';
@@ -69411,7 +69606,9 @@
       applyReadingStyle();
       const qPop = root.querySelector('#st-tb-quick-read-pop');
       if (qPop) {
-        ['#st-qr-fs', '#st-qr-lh', '#st-qr-pg', '#st-qr-sp', '#st-qr-sp-char', '#st-qr-sp-user', '#st-qr-ls'].forEach(sel => { const el = qPop.querySelector(sel); if (el) el.value = ''; });
+        ['#st-qr-fs', '#st-qr-fw', '#st-qr-lh', '#st-qr-pg', '#st-qr-sp', '#st-qr-sp-char', '#st-qr-sp-user', '#st-qr-ls'].forEach(sel => { const el = qPop.querySelector(sel); if (el) el.value = ''; });
+        const qfc = qPop.querySelector('#st-qr-fc'); if (qfc) qfc.value = '#222222';
+        const qfcClr = qPop.querySelector('#st-qr-fc-clr'); if (qfcClr) qfcClr.textContent = '默认';
         const qi = qPop.querySelector('#st-qr-indent'); if (qi) qi.checked = false;
       }
       showImmNotice('已重置正文阅读微调');
@@ -80901,8 +81098,12 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
               </div>
             </div>
             <div style="display:flex;flex-direction:column;gap:7px;max-height:min(68vh,460px);overflow-y:auto;padding-right:2px;">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
               <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字号 (px)</span><input class="st-tb-input" id="st-qr-fs" type="text" inputmode="decimal" /></label>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>粗细</span><select class="st-tb-select" id="st-qr-fw" style="height:28px;padding:0 4px;font-size:11px;"><option value="">默认</option><option value="200">200 极细</option><option value="300">300 细体</option><option value="400">400 常规</option><option value="500">500 中等</option><option value="600">600 半粗</option><option value="700">700 粗体</option><option value="800">800 特粗</option><option value="900">900 黑体</option></select></label>
+              <div style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字色</span><div style="display:flex;align-items:center;gap:4px;height:28px;"><input type="color" class="st-tb-round-color" id="st-qr-fc" value="#222222" style="width:24px;height:24px;flex-shrink:0;" /><button class="st-tb-mini-btn" id="st-qr-fc-clr" type="button" style="flex:1;min-width:0;height:24px;padding:0 4px;font-size:10px;">默认</button></div></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
               <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>行距 (倍)</span><input class="st-tb-input" id="st-qr-lh" type="text" inputmode="decimal" /></label>
               <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>段距 (px)</span><input class="st-tb-input" id="st-qr-pg" type="text" inputmode="decimal" /></label>
               <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字距 (px)</span><input class="st-tb-input" id="st-qr-ls" type="text" inputmode="decimal" /></label>
@@ -80970,6 +81171,21 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             });
           };
           bindMirror('#st-qr-fs', '#st-tb-fontsize');
+          pop.querySelector('#st-qr-fw')?.addEventListener('change', (ev) => {
+            if (fontWeightSelect) {
+              fontWeightSelect.value = ev.target.value;
+              fontWeightSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+          });
+          pop.querySelector('#st-qr-fc')?.addEventListener('input', (ev) => {
+            if (fontColorInput) {
+              fontColorInput.value = ev.target.value;
+              fontColorInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          });
+          pop.querySelector('#st-qr-fc-clr')?.addEventListener('click', () => {
+            fontColorClearBtn?.click();
+          });
           bindMirror('#st-qr-lh', '#st-tb-lineheight');
           bindMirror('#st-qr-pg', '#st-tb-paragap');
           bindMirror('#st-qr-sp', '#st-tb-sidepad');
@@ -80985,20 +81201,24 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
           );
           bindReadPresetWidget(pop, 'st-qr-preset');
           readPresetSyncCallbacks.push(() => {
-            const mapP = [['#st-qr-fs', '#st-tb-fontsize'], ['#st-qr-lh', '#st-tb-lineheight'], ['#st-qr-pg', '#st-tb-paragap'], ['#st-qr-sp', '#st-tb-sidepad'], ['#st-qr-sp-char', '#st-tb-sidepad-char'], ['#st-qr-sp-user', '#st-tb-sidepad-user'], ['#st-qr-ls', '#st-tb-letterspacing']];
+            const mapP = [['#st-qr-fs', '#st-tb-fontsize'], ['#st-qr-fw', '#st-tb-fontweight'], ['#st-qr-fc', '#st-tb-fontcolor'], ['#st-qr-lh', '#st-tb-lineheight'], ['#st-qr-pg', '#st-tb-paragap'], ['#st-qr-sp', '#st-tb-sidepad'], ['#st-qr-sp-char', '#st-tb-sidepad-char'], ['#st-qr-sp-user', '#st-tb-sidepad-user'], ['#st-qr-ls', '#st-tb-letterspacing']];
             mapP.forEach(([a, b]) => { const ae = pop.querySelector(a), be = root.querySelector(b); if (ae && be) ae.value = be.value; });
+            const qfcClr = pop.querySelector('#st-qr-fc-clr');
+            if (qfcClr) qfcClr.textContent = config.fontColor ? '清除' : '默认';
             const ai = pop.querySelector('#st-qr-indent'), bi = root.querySelector('#st-tb-textindent');
             if (ai && bi) ai.checked = bi.checked;
             renderAllReadElemEditors();
           });
         }
         const syncQuickReadPop = () => {
-          const mapPairs = [['#st-qr-fs', '#st-tb-fontsize'], ['#st-qr-lh', '#st-tb-lineheight'], ['#st-qr-pg', '#st-tb-paragap'], ['#st-qr-sp', '#st-tb-sidepad'], ['#st-qr-sp-char', '#st-tb-sidepad-char'], ['#st-qr-sp-user', '#st-tb-sidepad-user'], ['#st-qr-ls', '#st-tb-letterspacing']];
+          const mapPairs = [['#st-qr-fs', '#st-tb-fontsize'], ['#st-qr-fw', '#st-tb-fontweight'], ['#st-qr-fc', '#st-tb-fontcolor'], ['#st-qr-lh', '#st-tb-lineheight'], ['#st-qr-pg', '#st-tb-paragap'], ['#st-qr-sp', '#st-tb-sidepad'], ['#st-qr-sp-char', '#st-tb-sidepad-char'], ['#st-qr-sp-user', '#st-tb-sidepad-user'], ['#st-qr-ls', '#st-tb-letterspacing']];
           mapPairs.forEach(([a, b]) => {
             const ae = pop.querySelector(a);
             const be = root.querySelector(b);
             if (ae && be) ae.value = be.value;
           });
+          const qfcClr = pop.querySelector('#st-qr-fc-clr');
+          if (qfcClr) qfcClr.textContent = config.fontColor ? '清除' : '默认';
           const ai = pop.querySelector('#st-qr-indent');
           const bi = root.querySelector('#st-tb-textindent');
           if (ai && bi) ai.checked = bi.checked;
