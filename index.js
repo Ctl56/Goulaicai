@@ -3655,7 +3655,7 @@
     if (__stConfigCorruptLock && !force) return;
     if (force) __stConfigCorruptLock = false;
     config.__glcSavedAt = Date.now();
-    if (typeof scheduleCloudPupPush === 'function') scheduleCloudPupPush();
+    try { if (typeof scheduleCloudPupPush === 'function') scheduleCloudPupPush(); } catch (_) {}
     try { win.localStorage.setItem('st_tb_pup_hidden_v1', config.puppyDesktopHidden ? '1' : '0'); } catch (_) {}
     try { offloadDmImagesToIdb(); } catch (_) {}
     if (__stUseIndependentIdb) {
@@ -16247,7 +16247,7 @@
     config.foldLeakedThinking = true;
     config.foldLeakedThinkingMode = 'merge';
     config._foldThinkDefaultOnV2 = true;
-    saveConfig();
+    setTimeout(() => { try { saveConfig(); } catch (_) {} }, 1200);
   }
   const THINK_TAG_PATTERN = 'thinking|think|thought|thoughts|reasoning|cot|logicpass|logic_pass|logic-pass|scratchpad|reflection|reflect|inner_thought|inner-thought|thinking_process|thought_process|antthinking|thinking_block|thought_block|思考|思维链';
   const OPEN_THINK_RE = new RegExp('<\\s*(' + THINK_TAG_PATTERN + ')(?:\\s+[^>]*)?>', 'i');
