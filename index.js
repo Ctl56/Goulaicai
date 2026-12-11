@@ -3188,7 +3188,7 @@
     puppyCoopAdvCooldowns: {},
     puppyPendingCloudGifts: [],
     keepAliveMode: 'strong', // 'strong' | 'light'
-    foldLeakedThinking: false,
+    foldLeakedThinking: true,
     foldLeakedThinkingMode: 'merge',
     fontSize: '',
     fontWeight: '',
@@ -11229,16 +11229,15 @@
 
           <div class="st-tb-section">
             <div class="st-tb-label">
-              <span>收拢正文漏出思维链</span>
+              <span>合并漏出思维链</span>
               <div style="display:flex;gap:4px;align-items:center;">
                 <select class="st-tb-select" id="st-tb-fold-think-mode" style="height:24px;min-height:24px;line-height:22px;padding:0 6px;margin:0;font-size:10.5px;width:auto;box-sizing:border-box;">
                   <option value="merge">合并进顶部</option>
                   <option value="replace">仅保留正文思维链</option>
                 </select>
-                <button class="st-tb-mini-btn" id="st-tb-fold-think-toggle" type="button" style="height:24px;min-height:24px;line-height:22px;padding:0 8px;margin:0;font-size:10.5px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;">开启收拢</button>
+                <button class="st-tb-mini-btn" id="st-tb-fold-think-toggle" type="button" style="height:24px;min-height:24px;line-height:22px;padding:0 8px;margin:0;font-size:10.5px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;">已开启</button>
               </div>
             </div>
-            <div class="st-tb-tip" style="margin:2px 0 0;">自动把正文漏出的 &lt;thinking&gt;/&lt;think&gt;/&lt;thought&gt;/&lt;reasoning&gt;/&lt;cot&gt;/&lt;思考&gt; 等收进顶部思维链折叠框（不改原记录）。</div>
           </div>
 
           <div class="st-tb-section">
@@ -16241,13 +16240,19 @@
     }
   };
 
-  // ==================== 收拢正文漏出的思维链标签进顶部思维链 ====================
+  // ==================== 合并正文漏出的思维链标签到顶部思维链（默认开启、流式/非流式实时收拢、含 logicpass） ====================
   const foldThinkToggleBtn = root.querySelector('#st-tb-fold-think-toggle');
   const foldThinkModeSel = root.querySelector('#st-tb-fold-think-mode');
-  const THINK_TAG_PATTERN = 'thinking|think|thought|thoughts|reasoning|cot|scratchpad|reflection|reflect|inner_thought|inner-thought|thinking_process|thought_process|antthinking|thinking_block|thought_block|思考|思维链';
+  if (config._foldThinkDefaultOnV2 !== true) {
+    config.foldLeakedThinking = true;
+    config.foldLeakedThinkingMode = 'merge';
+    config._foldThinkDefaultOnV2 = true;
+    saveConfig();
+  }
+  const THINK_TAG_PATTERN = 'thinking|think|thought|thoughts|reasoning|cot|logicpass|logic_pass|logic-pass|scratchpad|reflection|reflect|inner_thought|inner-thought|thinking_process|thought_process|antthinking|thinking_block|thought_block|思考|思维链';
   const OPEN_THINK_RE = new RegExp('<\\s*(' + THINK_TAG_PATTERN + ')(?:\\s+[^>]*)?>', 'i');
   const CLOSE_THINK_RE = new RegExp('<\\/\\s*(' + THINK_TAG_PATTERN + ')\\s*>', 'i');
-  const CUSTOM_THINK_SELECTOR = 'thinking, think, thought, thoughts, reasoning, cot, scratchpad, reflection, reflect, inner_thought, inner-thought, thinking_process, thought_process, antthinking, thinking_block, thought_block';
+  const CUSTOM_THINK_SELECTOR = 'thinking, think, thought, thoughts, reasoning, cot, logicpass, logic_pass, logic-pass, scratchpad, reflection, reflect, inner_thought, inner-thought, thinking_process, thought_process, antthinking, thinking_block, thought_block';
 
   const findReasoningContentBox = (mesEl) => {
     const candidates = mesEl.querySelectorAll('.mes_reasoning_details > .mes_reasoning, .mes_reasoning_details .mes_reasoning_content, .mes_reasoning_details .mes_reasoning, .mes_reasoning > .mes_reasoning_content');
@@ -16327,7 +16332,6 @@
       if (!inThink) {
         const om = txt.match(OPEN_THINK_RE);
         if (!om) continue;
-        // 如果这是一个包裹了多个子块的大容器（例如 div 里套了多个 p/h2/ol），递归进子容器精确摘取
         if (node.nodeType === 1 && !['P', 'SPAN', 'CODE', 'PRE', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'EM', 'STRONG', 'B', 'I', 'Q'].includes(node.tagName) && node.children.length > 1) {
           if (extractLeakedFromContainer(node, box)) extracted = true;
           continue;
@@ -16410,11 +16414,9 @@
           box.className = 'st-tb-folded-think-box';
           rc.appendChild(box);
         } else {
-          // 流式生成或重渲染时会重写 .mes_text，清空旧内容避免重复追加
           box.innerHTML = '';
         }
 
-        // Case 1: 未转义的自定义 <thinking>/<think>/<thought>/<reasoning> 等标签节点
         if (customTags.length) {
           customTags.forEach((tg) => {
             while (tg.firstChild) box.appendChild(tg.firstChild);
@@ -16422,28 +16424,40 @@
           });
         }
 
-        // Case 2: 酒馆把标签转义成普通文本渲染在 .mes_text 子节点中
         extractLeakedFromContainer(mesText, box);
-
         applyReasoningModeVisibility(rc, mode);
       });
     });
   };
 
+  // 前沿+后沿节流：流式输出时不会因 token 频繁到来而被一直清掉推迟到生成结束，非流式/新消息出现时 0 延迟立刻收拢
   let _foldThinkTimer = null;
-  const scheduleFoldLeakedThinking = (delay = 90) => {
+  let _foldThinkLastRun = 0;
+  const scheduleFoldLeakedThinking = (delay = 32) => {
     if (!config.foldLeakedThinking) return;
-    clearTimeout(_foldThinkTimer);
-    _foldThinkTimer = setTimeout(() => {
+    const now = Date.now();
+    const minInterval = Math.max(16, Math.min(Number(delay) || 32, 48));
+    if (now - _foldThinkLastRun >= minInterval) {
+      _foldThinkLastRun = now;
+      if (_foldThinkTimer) { clearTimeout(_foldThinkTimer); _foldThinkTimer = null; }
       try { foldLeakedThinkingBlocks(); } catch (_) {}
-    }, delay);
+      return;
+    }
+    if (!_foldThinkTimer) {
+      const wait = Math.max(16, minInterval - (now - _foldThinkLastRun));
+      _foldThinkTimer = setTimeout(() => {
+        _foldThinkTimer = null;
+        _foldThinkLastRun = Date.now();
+        try { foldLeakedThinkingBlocks(); } catch (_) {}
+      }, wait);
+    }
   };
 
   const syncFoldThinkUI = () => {
     if (foldThinkToggleBtn) {
       const on = Boolean(config.foldLeakedThinking);
       foldThinkToggleBtn.classList.toggle('active', on);
-      foldThinkToggleBtn.textContent = on ? '已开启' : '开启收拢';
+      foldThinkToggleBtn.textContent = on ? '已开启' : '开启合并';
     }
     if (foldThinkModeSel) {
       foldThinkModeSel.value = config.foldLeakedThinkingMode === 'replace' ? 'replace' : 'merge';
@@ -16455,7 +16469,7 @@
       saveConfig();
       syncFoldThinkUI();
       foldLeakedThinkingBlocks();
-      showImmNotice(config.foldLeakedThinking ? '已开启收拢正文漏出思维链' : '已关闭收拢正文漏出思维链（刷新聊天可恢复已收拢楼层）');
+      showImmNotice(config.foldLeakedThinking ? '已开启合并漏出思维链' : '已关闭合并漏出思维链（刷新聊天可恢复已合并楼层）');
     });
   }
   if (foldThinkModeSel) {
@@ -16469,7 +16483,7 @@
   syncFoldThinkUI();
   if (config.foldLeakedThinking) setTimeout(foldLeakedThinkingBlocks, 420);
 
-  // ==================== 本地存储体检与清理（清晰区分已卸载/仍保留/美化图，支持图片缩略图预览） ====================
+  // ==================== 本地存储体检与清理（精准剔除已删拓展误判 + 智能细化未知项 + 美化缩略图预览） ====================
   const lsUsageBadge = root.querySelector('#st-tb-ls-usage-badge');
   const lsAuditBtn = root.querySelector('#st-tb-ls-audit-btn');
   const calcLocalStorageBytes = () => {
@@ -16492,32 +16506,30 @@
   refreshLsUsageBadge();
 
   const collectInstalledExtSignals = () => {
-    const names = new Set();
-    const displayMap = []; // [{ tokens: [...], displayName }]
+    // 注意：绝不把 ctx.extensionSettings 当成“已安装”，因为酒馆卸载拓展后不会删 settings.json 里的旧键！
+    // 只采信当前真正加载进页面的拓展脚本/样式文件、拓展设置抽屉 DOM，以及页面存活元素。
+    const loadedNames = new Set();
+    const staleSettingNames = new Set();
+    const displayMap = [];
     const ctx = getContext();
-    try {
-      if (ctx?.extensionSettings && typeof ctx.extensionSettings === 'object') {
-        Object.keys(ctx.extensionSettings).forEach(k => names.add(String(k).toLowerCase()));
-      }
-    } catch (_) {}
+
     try {
       doc.querySelectorAll('script[src*="/extensions/"], link[href*="/extensions/"]').forEach(el => {
         const u = el.getAttribute('src') || el.getAttribute('href') || '';
         const m = u.match(/\/extensions\/(?:third-party\/)?([^\/?#]+)/i);
-        if (m && m[1]) names.add(decodeURIComponent(m[1]).toLowerCase());
+        if (m && m[1]) loadedNames.add(decodeURIComponent(m[1]).toLowerCase());
       });
     } catch (_) {}
-    // 从拓展设置抽屉读取当前实际安装拓展的中文/界面显示名
     try {
       doc.querySelectorAll('#extensions_settings .inline-drawer, #extensions_settings2 .inline-drawer, #extensions_settings > div, #extensions_settings2 > div').forEach(box => {
         const header = box.querySelector('.inline-drawer-header b, .inline-drawer-header span, .inline-drawer-header, h4, h3');
         const label = (header?.textContent || '').replace(/\s+/g, ' ').trim();
         const tokens = [];
-        if (box.id) { names.add(box.id.toLowerCase()); tokens.push(box.id.toLowerCase()); }
+        if (box.id) { loadedNames.add(box.id.toLowerCase()); tokens.push(box.id.toLowerCase()); }
         box.querySelectorAll('[id]').forEach(el => {
           if (el.id) {
             const idl = el.id.toLowerCase();
-            names.add(idl);
+            loadedNames.add(idl);
             if (tokens.length < 18) tokens.push(idl);
           }
         });
@@ -16526,6 +16538,15 @@
         }
       });
     } catch (_) {}
+    try {
+      if (ctx?.extensionSettings && typeof ctx.extensionSettings === 'object') {
+        Object.keys(ctx.extensionSettings).forEach(k => {
+          const kl = String(k).toLowerCase();
+          if (!loadedNames.has(kl)) staleSettingNames.add(kl);
+        });
+      }
+    } catch (_) {}
+
     let activeCodeBlob = '';
     try {
       const cs = doc.querySelector('#custom-style, style#custom-css');
@@ -16537,7 +16558,7 @@
         if (s.textContent && s.textContent.length < 180000) activeCodeBlob += s.textContent + '\n';
       });
     } catch (_) {}
-    return { names, displayMap, activeCodeBlob };
+    return { loadedNames, staleSettingNames, displayMap, activeCodeBlob };
   };
 
   const countBase64Images = (val) => {
@@ -16546,16 +16567,101 @@
     return (s.match(/data:image\//g) || []).length;
   };
 
+  // 智能分析未在字典里的键值内容，尽量给出人话说明而不是冷冰冰的“未知”
+  const inferUnknownKeyDetails = (key, val) => {
+    const s = String(val || '').trim();
+    const kl = String(key || '').toLowerCase();
+    const prefixMatch = key.match(/^([a-zA-Z0-9\u4e00-\u9fa5]{2,20})[-_.:/]/);
+    const prefix = prefixMatch ? prefixMatch[1] : '';
+
+    // 1. 极小开关/时间戳/数字状态
+    if (s === 'true' || s === 'false' || s === '0' || s === '1' || /^\d{1,13}$/.test(s)) {
+      return {
+        displayName: prefix ? `「${prefix}」状态开关 / 记录标记` : `页面小状态标记（${key}）`,
+        hint: `仅存了一个简单值「${s.slice(0, 20)}」（几乎不占空间），通常是某功能开关或折叠/时间戳记录`
+      };
+    }
+
+    // 2. 尝试解析 JSON，按内部字段推断用途
+    let parsed = null;
+    try { parsed = JSON.parse(s); } catch (_) {}
+    if (parsed && typeof parsed === 'object') {
+      const keysArr = Array.isArray(parsed)
+        ? (parsed[0] && typeof parsed[0] === 'object' ? Object.keys(parsed[0]) : [])
+        : Object.keys(parsed);
+      const joined = (keysArr.join(' ') + ' ' + kl).toLowerCase();
+
+      if (/\b(x|y|left|top|pos|position|collapsed|minimized|dock|drag|fab|ball)\b/.test(joined) && s.length < 400) {
+        return {
+          displayName: prefix ? `「${prefix}」窗口 / 悬浮球位置记录` : '窗口 / 悬浮球位置记忆',
+          hint: '仅记录按钮或弹窗上次停靠的位置，删掉只会恢复默认位置，不影响重要数据'
+        };
+      }
+      if (/(css|color|bgcolor|font|opacity|radius|theme|style|blur|shadow|wallpaper|skin)/.test(joined)) {
+        return {
+          displayName: prefix ? `「${prefix}」美化 / 样式参数缓存` : '美化主题 / 界面样式缓存',
+          hint: `包含样式字段（${keysArr.slice(0, 5).join('、') || '样式配置'}），若对应美化已停用可清理`
+        };
+      }
+      if (/(preset|prompt|regex|world|lorebook|entry|entries|macro|quick_reply)/.test(joined)) {
+        return {
+          displayName: prefix ? `「${prefix}」预设 / 提示词 / 正则缓存` : '预设 / 世界书 / 正则类插件缓存',
+          hint: `包含字段：${keysArr.slice(0, 5).join('、')}；请先点「预览」确认是否是正在用的配置`
+        };
+      }
+      if (/(message|messages|chat|history|floor|dialogue|summary|memory|diary)/.test(joined)) {
+        return {
+          displayName: prefix ? `「${prefix}」聊天 / 历史记录缓存` : '聊天记录 / 总结 / 历史缓存',
+          hint: Array.isArray(parsed) ? `共存了 ${parsed.length} 条记录，点「预览」确认不需要后再清理` : `包含字段：${keysArr.slice(0, 5).join('、')}`
+        };
+      }
+      if (/(apikey|api_key|endpoint|proxy|model|baseurl|base_url|token)/.test(joined)) {
+        return {
+          displayName: prefix ? `「${prefix}」API / 模型连接配置` : 'API / 模型连接配置',
+          hint: '可能包含接口地址或模型配置，不确定建议先点「备份」或保留'
+        };
+      }
+      if (Array.isArray(parsed)) {
+        return {
+          displayName: prefix ? `「${prefix}」列表数据缓存` : '某拓展/脚本的列表缓存',
+          hint: `共 ${parsed.length} 项 JSON 列表数据，点「预览」可查看具体内容`
+        };
+      }
+      return {
+        displayName: prefix ? `「${prefix}」拓展 / 脚本配置数据` : '某拓展 / 脚本配置数据',
+        hint: `共 ${keysArr.length} 个配置项（${keysArr.slice(0, 5).join('、')}${keysArr.length > 5 ? ' 等' : ''}），点「预览」可看详情`
+      };
+    }
+
+    // 3. 纯文本/CSS/HTML 片段推断
+    if (/\{[^}]*:[^}]*\}/.test(s) && /(color|display|position|font|margin|padding|background)/i.test(s)) {
+      return {
+        displayName: prefix ? `「${prefix}」自定义 CSS 样式缓存` : '自定义 CSS 美化代码缓存',
+        hint: '存的是一段 CSS 样式代码，若对应美化已不再使用可安全清理'
+      };
+    }
+    if (/^https?:\/\//i.test(s)) {
+      return {
+        displayName: prefix ? `「${prefix}」网址 / 图片链接缓存` : '外部网址 / 图片链接缓存',
+        hint: `指向链接：${s.slice(0, 60)}${s.length > 60 ? '...' : ''}`
+      };
+    }
+    return {
+      displayName: prefix ? `「${prefix}」残留脚本/拓展数据` : '其他历史拓展 / 脚本数据',
+      hint: '当前已加载拓展未认领此项，点「预览」看原文确认不需要后再清理'
+    };
+  };
+
   const classifyLocalStorageKey = (key, val, signals) => {
     const kl = String(key || '').toLowerCase();
-    const installedArr = Array.from(signals.names);
-    const hasExt = (...pats) => pats.some(p => installedArr.some(n => n.includes(p)));
+    const loadedArr = Array.from(signals.loadedNames);
+    const hasLoadedExt = (...pats) => pats.some(p => loadedArr.some(n => n.includes(p)));
     const referencedInActive = Boolean(key.length >= 4 && signals.activeCodeBlob.includes(key));
     const imgCount = countBase64Images(val);
 
     // 1. 酒馆 / 客户端核心配置（严格锁定，不可勾选）
-    const coreExact = new Set(['language', 'theme', 'sillytavern', 'selected_group', 'selected_character', 'navlock', 'active_character', 'i18nextlng', 'csrf_token']);
-    const corePrefixes = ['sillytavern', 'tauri', 'st_core', 'power_user', 'chat_display', 'drawer_', 'pinned_', 'tavernhelper_core'];
+    const coreExact = new Set(['language', 'theme', 'sillytavern', 'selected_group', 'selected_character', 'navlock', 'active_character', 'i18nextlng', 'csrf_token', 'chat_display_mode', 'nav_lock']);
+    const corePrefixes = ['sillytavern', 'tauri', 'st_core', 'power_user', 'chat_display', 'drawer_', 'pinned_', 'tavernhelper_core', 'i18next'];
     if (coreExact.has(kl) || corePrefixes.some(p => kl.startsWith(p))) {
       return {
         displayName: '酒馆 / 客户端系统核心配置',
@@ -16567,14 +16673,14 @@
       };
     }
 
-    // 2. 已知第三方拓展（明确区分「仍保留」与「已卸载」）
+    // 2. 已知第三方拓展字典（只用真实已加载拓展判断“仍保留”，不再被 settings.json 旧残留欺骗）
     const knownExtensions = [
       {
         match: () => kl === 'st_personal_toolbox_v2',
-        displayName: '狗来财（个人工具箱）旧版缓存',
-        hint: '狗来财现已迁移至独立数据库，若确认数据正常后可清理旧缓存',
-        installed: () => true,
-        customStatus: () => ({ category: 'active', badgeText: '✅ 狗来财已迁移 · 旧副本' })
+        displayName: '狗来财（个人工具箱）旧版副本',
+        hint: '狗来财已改用独立 IndexedDB 存储，确认狗来财数据正常后可直接清理此旧副本释放空间',
+        installed: () => false,
+        customStatus: () => ({ category: 'uninstalled', badgeText: '🗑️ 已迁移旧副本 · 可清理' })
       },
       {
         match: () => kl.startsWith('st_personal_toolbox') || kl.startsWith('st_tb_') || kl.startsWith('goulaicai_'),
@@ -16586,55 +16692,109 @@
         match: () => kl === 'paipai_history',
         displayName: '排排狗（Paipaigou）· 历史记录',
         hint: '排排狗拓展保存的互动/生成历史',
-        installed: () => Boolean(win.__paipaigou || doc.querySelector('[id*="paipai"], [class*="paipai"]')) || hasExt('paipai')
+        installed: () => Boolean(win.__paipaigou || doc.querySelector('[id*="paipai"], [class*="paipai"]')) || hasLoadedExt('paipai')
       },
       {
         match: () => kl.startsWith('paipaigou') || kl.startsWith('paipai_'),
         displayName: '排排狗（Paipaigou）· 状态备份',
         hint: '排排狗拓展的本地状态与备份数据',
-        installed: () => Boolean(win.__paipaigou || doc.querySelector('[id*="paipai"], [class*="paipai"]')) || hasExt('paipai')
+        installed: () => Boolean(win.__paipaigou || doc.querySelector('[id*="paipai"], [class*="paipai"]')) || hasLoadedExt('paipai')
       },
       {
         match: () => kl.startsWith('st_ui_helper'),
         displayName: '界面助手（ST UI Helper）· 表单草稿',
         hint: 'ST UI Helper 拓展保存的表单草稿数据',
-        installed: () => hasExt('ui_helper', 'ui-helper', 'uihelper') || Boolean(doc.querySelector('[id*="ui_helper"], [id*="UI_Helper"]'))
+        installed: () => hasLoadedExt('ui_helper', 'ui-helper', 'uihelper') || Boolean(doc.querySelector('[id*="ui_helper"], [id*="UI_Helper"]'))
       },
       {
         match: () => kl.startsWith('book-excerpt') || kl.startsWith('book_excerpt'),
         displayName: '书摘插件（Book Excerpt）· 设置与摘录',
         hint: '书摘拓展的配置或摘录内容',
-        installed: () => hasExt('excerpt', 'book-excerpt', 'book_excerpt')
+        installed: () => hasLoadedExt('excerpt', 'book-excerpt', 'book_excerpt')
       },
       {
         match: () => kl.startsWith('snapshot_'),
         displayName: '快照插件（Snapshot）· 基础预设',
         hint: '聊天快照/预设快照拓展的数据',
-        installed: () => hasExt('snapshot')
+        installed: () => hasLoadedExt('snapshot')
       },
       {
         match: () => kl.includes('tavern_helper') || kl.includes('tavernhelper') || kl.startsWith('th_'),
         displayName: '酒馆助手（TavernHelper / JS-Slash-Runner）',
         hint: '酒馆助手前端脚本运行拓展数据',
-        installed: () => hasExt('tavern_helper', 'tavernhelper', 'js-slash-runner')
+        installed: () => hasLoadedExt('tavern_helper', 'tavernhelper', 'js-slash-runner')
+      },
+      {
+        match: () => kl.includes('xiaobaix') || kl.startsWith('xb_'),
+        displayName: '小白X（XiaoBaiX）拓展',
+        hint: '小白X 多功能拓展的本地数据',
+        installed: () => hasLoadedExt('xiaobaix', 'littlewhitebox')
+      },
+      {
+        match: () => kl.includes('amily') || kl.includes('memory_enhancement') || kl.includes('memory_table'),
+        displayName: '记忆表格 / Amily 记忆增强拓展',
+        hint: '表格记忆与总结类拓展的本地数据',
+        installed: () => hasLoadedExt('amily', 'memory_enhancement', 'memory-enhancement', 'memory_table')
       },
       {
         match: () => kl.includes('danping') || kl.includes('duanping') || kl.startsWith('jj_'),
         displayName: '段评 / 晋江评论插件',
         hint: '段评或晋江风格评论区拓展/脚本数据',
-        installed: () => referencedInActive || hasExt('danping', 'duanping', 'jj') || Boolean(doc.querySelector('[class*="danping"], [class*="jj-"]'))
+        installed: () => referencedInActive || hasLoadedExt('danping', 'duanping', 'jj') || Boolean(doc.querySelector('[class*="danping"], [class*="jj-"]'))
+      },
+      {
+        match: () => kl.includes('phone') && (kl.includes('st_') || kl.includes('sim') || kl.includes('chat') || kl.includes('wechat')),
+        displayName: '手机模拟器 / 微信小剧场拓展',
+        hint: '模拟手机/聊天软件界面类拓展数据',
+        installed: () => hasLoadedExt('phone', 'wechat', 'mobile_sim')
+      },
+      {
+        match: () => kl.includes('preset_transfer') || kl.includes('preset_manager') || kl.includes('regex_manager'),
+        displayName: '预设 / 正则管理拓展',
+        hint: '预设迁移或正则管理插件的缓存',
+        installed: () => hasLoadedExt('preset_transfer', 'preset-transfer', 'preset_manager', 'regex_manager')
       },
       {
         match: () => kl.includes('world_info') || kl.includes('worldbook') || kl.includes('lorebook'),
         displayName: '世界书辅助拓展',
         hint: '世界书管理类拓展的本地缓存',
-        installed: () => hasExt('world_info', 'worldbook', 'lorebook')
+        installed: () => hasLoadedExt('world_info', 'worldbook', 'lorebook')
       },
       {
-        match: () => kl.includes('memory') || kl.includes('summary') || kl.includes('table_'),
-        displayName: '记忆 / 总结 / 表格拓展',
-        hint: '聊天总结或记忆表格类拓展的本地数据',
-        installed: () => hasExt('memory', 'summary', 'table')
+        match: () => kl.includes('live2d') || kl.includes('vrm_') || kl.includes('expression_'),
+        displayName: '立绘 / Live2D / 表情拓展',
+        hint: '角色立绘或表情管理类拓展数据',
+        installed: () => hasLoadedExt('live2d', 'vrm', 'expression')
+      },
+      {
+        match: () => kl.includes('tts_') || kl.includes('sovits') || kl.includes('fish_audio') || kl.includes('minimax_tts'),
+        displayName: '语音合成（TTS）拓展',
+        hint: '角色配音/TTS 类拓展的本地缓存',
+        installed: () => hasLoadedExt('tts', 'sovits', 'fish')
+      },
+      {
+        match: () => kl.includes('translate') || kl.includes('translator'),
+        displayName: '翻译拓展',
+        hint: '酒馆翻译类拓展的本地配置/缓存',
+        installed: () => hasLoadedExt('translate', 'translator')
+      },
+      {
+        match: () => kl.includes('mvu') || kl.includes('mag_variable'),
+        displayName: 'MVU 变量更新拓展',
+        hint: 'MVU 状态栏/变量更新插件缓存',
+        installed: () => hasLoadedExt('mvu', 'variable')
+      },
+      {
+        match: () => kl.includes('chat_history') || kl.includes('chat_manager') || kl.includes('chat_tree') || kl.includes('branch_'),
+        displayName: '聊天记录 / 分支管理拓展',
+        hint: '聊天历史或对话分支管理拓展数据',
+        installed: () => hasLoadedExt('chat_history', 'chat_manager', 'chat_tree', 'branch')
+      },
+      {
+        match: () => kl.includes('memory') || kl.includes('summary') || kl.includes('summarize'),
+        displayName: '记忆 / 总结拓展',
+        hint: '聊天总结或记忆管理类拓展数据',
+        installed: () => hasLoadedExt('memory', 'summary', 'summarize')
       }
     ];
     for (const r of knownExtensions) {
@@ -16646,11 +16806,11 @@
         if (r.installed()) {
           return { displayName: r.displayName, hint: r.hint, category: 'active', badgeText: '✅ 拓展仍保留中 · 勿删', locked: false, imgCount };
         }
-        return { displayName: r.displayName, hint: `${r.hint}（当前酒馆已未安装此拓展）`, category: 'uninstalled', badgeText: '🗑️ 已卸载拓展 · 可清理', locked: false, imgCount };
+        return { displayName: r.displayName, hint: `${r.hint}（你已卸载该拓展，此为浏览器残留缓存，可安全清理）`, category: 'uninstalled', badgeText: '🗑️ 已卸载拓展 · 可清理', locked: false, imgCount };
       }
     }
 
-    // 3. 常见美化主题图片/装饰缓存（非独立拓展，按当前美化是否引用 + 缩略图预览判断）
+    // 3. 常见美化主题图片/装饰缓存
     const knownThemeCaches = [
       { match: () => kl.startsWith('sf_ext_tile'), displayName: 'SF 美化 · 拓展磁贴图片缓存' },
       { match: () => kl.startsWith('sf_side_trio'), displayName: 'SF 美化 · 侧边三栏图片缓存' },
@@ -16678,21 +16838,21 @@
         }
         return {
           displayName: t.displayName,
-          hint: imgCount > 0 ? `内含 ${imgCount} 张图片，点右侧「预览」直接看图；如果这套美化已不用即可清理` : '美化脚本缓存；如果这套美化已不用即可清理',
+          hint: imgCount > 0 ? `内含 ${imgCount} 张图片，点右侧「看图」直接看缩略图；这套美化不用了即可删` : '历史美化脚本缓存；这套美化不用了即可删',
           category: 'theme_cache',
-          badgeText: '🖼️ 历史美化图缓存 · 点预览看图',
+          badgeText: '🖼️ 历史美化图缓存 · 点看图确认',
           locked: false,
           imgCount
         };
       }
     }
 
-    // 4. 动态匹配当前已安装拓展（优先显示拓展设置抽屉里的中文/界面名）
+    // 4. 动态匹配当前真正已加载的拓展（优先显示拓展设置抽屉里的中文标题）
     for (const dm of signals.displayMap) {
       if (dm.tokens.some(tk => tk.length >= 4 && kl.includes(tk))) {
         return {
           displayName: `${dm.displayName}（已安装拓展）`,
-          hint: '匹配到当前拓展列表中的已安装拓展',
+          hint: '匹配到当前拓展列表中正在运行的拓展',
           category: 'active',
           badgeText: '✅ 拓展仍保留中 · 勿删',
           locked: false,
@@ -16700,13 +16860,26 @@
         };
       }
     }
-    const hitExt = installedArr.find(n => n.length >= 4 && kl.includes(n));
-    if (hitExt) {
+    const hitLoaded = loadedArr.find(n => n.length >= 4 && kl.includes(n));
+    if (hitLoaded) {
       return {
-        displayName: `已安装拓展「${hitExt}」`,
-        hint: '当前酒馆仍安装着该拓展',
+        displayName: `已安装拓展「${hitLoaded}」`,
+        hint: '当前酒馆正在运行该拓展',
         category: 'active',
         badgeText: '✅ 拓展仍保留中 · 勿删',
+        locked: false,
+        imgCount
+      };
+    }
+
+    // 如果只存在于旧 settings.json 里但当前并未加载脚本/DOM，说明大概率已卸载！
+    const hitStale = Array.from(signals.staleSettingNames).find(n => n.length >= 4 && kl.includes(n));
+    if (hitStale) {
+      return {
+        displayName: `已卸载拓展「${hitStale}」残留`,
+        hint: '该拓展已未加载（仅剩旧配置记录），属于卸载残留缓存，可安全清理',
+        category: 'uninstalled',
+        badgeText: '🗑️ 已卸载拓展 · 可清理',
         locked: false,
         imgCount
       };
@@ -16715,7 +16888,7 @@
     if (referencedInActive) {
       return {
         displayName: '当前美化 / 页面脚本数据',
-        hint: '当前启用的 CSS 或脚本引用了该键名',
+        hint: '当前启用的 CSS 或脚本正在使用该键名',
         category: 'active',
         badgeText: '🎨 当前美化使用中 · 勿删',
         locked: false,
@@ -16726,20 +16899,22 @@
     // 5. 未命名但存着 Base64 图片的缓存 → 归入美化图缓存方便看图识别
     if (imgCount > 0) {
       return {
-        displayName: '未知美化 / 头像图片缓存',
-        hint: `内含 ${imgCount} 张图片，点右侧「预览」可直接看到缩略图以确认是否还在使用`,
+        displayName: '美化 / 头像图片缓存',
+        hint: `内含 ${imgCount} 张图片，点右侧「看图」可直接看缩略图确认是否还在用`,
         category: 'theme_cache',
-        badgeText: '🖼️ 历史美化图缓存 · 点预览看图',
+        badgeText: '🖼️ 历史美化图缓存 · 点看图确认',
         locked: false,
         imgCount
       };
     }
 
+    // 6. 智能内容推断：细化所有未知项，说明里面到底存了什么
+    const inferred = inferUnknownKeyDetails(key, val);
     return {
-      displayName: '未识别拓展或历史脚本数据',
-      hint: '当前拓展列表未匹配到此项，请点「预览」查看内容，不确定请勿删除',
+      displayName: inferred.displayName,
+      hint: inferred.hint,
       category: 'unknown',
-      badgeText: '❓ 未知来源 · 先预览再决定',
+      badgeText: '❓ 待确认 · 点预览看内容',
       locked: false,
       imgCount
     };
@@ -16752,7 +16927,6 @@
       container.textContent = '（空值）';
       return;
     }
-    // 提取 Base64 图片直接渲染缩略图，方便一眼认出是哪套美化
     const imgMatches = s.match(/data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=]+/g) || [];
     if (imgMatches.length > 0) {
       const tip = doc.createElement('div');
@@ -16821,7 +16995,7 @@
             <button class="st-tb-mini-btn" data-f="uninstalled" type="button">🗑️ 已卸载拓展</button>
             <button class="st-tb-mini-btn" data-f="theme_cache" type="button">🖼️ 美化图缓存</button>
             <button class="st-tb-mini-btn" data-f="active" type="button">✅ 仍保留拓展</button>
-            <button class="st-tb-mini-btn" data-f="unknown" type="button">❓ 未知</button>
+            <button class="st-tb-mini-btn" data-f="unknown" type="button">❓ 待确认</button>
             <button class="st-tb-mini-btn" data-f="core" type="button">🔒 核心</button>
           </div>
           <div id="st-ls-list" style="display:flex;flex-direction:column;gap:6px;min-height:160px;"></div>
@@ -16882,9 +17056,8 @@
       const ukArr = scannedItems.filter(x => x.category === 'unknown');
       const crArr = scannedItems.filter(x => x.category === 'core');
 
-      // 更新筛选按钮上的数量角标
       const counts = { all: scannedItems.length, uninstalled: unArr.length, theme_cache: thArr.length, active: acArr.length, unknown: ukArr.length, core: crArr.length };
-      const labels = { all: '全部', uninstalled: '🗑️ 已卸载拓展', theme_cache: '🖼️ 美化图缓存', active: '✅ 仍保留拓展', unknown: '❓ 未知', core: '🔒 核心' };
+      const labels = { all: '全部', uninstalled: '🗑️ 已卸载拓展', theme_cache: '🖼️ 美化图缓存', active: '✅ 仍保留拓展', unknown: '❓ 待确认', core: '🔒 核心' };
       mask.querySelectorAll('#st-ls-filters [data-f]').forEach(b => {
         const f = b.dataset.f || 'all';
         b.textContent = `${labels[f]} (${counts[f] || 0})`;
@@ -16896,7 +17069,7 @@
         sumEl.innerHTML =
           `<b>总占用：${fmtBytesLs(totalBytes)} / 5.0 MB</b>（共 ${scannedItems.length} 项）<br/>` +
           `🗑️ <b>已卸载拓展残留</b>：${unArr.length} 项（${fmtBytesLs(unB)}） · 🖼️ <b>历史美化图缓存</b>：${thArr.length} 项（${fmtBytesLs(thB)}）<br/>` +
-          `<span style="font-size:10.5px;opacity:0.78;">建议：绿色「仍保留拓展」不要删；红色「已卸载拓展」可直接清；橙色「美化图缓存」点「预览」看缩略图确认不是当前美化再清。</span>`;
+          `<span style="font-size:10.5px;opacity:0.78;">说明：酒馆卸载拓展只会删代码，不会自动清浏览器缓存，所以旧数据会留在列表里。红色「已卸载拓展」可直接勾选清理；橙色「美化图」点「看图」确认不用的再清。</span>`;
       }
       if (!listEl) return;
       listEl.innerHTML = '';
@@ -61241,6 +61414,7 @@
       }
       if (ctxEv.eventTypes.MESSAGE_RECEIVED) {
         ctxEv.eventSource.on(ctxEv.eventTypes.MESSAGE_RECEIVED, () => {
+          try { if (config.foldLeakedThinking) { scheduleFoldLeakedThinking(16); setTimeout(() => { try { foldLeakedThinkingBlocks(); } catch (_) {} }, 60); } } catch (_) {}
           if (stWasGenerating) stGenGotMessage = true;
           restoreStRegexAfterStream(true);
           scheduleStatsSync();
