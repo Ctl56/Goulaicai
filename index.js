@@ -3188,6 +3188,8 @@
     puppyCoopAdvCooldowns: {},
     puppyPendingCloudGifts: [],
     keepAliveMode: 'strong', // 'strong' | 'light'
+    foldLeakedThinking: false,
+    foldLeakedThinkingMode: 'merge',
     fontSize: '',
     fontWeight: '',
     fontColor: '',
@@ -11052,6 +11054,15 @@
               <button class="st-tb-btn" id="st-tb-copy-txt" type="button">复制可见全文</button>
             </div>
           </div>
+
+          <div class="st-tb-section">
+            <div class="st-tb-label">
+              <span>本地存储体检（排查旧拓展残留）</span>
+              <span id="st-tb-ls-usage-badge" style="font-size:10.5px;opacity:0.78;"></span>
+            </div>
+            <div class="st-tb-tip" style="margin:0 0 6px;">逐条标注来源插件、是否仍已安装/被美化引用，支持先预览和备份，绝不自动误删。</div>
+            <button class="st-tb-btn" id="st-tb-ls-audit-btn" type="button" style="width:100%;">打开本地存储体检与清理</button>
+          </div>
         </div>
 
         <!-- 聊天管理（含聊天文件与一键打码） -->
@@ -11212,8 +11223,22 @@
                 <button class="st-tb-mini-btn active" id="st-tb-rep-add" type="button">+ 添加</button>
               </div>
               <div id="st-tb-rep-list" style="display:flex;flex-direction:column;gap:4px;max-height:136px;overflow-y:auto;overscroll-behavior:contain;"></div>
-              <div class="st-tb-tip" style="margin-top:5px;">仅在前端页面替换显示，不改动聊天记录原文；关闭或删掉规则即恢复原词。</div>
+              <div class="st-tb-tip" style="margin-top:5px;">生成过程中实时替换不闪烁，仅改变页面显示不改动原文；关闭或删掉规则即恢复原词。</div>
             </div>
+          </div>
+
+          <div class="st-tb-section">
+            <div class="st-tb-label">
+              <span>收拢正文漏出思维链</span>
+              <div style="display:flex;gap:4px;align-items:center;">
+                <select class="st-tb-select" id="st-tb-fold-think-mode" style="height:22px;padding:0 5px;font-size:10.5px;width:auto;">
+                  <option value="merge">合并进顶部</option>
+                  <option value="replace">仅保留&lt;thinking&gt;</option>
+                </select>
+                <button class="st-tb-mini-btn" id="st-tb-fold-think-toggle" type="button">开启收拢</button>
+              </div>
+            </div>
+            <div class="st-tb-tip" style="margin:2px 0 0;">解决双思维链时正文漏出 &lt;thinking&gt;/&lt;think&gt; 的问题，自动收进顶部折叠框（不改原记录）。</div>
           </div>
 
           <div class="st-tb-section">
@@ -16131,9 +16156,12 @@
     });
   };
 
-  const applyTextReplaces = () => {
-    clearTextReplaces();
-    if (!config.textReplaceEnabled) return;
+  const applyTextReplaces = (incremental = false) => {
+    if (!incremental) clearTextReplaces();
+    if (!config.textReplaceEnabled) {
+      if (incremental) clearTextReplaces();
+      return;
+    }
     const rules = (Array.isArray(config.textReplaceRules) ? config.textReplaceRules : [])
       .filter(r => r && r.on !== false && r.from && r.from.length > 0);
     if (!rules.length) return;
@@ -16156,7 +16184,7 @@
             const p = node.parentElement;
             if (!p) return NodeFilter.FILTER_REJECT;
             const tag = p.tagName;
-            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT' || p.classList.contains('st-tb-mask') || p.classList.contains('st-tb-rep')) {
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT' || p.closest?.('.st-tb-mask, .st-tb-rep')) {
               return NodeFilter.FILTER_REJECT;
             }
             return NodeFilter.FILTER_ACCEPT;
@@ -16191,6 +16219,546 @@
       });
     });
   };
+
+  // 流式生成与新消息即时增量替词（节流 50ms，不清空已替换节点，绝不闪烁、绝不被流式重置饿死）
+  let _repLastRunAt = 0;
+  let _repTrailTimer = null;
+  const scheduleIncrementalTextReplace = () => {
+    if (!config.textReplaceEnabled) return;
+    const now = Date.now();
+    const wait = 50 - (now - _repLastRunAt);
+    if (wait <= 0) {
+      clearTimeout(_repTrailTimer);
+      _repTrailTimer = null;
+      _repLastRunAt = now;
+      try { applyTextReplaces(true); } catch (_) {}
+    } else if (!_repTrailTimer) {
+      _repTrailTimer = setTimeout(() => {
+        _repTrailTimer = null;
+        _repLastRunAt = Date.now();
+        try { applyTextReplaces(true); } catch (_) {}
+      }, wait);
+    }
+  };
+
+  // ==================== 收拢正文漏出的 <thinking> / <think> / <thought> 进顶部思维链 ====================
+  const foldThinkToggleBtn = root.querySelector('#st-tb-fold-think-toggle');
+  const foldThinkModeSel = root.querySelector('#st-tb-fold-think-mode');
+  const OPEN_THINK_RE = /<\s*(thinking|think|thought)[^>]*>/i;
+  const CLOSE_THINK_RE = /<\/\s*(thinking|think|thought)\s*>/i;
+
+  const ensureReasoningContentBox = (mesEl) => {
+    let rc = mesEl.querySelector('.mes_reasoning_details .mes_reasoning_content, .mes_reasoning .mes_reasoning_content');
+    if (rc) return rc;
+    const block = mesEl.querySelector('.mes_block') || mesEl;
+    const mesText = mesEl.querySelector('.mes_text');
+    const detailsWrap = doc.createElement('div');
+    detailsWrap.className = 'mes_reasoning_details st-tb-folded-think-wrap';
+    const det = doc.createElement('details');
+    det.className = 'mes_reasoning';
+    const sum = doc.createElement('summary');
+    sum.className = 'mes_reasoning_header';
+    sum.textContent = '思维链';
+    rc = doc.createElement('div');
+    rc.className = 'mes_reasoning_content';
+    det.append(sum, rc);
+    detailsWrap.appendChild(det);
+    if (mesText && mesText.parentNode === block) block.insertBefore(detailsWrap, mesText);
+    else block.appendChild(detailsWrap);
+    return rc;
+  };
+
+  const applyReasoningModeVisibility = (rc, mode) => {
+    if (!rc) return;
+    const hasFolded = Boolean(rc.querySelector('.st-tb-folded-think-box'));
+    Array.from(rc.childNodes).forEach((cn) => {
+      if (cn.nodeType === 1 && cn.classList.contains('st-tb-folded-think-box')) return;
+      if (cn.nodeType === 1) {
+        if (mode === 'replace' && hasFolded) {
+          if (cn.dataset.stOrigDisp === undefined) cn.dataset.stOrigDisp = cn.style.display || '';
+          cn.style.display = 'none';
+        } else if (cn.dataset.stOrigDisp !== undefined) {
+          cn.style.display = cn.dataset.stOrigDisp;
+          delete cn.dataset.stOrigDisp;
+        }
+      } else if (cn.nodeType === 3 && cn.nodeValue && cn.nodeValue.trim()) {
+        if (mode === 'replace' && hasFolded) {
+          const sp = doc.createElement('span');
+          sp.dataset.stOrigDisp = '';
+          sp.style.display = 'none';
+          cn.parentNode?.insertBefore(sp, cn);
+          sp.appendChild(cn);
+        }
+      }
+    });
+    const box = rc.querySelector('.st-tb-folded-think-box');
+    if (box) {
+      box.style.marginTop = mode === 'replace' ? '0' : '8px';
+      box.style.paddingTop = mode === 'replace' ? '0' : '8px';
+      box.style.borderTop = mode === 'replace' ? 'none' : '1px dashed rgba(128,128,128,0.35)';
+    }
+  };
+
+  const foldLeakedThinkingBlocks = () => {
+    const mode = config.foldLeakedThinkingMode === 'replace' ? 'replace' : 'merge';
+    if (!config.foldLeakedThinking) {
+      // 关闭时恢复被隐藏的原始英文摘要
+      doc.querySelectorAll('#chat .mes .mes_reasoning_content').forEach((rc) => {
+        applyReasoningModeVisibility(rc, 'merge');
+      });
+      return;
+    }
+    const messages = doc.querySelectorAll('#chat .mes');
+    if (!messages.length) return;
+    runWithoutObserve(() => {
+      messages.forEach((mesEl) => {
+        const mesText = mesEl.querySelector('.mes_text');
+        if (!mesText) return;
+        const rcExist = mesEl.querySelector('.mes_reasoning_details .mes_reasoning_content, .mes_reasoning .mes_reasoning_content');
+        if (rcExist && rcExist.querySelector('.st-tb-folded-think-box')) {
+          applyReasoningModeVisibility(rcExist, mode);
+        }
+        const rawTxt = mesText.textContent || '';
+        const customTags = mesText.querySelectorAll('thinking, think, thought');
+        if (!customTags.length && !OPEN_THINK_RE.test(rawTxt)) return;
+
+        const rc = ensureReasoningContentBox(mesEl);
+        let box = rc.querySelector('.st-tb-folded-think-box');
+        if (!box) {
+          box = doc.createElement('div');
+          box.className = 'st-tb-folded-think-box';
+          rc.appendChild(box);
+        }
+
+        // Case 1: 未转义的自定义 <thinking>/<think>/<thought> 标签节点
+        if (customTags.length) {
+          customTags.forEach((tg) => {
+            while (tg.firstChild) box.appendChild(tg.firstChild);
+            tg.remove();
+          });
+        }
+
+        // Case 2: 酒馆把 <thinking> 转义成普通文本渲染在 .mes_text 子节点中
+        const children = Array.from(mesText.childNodes);
+        let inThink = false;
+        for (let i = 0; i < children.length; i++) {
+          const node = children[i];
+          const txt = node.textContent || '';
+          if (!inThink) {
+            const om = txt.match(OPEN_THINK_RE);
+            if (!om) continue;
+            inThink = true;
+            const cm = txt.match(CLOSE_THINK_RE);
+            if (cm && cm.index > om.index) {
+              // 同一节点内起止完整
+              const before = txt.slice(0, om.index);
+              const inner = txt.slice(om.index + om[0].length, cm.index).trim();
+              const after = txt.slice(cm.index + cm[0].length);
+              if (inner) {
+                const p = doc.createElement('p');
+                p.textContent = inner;
+                box.appendChild(p);
+              }
+              const remain = (before + after).trim();
+              if (!remain) node.remove();
+              else node.textContent = before + after;
+              inThink = false;
+            } else {
+              // 起始标签在本节点，后续节点属于思维链
+              const before = txt.slice(0, om.index);
+              const afterOpen = txt.slice(om.index + om[0].length).trim();
+              if (afterOpen) {
+                const p = doc.createElement('p');
+                p.textContent = afterOpen;
+                box.appendChild(p);
+              }
+              if (!before.trim()) node.remove();
+              else node.textContent = before;
+            }
+          } else {
+            const cm = txt.match(CLOSE_THINK_RE);
+            if (cm) {
+              const beforeClose = txt.slice(0, cm.index).trim();
+              const afterClose = txt.slice(cm.index + cm[0].length);
+              if (beforeClose) {
+                const p = doc.createElement('p');
+                p.textContent = beforeClose;
+                box.appendChild(p);
+              }
+              if (!afterClose.trim()) node.remove();
+              else node.textContent = afterClose;
+              inThink = false;
+            } else {
+              box.appendChild(node);
+            }
+          }
+        }
+        applyReasoningModeVisibility(rc, mode);
+      });
+    });
+  };
+
+  let _foldThinkTimer = null;
+  const scheduleFoldLeakedThinking = (delay = 90) => {
+    if (!config.foldLeakedThinking) return;
+    clearTimeout(_foldThinkTimer);
+    _foldThinkTimer = setTimeout(() => {
+      try { foldLeakedThinkingBlocks(); } catch (_) {}
+    }, delay);
+  };
+
+  const syncFoldThinkUI = () => {
+    if (foldThinkToggleBtn) {
+      const on = Boolean(config.foldLeakedThinking);
+      foldThinkToggleBtn.classList.toggle('active', on);
+      foldThinkToggleBtn.textContent = on ? '已开启' : '开启收拢';
+    }
+    if (foldThinkModeSel) {
+      foldThinkModeSel.value = config.foldLeakedThinkingMode === 'replace' ? 'replace' : 'merge';
+    }
+  };
+  if (foldThinkToggleBtn) {
+    foldThinkToggleBtn.addEventListener('click', () => {
+      config.foldLeakedThinking = !config.foldLeakedThinking;
+      saveConfig();
+      syncFoldThinkUI();
+      foldLeakedThinkingBlocks();
+      showImmNotice(config.foldLeakedThinking ? '已开启收拢正文漏出思维链' : '已关闭收拢正文漏出思维链（刷新聊天可恢复已收拢楼层）');
+    });
+  }
+  if (foldThinkModeSel) {
+    foldThinkModeSel.addEventListener('change', () => {
+      config.foldLeakedThinkingMode = foldThinkModeSel.value === 'replace' ? 'replace' : 'merge';
+      saveConfig();
+      syncFoldThinkUI();
+      if (config.foldLeakedThinking) foldLeakedThinkingBlocks();
+    });
+  }
+  syncFoldThinkUI();
+  if (config.foldLeakedThinking) setTimeout(foldLeakedThinkingBlocks, 420);
+
+  // ==================== 本地存储体检与清理（绝不误删，标注来源与安装状态） ====================
+  const lsUsageBadge = root.querySelector('#st-tb-ls-usage-badge');
+  const lsAuditBtn = root.querySelector('#st-tb-ls-audit-btn');
+  const calcLocalStorageBytes = () => {
+    let total = 0;
+    try {
+      for (let i = 0; i < win.localStorage.length; i++) {
+        const k = win.localStorage.key(i) || '';
+        const v = win.localStorage.getItem(k) || '';
+        total += (k.length + v.length) * 2;
+      }
+    } catch (_) {}
+    return total;
+  };
+  const fmtBytesLs = (b) => b >= 1024 * 1024 ? `${(b / (1024 * 1024)).toFixed(2)} MB` : `${(b / 1024).toFixed(1)} KB`;
+  const refreshLsUsageBadge = () => {
+    if (!lsUsageBadge) return;
+    const used = calcLocalStorageBytes();
+    lsUsageBadge.textContent = `已用 ${fmtBytesLs(used)} / 5.0 MB`;
+  };
+  refreshLsUsageBadge();
+
+  const collectInstalledExtSignals = () => {
+    const names = new Set();
+    const ctx = getContext();
+    try {
+      if (ctx?.extensionSettings && typeof ctx.extensionSettings === 'object') {
+        Object.keys(ctx.extensionSettings).forEach(k => names.add(String(k).toLowerCase()));
+      }
+    } catch (_) {}
+    try {
+      doc.querySelectorAll('script[src*="/extensions/"], link[href*="/extensions/"]').forEach(el => {
+        const u = el.getAttribute('src') || el.getAttribute('href') || '';
+        const m = u.match(/\/extensions\/(?:third-party\/)?([^\/?#]+)/i);
+        if (m && m[1]) names.add(decodeURIComponent(m[1]).toLowerCase());
+      });
+    } catch (_) {}
+    try {
+      doc.querySelectorAll('#extensions_settings [id], #extensions_settings2 [id]').forEach(el => {
+        if (el.id) names.add(el.id.toLowerCase());
+      });
+    } catch (_) {}
+    let activeCodeBlob = '';
+    try {
+      const cs = doc.querySelector('#custom-style, style#custom-css');
+      if (cs?.textContent) activeCodeBlob += cs.textContent + '\n';
+      const ta = doc.querySelector('#customCSS');
+      if (ta?.value) activeCodeBlob += ta.value + '\n';
+      doc.querySelectorAll('script:not([src])').forEach(s => {
+        if (s.textContent && s.textContent.length < 150000) activeCodeBlob += s.textContent + '\n';
+      });
+    } catch (_) {}
+    return { names, activeCodeBlob };
+  };
+
+  const classifyLocalStorageKey = (key, val, signals) => {
+    const kl = String(key || '').toLowerCase();
+    const installedArr = Array.from(signals.names);
+    const hasExt = (...pats) => pats.some(p => installedArr.some(n => n.includes(p)));
+    const referencedInActive = Boolean(key.length >= 4 && signals.activeCodeBlob.includes(key));
+
+    // 1. 酒馆/浏览器/Tauri 核心键（严格锁定，禁止误删）
+    const coreExact = new Set(['language', 'theme', 'sillytavern', 'selected_group', 'selected_character', 'navlock', 'active_character', 'i18nextlng', 'csrf_token']);
+    const corePrefixes = ['sillytavern', 'tauri', 'st_core', 'power_user', 'chat_display', 'drawer_', 'pinned_', 'tavernhelper_core'];
+    if (coreExact.has(kl) || corePrefixes.some(p => kl.startsWith(p))) {
+      return { source: '酒馆 / 客户端核心配置', status: 'core', statusText: '🔒 核心保护（禁止删除）', locked: true };
+    }
+
+    // 2. 已知拓展与常见美化字典
+    const knownRules = [
+      { match: () => kl.startsWith('st_personal_toolbox') || kl.startsWith('st_tb_') || kl.startsWith('goulaicai_'), source: '狗来财（个人工具箱）', installed: () => true },
+      { match: () => kl.startsWith('paipaigou') || kl.startsWith('paipai_'), source: '排排狗（Paipaigou）', installed: () => Boolean(win.__paipaigou || doc.querySelector('[id*="paipai"], [class*="paipai"]')) || hasExt('paipai') },
+      { match: () => kl.startsWith('st_ui_helper'), source: 'ST UI Helper（界面助手）', installed: () => hasExt('ui_helper', 'ui-helper', 'uihelper') || Boolean(doc.querySelector('[id*="ui_helper"], [id*="UI_Helper"]')) },
+      { match: () => kl.startsWith('book-excerpt') || kl.startsWith('book_excerpt'), source: 'Book Excerpt（书摘插件）', installed: () => hasExt('excerpt', 'book-excerpt', 'book_excerpt') },
+      { match: () => kl.startsWith('snapshot_'), source: 'Snapshot（快照插件）', installed: () => hasExt('snapshot') },
+      { match: () => kl.startsWith('sf_ext_') || kl.startsWith('sf_side_') || kl.startsWith('sf_'), source: 'SF 美化/侧边栏组件（图片或样式缓存）', installed: () => referencedInActive || hasExt('sf_', 'sf-') },
+      { match: () => /^kw\d+_/.test(kl) || kl.startsWith('kw_'), source: 'KW 系列美化组件（装饰图/样式缓存）', installed: () => referencedInActive || hasExt('kw11', 'kw12', 'kw_') },
+      { match: () => kl.startsWith('pw_avatar') || kl.startsWith('pw_'), source: 'PW 头像美化组件', installed: () => referencedInActive || hasExt('pw_') },
+      { match: () => kl.startsWith('rei.desk') || kl.startsWith('rei_'), source: 'Rei 桌面美化/图标组件', installed: () => referencedInActive || hasExt('rei') },
+      { match: () => kl.startsWith('xie_v22') || kl.startsWith('xie_'), source: 'Xie 美化自定义头像组件', installed: () => referencedInActive || hasExt('xie') },
+      { match: () => kl.includes('danping') || kl.includes('duanping') || kl.startsWith('jj_'), source: '段评 / 晋江评论脚本', installed: () => referencedInActive || hasExt('danping', 'duanping', 'jj') || Boolean(doc.querySelector('[class*="danping"], [class*="jj-"]')) },
+      { match: () => kl.includes('tavern_helper') || kl.includes('tavernhelper') || kl.startsWith('th_'), source: '酒馆助手 (TavernHelper)', installed: () => hasExt('tavern_helper', 'tavernhelper', 'js-slash-runner') },
+    ];
+    for (const r of knownRules) {
+      if (r.match()) {
+        if (referencedInActive) return { source: r.source, status: 'active', statusText: '🎨 当前美化/脚本引用中', locked: false };
+        if (r.installed()) return { source: r.source, status: 'active', statusText: '✅ 检测到已安装/使用中', locked: false };
+        return { source: r.source, status: 'orphan', statusText: '⚠️ 未检测到该拓展/当前美化未引用（疑似残留）', locked: false };
+      }
+    }
+
+    // 3. 动态匹配当前已安装拓展名
+    const hitExt = installedArr.find(n => n.length >= 4 && kl.includes(n));
+    if (hitExt) {
+      return { source: `拓展「${hitExt}」`, status: 'active', statusText: '✅ 已安装拓展', locked: false };
+    }
+    if (referencedInActive) {
+      return { source: '当前美化或页面脚本', status: 'active', statusText: '🎨 当前美化/脚本引用中', locked: false };
+    }
+    return { source: '未识别拓展或历史美化数据', status: 'unknown', statusText: '❓ 未知来源（请先点预览确认再操作）', locked: false };
+  };
+
+  const describeLsValuePreview = (val) => {
+    const s = String(val || '');
+    if (!s) return '（空值）';
+    if (s.includes('data:image/')) {
+      const cnt = (s.match(/data:image\//g) || []).length;
+      return `[包含 ${cnt} 张 Base64 图片数据] 开头预览：${s.slice(0, 180)}...`;
+    }
+    try {
+      const parsed = JSON.parse(s);
+      if (Array.isArray(parsed)) return `[JSON 数组 · 共 ${parsed.length} 项] 预览：${s.slice(0, 260)}`;
+      if (parsed && typeof parsed === 'object') {
+        const ks = Object.keys(parsed).slice(0, 14).join(', ');
+        return `[JSON 对象 · 字段: ${ks}${Object.keys(parsed).length > 14 ? '...' : ''}]\n预览：${s.slice(0, 220)}`;
+      }
+    } catch (_) {}
+    return s.slice(0, 280) + (s.length > 280 ? '...' : '');
+  };
+
+  const downloadJsonText = (filename, obj) => {
+    try {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = doc.createElement('a');
+      a.href = url;
+      a.download = filename;
+      doc.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
+    } catch (_) {}
+  };
+
+  const openLocalStorageAuditModal = () => {
+    root.querySelector('#st-tb-ls-audit-modal')?.remove();
+    const mask = doc.createElement('div');
+    mask.id = 'st-tb-ls-audit-modal';
+    mask.className = 'st-cm-modal-mask show';
+    mask.style.zIndex = '10045';
+    mask.innerHTML = `
+      <div class="st-cm-modal" style="width:min(520px,calc(100vw - 20px));max-height:84vh;">
+        <div class="st-cm-modal-head">
+          <span>本地存储体检（localStorage）</span>
+          <div style="display:flex;gap:4px;">
+            <button class="st-tb-mini-btn" id="st-ls-rescan" type="button">重扫</button>
+            <button class="st-tb-mini-btn" id="st-ls-close" type="button">关闭</button>
+          </div>
+        </div>
+        <div class="st-cm-modal-body" style="gap:8px;">
+          <div id="st-ls-summary" style="font-size:11.5px;line-height:1.5;padding:7px 9px;border-radius:7px;background:var(--tb-surface);border:1px solid var(--tb-border);"></div>
+          <div id="st-ls-filters" style="display:flex;flex-wrap:wrap;gap:4px;">
+            <button class="st-tb-mini-btn active" data-f="all" type="button">全部</button>
+            <button class="st-tb-mini-btn" data-f="orphan" type="button">⚠️ 疑似残留</button>
+            <button class="st-tb-mini-btn" data-f="unknown" type="button">❓ 未知来源</button>
+            <button class="st-tb-mini-btn" data-f="active" type="button">✅ 使用中</button>
+            <button class="st-tb-mini-btn" data-f="core" type="button">🔒 核心锁定</button>
+          </div>
+          <div id="st-ls-list" style="display:flex;flex-direction:column;gap:6px;min-height:160px;"></div>
+        </div>
+        <div class="st-cm-modal-foot" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">
+          <span id="st-ls-sel-info" style="font-size:11px;opacity:0.8;">未勾选任何项</span>
+          <div style="display:flex;gap:5px;">
+            <button class="st-tb-btn" id="st-ls-backup-sel" type="button">备份所选</button>
+            <button class="st-tb-btn" id="st-ls-del-sel" type="button" style="color:#d9534f;border-color:rgba(217,83,79,0.45);">清理所选</button>
+          </div>
+        </div>
+      </div>`;
+    root.appendChild(mask);
+
+    let curFilter = 'all';
+    const selectedKeys = new Set();
+    let scannedItems = [];
+
+    const scanAll = () => {
+      const signals = collectInstalledExtSignals();
+      const arr = [];
+      for (let i = 0; i < win.localStorage.length; i++) {
+        const k = win.localStorage.key(i);
+        if (!k) continue;
+        const v = win.localStorage.getItem(k) || '';
+        const bytes = (k.length + v.length) * 2;
+        const info = classifyLocalStorageKey(k, v, signals);
+        arr.push({ key: k, val: v, bytes, ...info });
+      }
+      arr.sort((a, b) => b.bytes - a.bytes);
+      scannedItems = arr;
+      // 清除已不存在的选中项
+      Array.from(selectedKeys).forEach(k => { if (!arr.some(x => x.key === k && !x.locked)) selectedKeys.delete(k); });
+      refreshLsUsageBadge();
+    };
+
+    const updateSelInfo = () => {
+      const infoEl = mask.querySelector('#st-ls-sel-info');
+      let bytes = 0;
+      scannedItems.forEach(it => { if (selectedKeys.has(it.key)) bytes += it.bytes; });
+      if (infoEl) infoEl.textContent = selectedKeys.size ? `已手动勾选 ${selectedKeys.size} 项（${fmtBytesLs(bytes)}）` : '未勾选任何项（默认绝不预选）';
+    };
+
+    const renderList = () => {
+      const sumEl = mask.querySelector('#st-ls-summary');
+      const listEl = mask.querySelector('#st-ls-list');
+      const totalBytes = scannedItems.reduce((s, x) => s + x.bytes, 0);
+      const orphanArr = scannedItems.filter(x => x.status === 'orphan');
+      const orphanBytes = orphanArr.reduce((s, x) => s + x.bytes, 0);
+      if (sumEl) {
+        sumEl.innerHTML = `<b>总占用：${fmtBytesLs(totalBytes)} / 5.0 MB</b>（共 ${scannedItems.length} 项）<br/>疑似已卸载/旧美化残留：<b>${orphanArr.length} 项（${fmtBytesLs(orphanBytes)}）</b><br/><span style="font-size:10.5px;opacity:0.76;">提示：系统核心项已锁定；不确定的条目请先点「预览」确认内容或先「备份」再清理。</span>`;
+      }
+      if (!listEl) return;
+      listEl.innerHTML = '';
+      const filtered = curFilter === 'all' ? scannedItems : scannedItems.filter(x => x.status === curFilter);
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="st-tb-empty" style="padding:14px;">该分类下暂无数据</div>';
+        updateSelInfo();
+        return;
+      }
+      filtered.forEach((it) => {
+        const card = doc.createElement('div');
+        card.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:7px 8px;border:1px solid var(--tb-border);border-radius:7px;background:var(--tb-surface);font-size:11.5px;';
+        const topRow = doc.createElement('div');
+        topRow.style.cssText = 'display:flex;align-items:center;gap:6px;';
+        if (!it.locked) {
+          const cb = doc.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = selectedKeys.has(it.key);
+          cb.style.cssText = 'margin:0;flex-shrink:0;';
+          cb.addEventListener('change', () => {
+            if (cb.checked) selectedKeys.add(it.key);
+            else selectedKeys.delete(it.key);
+            updateSelInfo();
+          });
+          topRow.appendChild(cb);
+        }
+        const kSpan = doc.createElement('span');
+        kSpan.style.cssText = 'flex:1;min-width:0;font-weight:700;word-break:break-all;';
+        kSpan.textContent = it.key;
+        const szSpan = doc.createElement('span');
+        szSpan.style.cssText = 'font-size:11px;font-weight:600;flex-shrink:0;opacity:0.85;';
+        szSpan.textContent = fmtBytesLs(it.bytes);
+        topRow.append(kSpan, szSpan);
+
+        const metaRow = doc.createElement('div');
+        metaRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:10.5px;';
+        const srcTxt = doc.createElement('span');
+        srcTxt.style.cssText = 'opacity:0.85;';
+        srcTxt.textContent = `来源：${it.source} · ${it.statusText}`;
+        const btnWrap = doc.createElement('div');
+        btnWrap.style.cssText = 'display:flex;gap:4px;flex-shrink:0;';
+        const prevBtn = doc.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'st-tb-mini-btn';
+        prevBtn.style.cssText = 'height:20px;min-height:20px;padding:0 6px;font-size:10px;';
+        prevBtn.textContent = '预览';
+        const bakBtn = doc.createElement('button');
+        bakBtn.type = 'button';
+        bakBtn.className = 'st-tb-mini-btn';
+        bakBtn.style.cssText = 'height:20px;min-height:20px;padding:0 6px;font-size:10px;';
+        bakBtn.textContent = '备份';
+        btnWrap.append(prevBtn, bakBtn);
+        metaRow.append(srcTxt, btnWrap);
+
+        const prevBox = doc.createElement('div');
+        prevBox.style.cssText = 'display:none;padding:6px 7px;border-radius:5px;background:var(--tb-bg,#fff);border:1px dashed var(--tb-border);font-size:10.5px;line-height:1.45;word-break:break-all;white-space:pre-wrap;max-height:110px;overflow-y:auto;';
+        prevBtn.addEventListener('click', () => {
+          const open = prevBox.style.display === 'none';
+          if (open && !prevBox.textContent) prevBox.textContent = describeLsValuePreview(it.val);
+          prevBox.style.display = open ? 'block' : 'none';
+          prevBtn.textContent = open ? '收起' : '预览';
+        });
+        bakBtn.addEventListener('click', () => {
+          downloadJsonText(`ls_backup_${it.key.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`, { key: it.key, source: it.source, exportedAt: new Date().toISOString(), value: it.val });
+          showImmNotice(`已导出备份：${it.key}`);
+        });
+
+        card.append(topRow, metaRow, prevBox);
+        listEl.appendChild(card);
+      });
+      updateSelInfo();
+    };
+
+    mask.querySelectorAll('#st-ls-filters [data-f]').forEach(b => {
+      b.addEventListener('click', () => {
+        curFilter = b.dataset.f || 'all';
+        mask.querySelectorAll('#st-ls-filters [data-f]').forEach(x => x.classList.toggle('active', x === b));
+        renderList();
+      });
+    });
+    mask.querySelector('#st-ls-rescan')?.addEventListener('click', () => { scanAll(); renderList(); });
+    mask.querySelector('#st-ls-close')?.addEventListener('click', () => mask.remove());
+    mask.addEventListener('click', (e) => { if (e.target === mask) mask.remove(); });
+    mask.querySelector('#st-ls-backup-sel')?.addEventListener('click', () => {
+      if (!selectedKeys.size) { showImmNotice('请先勾选要备份的条目'); return; }
+      const pack = {};
+      scannedItems.forEach(it => { if (selectedKeys.has(it.key)) pack[it.key] = it.val; });
+      downloadJsonText(`localStorage_backup_${Date.now()}.json`, { exportedAt: new Date().toISOString(), items: pack });
+      showImmNotice(`已备份 ${selectedKeys.size} 项到本地文件`);
+    });
+    mask.querySelector('#st-ls-del-sel')?.addEventListener('click', () => {
+      if (!selectedKeys.size) { showImmNotice('请先手动勾选确认要清理的条目'); return; }
+      const targets = scannedItems.filter(it => selectedKeys.has(it.key) && !it.locked);
+      if (!targets.length) return;
+      const totalB = targets.reduce((s, x) => s + x.bytes, 0);
+      const previewNames = targets.slice(0, 6).map(x => `${x.key} (${fmtBytesLs(x.bytes)})`).join('、') + (targets.length > 6 ? ` 等 ${targets.length} 项` : '');
+      openGuardConfirm(
+        `确认清理 ${targets.length} 项本地存储？`,
+        `即将删除：${previewNames}，预计释放 ${fmtBytesLs(totalB)}。删除后无法撤销，如不确定建议先点「备份所选」。`,
+        () => {
+          targets.forEach(t => { try { win.localStorage.removeItem(t.key); } catch (_) {} });
+          selectedKeys.clear();
+          scanAll();
+          renderList();
+          showImmNotice(`已清理 ${targets.length} 项，释放 ${fmtBytesLs(totalB)}`);
+        },
+        '确认清理',
+        false
+      );
+    });
+
+    scanAll();
+    renderList();
+  };
+  if (lsAuditBtn) lsAuditBtn.addEventListener('click', openLocalStorageAuditModal);
 
   const renderTextReplaceUI = () => {
     if (typeof win.__stSyncQuickRepPop === 'function') setTimeout(() => win.__stSyncQuickRepPop(), 0);
@@ -18655,13 +19223,14 @@
 
   let maskDebounce = null;
   const scheduleMask = () => {
-    if (!config.maskEnabled && !config.textReplaceEnabled) return;
+    if (config.textReplaceEnabled) scheduleIncrementalTextReplace();
+    if (config.foldLeakedThinking) scheduleFoldLeakedThinking(90);
+    if (!config.maskEnabled) return;
     clearTimeout(maskDebounce);
     const sb = doc.getElementById('mes_stop');
     const streaming = sb && !sb.classList.contains('displayNone') && sb.style.display !== 'none';
     maskDebounce = setTimeout(() => {
       if (config.maskEnabled) applyMasks(true);
-      if (config.textReplaceEnabled) applyTextReplaces();
     }, streaming ? 1100 : 320);
   };
 
@@ -18731,10 +19300,15 @@
           setTimeout(() => { try { syncDialogueQuoteSpans(); } catch (_) {} }, 220);
         }
       }
-      if (!config.maskEnabled && !config.textReplaceEnabled) return;
+      const hasCharData = mutations.some(m => m.type === 'characterData' && !m.target?.parentElement?.closest?.('.st-tb-rep, .st-tb-mask'));
+      if (hasNonOwnAdded || hasCharData) {
+        if (config.textReplaceEnabled) scheduleIncrementalTextReplace();
+        if (config.foldLeakedThinking) scheduleFoldLeakedThinking(90);
+      }
+      if (!config.maskEnabled) return;
       if (hasNonOwnAdded) scheduleMask();
     });
-    chatObserver.observe(chatEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+    chatObserver.observe(chatEl, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] });
   };
 
   // ==================== 像素小狗精灵（24x24画布 + 衣服/头饰叠穿 + 小狗币 + 饱食水分心情） ====================
@@ -60315,11 +60889,15 @@
         win.__stTbStatsSyncTimer = setTimeout(() => {
           try { updateStats(); } catch (_) {}
         }, 90);
-        if (config.textReplaceEnabled && typeof applyTextReplaces === 'function') {
+        if (config.textReplaceEnabled && typeof scheduleIncrementalTextReplace === 'function') {
+          scheduleIncrementalTextReplace();
           clearTimeout(win.__stTbRepSyncTimer);
           clearTimeout(win.__stTbRepSyncTimer2);
-          win.__stTbRepSyncTimer = setTimeout(() => { try { applyTextReplaces(); } catch (_) {} }, 220);
-          win.__stTbRepSyncTimer2 = setTimeout(() => { try { applyTextReplaces(); } catch (_) {} }, 720);
+          win.__stTbRepSyncTimer = setTimeout(() => { try { applyTextReplaces(true); } catch (_) {} }, 180);
+          win.__stTbRepSyncTimer2 = setTimeout(() => { try { applyTextReplaces(true); } catch (_) {} }, 600);
+        }
+        if (config.foldLeakedThinking && typeof scheduleFoldLeakedThinking === 'function') {
+          scheduleFoldLeakedThinking(120);
         }
       };
       if (ctxEv.eventTypes.MESSAGE_SENT) {
@@ -60387,6 +60965,8 @@
             if (!pausedRegexRefs.length) pauseStRegexDuringStream();
           }
           try { if (typeof onDraftRescueStreamToken === 'function') onDraftRescueStreamToken(streamText); } catch (_) {}
+          try { if (config.textReplaceEnabled) scheduleIncrementalTextReplace(); } catch (_) {}
+          try { if (config.foldLeakedThinking) scheduleFoldLeakedThinking(80); } catch (_) {}
         });
       }
       if (ctxEv.eventTypes.MESSAGE_RECEIVED) {
@@ -71532,7 +72112,8 @@
     try { renderActiveWorldBooks(); renderGreetingsList(); } catch (_) {}
     setTimeout(() => { try { renderActiveWorldBooks(); renderGreetingsList(); } catch (_) {} }, 900);
     if (config.maskEnabled) setTimeout(applyMasks, 300);
-    if (config.textReplaceEnabled) setTimeout(applyTextReplaces, 340);
+    if (config.textReplaceEnabled) setTimeout(() => applyTextReplaces(true), 240);
+    if (config.foldLeakedThinking) setTimeout(foldLeakedThinkingBlocks, 260);
   };
 
   applyReadingStyle();
