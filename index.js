@@ -11566,23 +11566,13 @@
               </div>
               <div class="st-tb-field-box" style="margin:0;">
                 <span>粗细</span>
-                <select class="st-tb-select" id="st-tb-fontweight" style="height:28px;padding:0 5px;font-size:11.5px;">
-                  <option value="">默认</option>
-                  <option value="200">200 极细</option>
-                  <option value="300">300 细体</option>
-                  <option value="400">400 常规</option>
-                  <option value="500">500 中等</option>
-                  <option value="600">600 半粗</option>
-                  <option value="700">700 粗体</option>
-                  <option value="800">800 特粗</option>
-                  <option value="900">900 黑体</option>
-                </select>
+                <input class="st-tb-input" id="st-tb-fontweight" type="text" inputmode="numeric" placeholder="" />
               </div>
               <div class="st-tb-field-box" style="margin:0;">
                 <span>字色</span>
-                <div style="display:flex;align-items:center;gap:4px;height:28px;">
-                  <input type="color" class="st-tb-round-color" id="st-tb-fontcolor" value="#222222" style="width:24px;height:24px;flex-shrink:0;" />
-                  <button class="st-tb-mini-btn" id="st-tb-fontcolor-clr" type="button" style="flex:1;min-width:0;height:24px;padding:0 4px;font-size:10px;">默认</button>
+                <div class="st-tb-input" style="display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 5px;">
+                  <input type="color" class="st-tb-round-color" id="st-tb-fontcolor" value="#222222" style="width:18px;height:18px;flex-shrink:0;" />
+                  <button class="st-tb-mini-btn" id="st-tb-fontcolor-clr" type="button" style="height:18px;min-height:18px;line-height:16px;padding:0 5px;font-size:9.5px;flex-shrink:0;">默认</button>
                 </div>
               </div>
             </div>
@@ -12996,8 +12986,8 @@
 
   const applyReadingStyle = () => {
     const fs = parsePositiveDecimal(config.fontSize);
-    const fwRaw = String(config.fontWeight ?? '').trim();
-    const fw = /^[1-9]00$/.test(fwRaw) ? fwRaw : '';
+    const fwNum = parsePositiveDecimal(config.fontWeight);
+    const fw = (fwNum !== null && fwNum >= 1 && fwNum <= 1000) ? String(Math.round(fwNum)) : '';
     const fcRaw = String(config.fontColor ?? '').trim();
     const fc = /^#[0-9a-f]{6}$/i.test(fcRaw) ? fcRaw : '';
     const lh = parsePositiveDecimal(config.lineHeight);
@@ -69354,8 +69344,10 @@
   };
   bindDecimalInput(fontSizeInput, 'fontSize');
   if (fontWeightSelect) {
-    fontWeightSelect.addEventListener('change', () => {
-      config.fontWeight = fontWeightSelect.value || '';
+    fontWeightSelect.addEventListener('input', () => {
+      const cleaned = fontWeightSelect.value.replace(/[^\d]/g, '').slice(0, 4);
+      if (cleaned !== fontWeightSelect.value) fontWeightSelect.value = cleaned;
+      config.fontWeight = cleaned;
       saveConfig();
       applyReadingStyle();
       notifyReadPresetsUpdated();
@@ -69578,7 +69570,7 @@
   });
 
   readResetBtn.addEventListener('click', () => {
-    openGuardConfirm('重置正文阅读微调？', '确定清空字号、行距、段距、边距、字距与首行缩进并恢复默认吗？', () => {
+    openGuardConfirm('重置正文阅读微调？', '确定清空字号、粗细、字色、行距、段距、字距、边距、首行缩进及心理/对话样式并恢复默认吗？', () => {
       config.fontSize = '';
       config.fontWeight = '';
       config.fontColor = '';
@@ -69589,10 +69581,10 @@
       config.sidePaddingUser = '';
       config.readElemStyles = {};
       config.letterSpacing = '';
+      config.textIndent = false;
+      config.readActivePresetId = '';
       if (sidePadCharInput) sidePadCharInput.value = '';
       if (sidePadUserInput) sidePadUserInput.value = '';
-      renderReadElemEditor();
-      config.textIndent = false;
       fontSizeInput.value = '';
       if (fontWeightSelect) fontWeightSelect.value = '';
       if (fontColorInput) fontColorInput.value = '#222222';
@@ -69602,8 +69594,10 @@
       sidePadInput.value = '';
       if (letterSpacingInput) letterSpacingInput.value = '';
       textIndentCheck.checked = false;
+      renderReadElemEditor();
       saveConfig();
       applyReadingStyle();
+      notifyReadPresetsUpdated();
       const qPop = root.querySelector('#st-tb-quick-read-pop');
       if (qPop) {
         ['#st-qr-fs', '#st-qr-fw', '#st-qr-lh', '#st-qr-pg', '#st-qr-sp', '#st-qr-sp-char', '#st-qr-sp-user', '#st-qr-ls'].forEach(sel => { const el = qPop.querySelector(sel); if (el) el.value = ''; });
@@ -69611,7 +69605,7 @@
         const qfcClr = qPop.querySelector('#st-qr-fc-clr'); if (qfcClr) qfcClr.textContent = '默认';
         const qi = qPop.querySelector('#st-qr-indent'); if (qi) qi.checked = false;
       }
-      showImmNotice('已重置正文阅读微调');
+      showImmNotice('已重置全部正文阅读微调');
     }, '确认重置', false);
   });
 
@@ -81100,8 +81094,8 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             <div style="display:flex;flex-direction:column;gap:7px;max-height:min(68vh,460px);overflow-y:auto;padding-right:2px;">
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
               <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字号 (px)</span><input class="st-tb-input" id="st-qr-fs" type="text" inputmode="decimal" /></label>
-              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>粗细</span><select class="st-tb-select" id="st-qr-fw" style="height:28px;padding:0 4px;font-size:11px;"><option value="">默认</option><option value="200">200 极细</option><option value="300">300 细体</option><option value="400">400 常规</option><option value="500">500 中等</option><option value="600">600 半粗</option><option value="700">700 粗体</option><option value="800">800 特粗</option><option value="900">900 黑体</option></select></label>
-              <div style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字色</span><div style="display:flex;align-items:center;gap:4px;height:28px;"><input type="color" class="st-tb-round-color" id="st-qr-fc" value="#222222" style="width:24px;height:24px;flex-shrink:0;" /><button class="st-tb-mini-btn" id="st-qr-fc-clr" type="button" style="flex:1;min-width:0;height:24px;padding:0 4px;font-size:10px;">默认</button></div></div>
+              <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>粗细</span><input class="st-tb-input" id="st-qr-fw" type="text" inputmode="numeric" /></label>
+              <div style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>字色</span><div class="st-tb-input" style="display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 5px;"><input type="color" class="st-tb-round-color" id="st-qr-fc" value="#222222" style="width:18px;height:18px;flex-shrink:0;" /><button class="st-tb-mini-btn" id="st-qr-fc-clr" type="button" style="height:18px;min-height:18px;line-height:16px;padding:0 5px;font-size:9.5px;flex-shrink:0;">默认</button></div></div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
               <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;"><span>行距 (倍)</span><input class="st-tb-input" id="st-qr-lh" type="text" inputmode="decimal" /></label>
@@ -81171,12 +81165,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
             });
           };
           bindMirror('#st-qr-fs', '#st-tb-fontsize');
-          pop.querySelector('#st-qr-fw')?.addEventListener('change', (ev) => {
-            if (fontWeightSelect) {
-              fontWeightSelect.value = ev.target.value;
-              fontWeightSelect.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-          });
+          bindMirror('#st-qr-fw', '#st-tb-fontweight');
           pop.querySelector('#st-qr-fc')?.addEventListener('input', (ev) => {
             if (fontColorInput) {
               fontColorInput.value = ev.target.value;
