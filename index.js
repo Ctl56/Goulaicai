@@ -13168,7 +13168,7 @@
     try {
       if (!hasActiveQuoteStyle()) return;
       const dlgRegex = /(「[^「」\n]{1,400}」|『[^『』\n]{1,400}』|“[^“”\n]{1,400}”)/g;
-      const chatNodes = doc.querySelectorAll('#chat .mes .mes_text p');
+      const chatNodes = doc.querySelectorAll('#chat .mes:not(.st-tb-folded-mes) .mes_text p');
       chatNodes.forEach(pEl => {
         const walker = doc.createTreeWalker(pEl, NodeFilter.SHOW_TEXT, {
           acceptNode: (node) => {
@@ -16183,7 +16183,7 @@
     const keys = [...ruleMap.keys()].sort((a, b) => b.length - a.length);
     if (!keys.length) return;
     const regex = new RegExp(keys.map(escapeRegExp).join('|'), 'g');
-    const containers = (targetContainers && targetContainers.length) ? targetContainers : doc.querySelectorAll('#chat .mes_text');
+    const containers = (targetContainers && targetContainers.length) ? targetContainers : doc.querySelectorAll('#chat .mes:not(.st-tb-folded-mes) .mes_text');
     runWithoutObserve(() => {
       containers.forEach(container => {
         const walker = doc.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
@@ -16417,7 +16417,7 @@
       });
       return;
     }
-    const messages = (targetMesEls && targetMesEls.length) ? targetMesEls : doc.querySelectorAll('#chat .mes');
+    const messages = (targetMesEls && targetMesEls.length) ? targetMesEls : doc.querySelectorAll('#chat .mes:not(.st-tb-folded-mes)');
     if (!messages.length) return;
     runWithoutObserve(() => {
       messages.forEach((mesEl) => {
@@ -16712,14 +16712,17 @@
       };
     }
 
-    // 2. 已知第三方拓展字典（只用真实已加载拓展判断“仍保留”，不再被 settings.json 旧残留欺骗）
+    const bytes = (String(key || '').length + String(val || '').length) * 2;
+    const isTiny = bytes < 5120; // < 5KB 几乎不占 5MB 配额
+
+    // 2. 已知第三方拓展 / 子模块字典（绝不武断判定为“已卸载”，避免把大插件子分支误标为已删）
     const knownExtensions = [
       {
         match: () => kl === 'st_personal_toolbox_v2',
         displayName: '狗来财（个人工具箱）旧版副本',
-        hint: '狗来财已改用独立 IndexedDB 存储，确认狗来财数据正常后可直接清理此旧副本释放空间',
+        hint: '狗来财已改用独立 IndexedDB 存储，确认狗来财数据正常后可清理此旧副本释放空间',
         installed: () => false,
-        customStatus: () => ({ category: 'uninstalled', badgeText: '🗑️ 已迁移旧副本 · 可清理' })
+        customStatus: () => ({ category: 'unmatched', badgeText: '📦 旧版迁移副本 · 可清' })
       },
       {
         match: () => kl.startsWith('st_personal_toolbox') || kl.startsWith('st_tb_') || kl.startsWith('goulaicai_'),
@@ -16742,19 +16745,19 @@
       {
         match: () => kl.startsWith('st_ui_helper'),
         displayName: '界面助手（ST UI Helper）· 表单草稿',
-        hint: 'ST UI Helper 拓展保存的表单草稿数据',
+        hint: 'ST UI Helper 或相关子模块的表单草稿缓存',
         installed: () => hasLoadedExt('ui_helper', 'ui-helper', 'uihelper') || Boolean(doc.querySelector('[id*="ui_helper"], [id*="UI_Helper"]'))
       },
       {
         match: () => kl.startsWith('book-excerpt') || kl.startsWith('book_excerpt'),
-        displayName: '书摘插件（Book Excerpt）· 设置与摘录',
-        hint: '书摘拓展的配置或摘录内容',
+        displayName: '书摘功能（Book Excerpt）· 设置与摘录',
+        hint: '书摘插件或大插件内书摘分支的配置/摘录',
         installed: () => hasLoadedExt('excerpt', 'book-excerpt', 'book_excerpt')
       },
       {
         match: () => kl.startsWith('snapshot_'),
-        displayName: '快照插件（Snapshot）· 基础预设',
-        hint: '聊天快照/预设快照拓展的数据',
+        displayName: '快照功能（Snapshot）· 基础预设',
+        hint: '快照插件或大插件内快照分支的预设数据',
         installed: () => hasLoadedExt('snapshot')
       },
       {
@@ -16777,61 +16780,61 @@
       },
       {
         match: () => kl.includes('danping') || kl.includes('duanping') || kl.startsWith('jj_'),
-        displayName: '段评 / 晋江评论插件',
-        hint: '段评或晋江风格评论区拓展/脚本数据',
+        displayName: '段评 / 晋江评论脚本',
+        hint: '段评或晋江风格评论区拓展/子脚本数据',
         installed: () => referencedInActive || hasLoadedExt('danping', 'duanping', 'jj') || Boolean(doc.querySelector('[class*="danping"], [class*="jj-"]'))
       },
       {
         match: () => kl.includes('phone') && (kl.includes('st_') || kl.includes('sim') || kl.includes('chat') || kl.includes('wechat')),
-        displayName: '手机模拟器 / 微信小剧场拓展',
-        hint: '模拟手机/聊天软件界面类拓展数据',
+        displayName: '手机模拟器 / 微信小剧场',
+        hint: '模拟手机/聊天软件界面类拓展或子脚本数据',
         installed: () => hasLoadedExt('phone', 'wechat', 'mobile_sim')
       },
       {
         match: () => kl.includes('preset_transfer') || kl.includes('preset_manager') || kl.includes('regex_manager'),
-        displayName: '预设 / 正则管理拓展',
-        hint: '预设迁移或正则管理插件的缓存',
+        displayName: '预设 / 正则管理功能',
+        hint: '预设迁移或正则管理插件/子模块的缓存',
         installed: () => hasLoadedExt('preset_transfer', 'preset-transfer', 'preset_manager', 'regex_manager')
       },
       {
         match: () => kl.includes('world_info') || kl.includes('worldbook') || kl.includes('lorebook'),
-        displayName: '世界书辅助拓展',
-        hint: '世界书管理类拓展的本地缓存',
+        displayName: '世界书辅助功能',
+        hint: '世界书管理类拓展或子模块的本地缓存',
         installed: () => hasLoadedExt('world_info', 'worldbook', 'lorebook')
       },
       {
         match: () => kl.includes('live2d') || kl.includes('vrm_') || kl.includes('expression_'),
-        displayName: '立绘 / Live2D / 表情拓展',
+        displayName: '立绘 / Live2D / 表情功能',
         hint: '角色立绘或表情管理类拓展数据',
         installed: () => hasLoadedExt('live2d', 'vrm', 'expression')
       },
       {
         match: () => kl.includes('tts_') || kl.includes('sovits') || kl.includes('fish_audio') || kl.includes('minimax_tts'),
-        displayName: '语音合成（TTS）拓展',
+        displayName: '语音合成（TTS）功能',
         hint: '角色配音/TTS 类拓展的本地缓存',
         installed: () => hasLoadedExt('tts', 'sovits', 'fish')
       },
       {
         match: () => kl.includes('translate') || kl.includes('translator'),
-        displayName: '翻译拓展',
-        hint: '酒馆翻译类拓展的本地配置/缓存',
+        displayName: '翻译功能',
+        hint: '酒馆翻译类拓展或子脚本的本地缓存',
         installed: () => hasLoadedExt('translate', 'translator')
       },
       {
         match: () => kl.includes('mvu') || kl.includes('mag_variable'),
-        displayName: 'MVU 变量更新拓展',
-        hint: 'MVU 状态栏/变量更新插件缓存',
+        displayName: 'MVU 变量更新功能',
+        hint: 'MVU 状态栏/变量更新脚本缓存',
         installed: () => hasLoadedExt('mvu', 'variable')
       },
       {
         match: () => kl.includes('chat_history') || kl.includes('chat_manager') || kl.includes('chat_tree') || kl.includes('branch_'),
-        displayName: '聊天记录 / 分支管理拓展',
+        displayName: '聊天记录 / 分支管理功能',
         hint: '聊天历史或对话分支管理拓展数据',
         installed: () => hasLoadedExt('chat_history', 'chat_manager', 'chat_tree', 'branch')
       },
       {
         match: () => kl.includes('memory') || kl.includes('summary') || kl.includes('summarize'),
-        displayName: '记忆 / 总结拓展',
+        displayName: '记忆 / 总结功能',
         hint: '聊天总结或记忆管理类拓展数据',
         installed: () => hasLoadedExt('memory', 'summary', 'summarize')
       }
@@ -16843,9 +16846,12 @@
           return { displayName: r.displayName, hint: r.hint, category: st.category, badgeText: st.badgeText, locked: false, imgCount };
         }
         if (r.installed()) {
-          return { displayName: r.displayName, hint: r.hint, category: 'active', badgeText: '✅ 拓展仍保留中 · 勿删', locked: false, imgCount };
+          return { displayName: r.displayName, hint: r.hint, category: 'active', badgeText: '✅ 确认运行中 · 勿删', locked: false, imgCount };
         }
-        return { displayName: r.displayName, hint: `${r.hint}（你已卸载该拓展，此为浏览器残留缓存，可安全清理）`, category: 'uninstalled', badgeText: '🗑️ 已卸载拓展 · 可清理', locked: false, imgCount };
+        if (isTiny) {
+          return { displayName: r.displayName, hint: `${r.hint}（不足 5KB，几乎不占空间，可忽略）`, category: 'tiny', badgeText: '🪶 微占空间 · 可不管', locked: false, imgCount };
+        }
+        return { displayName: r.displayName, hint: `${r.hint}（未在顶层拓展列表找到，可能是已卸载残留，也可能是某大插件/酒馆助手的子分支；请确认你不用了再删）`, category: 'unmatched', badgeText: '📦 未匹配顶层拓展 · 自行核对', locked: false, imgCount };
       }
     }
 
@@ -16877,23 +16883,23 @@
         }
         return {
           displayName: t.displayName,
-          hint: imgCount > 0 ? `内含 ${imgCount} 张图片，点右侧「看图」直接看缩略图；这套美化不用了即可删` : '历史美化脚本缓存；这套美化不用了即可删',
+          hint: imgCount > 0 ? `内含 ${imgCount} 张图片，点右侧「看图」直接看缩略图；这套美化不用了即可清` : '美化脚本缓存；这套美化不用了即可清',
           category: 'theme_cache',
-          badgeText: '🖼️ 历史美化图缓存 · 点看图确认',
+          badgeText: '🖼️ 图片/美化缓存 · 点看图确认',
           locked: false,
           imgCount
         };
       }
     }
 
-    // 4. 动态匹配当前真正已加载的拓展（优先显示拓展设置抽屉里的中文标题）
+    // 4. 动态匹配当前真正已加载的拓展
     for (const dm of signals.displayMap) {
       if (dm.tokens.some(tk => tk.length >= 4 && kl.includes(tk))) {
         return {
           displayName: `${dm.displayName}（已安装拓展）`,
           hint: '匹配到当前拓展列表中正在运行的拓展',
           category: 'active',
-          badgeText: '✅ 拓展仍保留中 · 勿删',
+          badgeText: '✅ 确认运行中 · 勿删',
           locked: false,
           imgCount
         };
@@ -16905,20 +16911,7 @@
         displayName: `已安装拓展「${hitLoaded}」`,
         hint: '当前酒馆正在运行该拓展',
         category: 'active',
-        badgeText: '✅ 拓展仍保留中 · 勿删',
-        locked: false,
-        imgCount
-      };
-    }
-
-    // 如果只存在于旧 settings.json 里但当前并未加载脚本/DOM，说明大概率已卸载！
-    const hitStale = Array.from(signals.staleSettingNames).find(n => n.length >= 4 && kl.includes(n));
-    if (hitStale) {
-      return {
-        displayName: `已卸载拓展「${hitStale}」残留`,
-        hint: '该拓展已未加载（仅剩旧配置记录），属于卸载残留缓存，可安全清理',
-        category: 'uninstalled',
-        badgeText: '🗑️ 已卸载拓展 · 可清理',
+        badgeText: '✅ 确认运行中 · 勿删',
         locked: false,
         imgCount
       };
@@ -16935,25 +16928,36 @@
       };
     }
 
-    // 5. 未命名但存着 Base64 图片的缓存 → 归入美化图缓存方便看图识别
+    // 5. 存着 Base64 图片的缓存 → 归入图片/美化缓存方便看图识别
     if (imgCount > 0) {
       return {
         displayName: '美化 / 头像图片缓存',
         hint: `内含 ${imgCount} 张图片，点右侧「看图」可直接看缩略图确认是否还在用`,
         category: 'theme_cache',
-        badgeText: '🖼️ 历史美化图缓存 · 点看图确认',
+        badgeText: '🖼️ 图片/美化缓存 · 点看图确认',
         locked: false,
         imgCount
       };
     }
 
-    // 6. 智能内容推断：细化所有未知项，说明里面到底存了什么
+    // 6. 微小数据（< 5KB）单独归类，避免和占空间的大项混在一起
     const inferred = inferUnknownKeyDetails(key, val);
+    if (isTiny) {
+      return {
+        displayName: inferred.displayName,
+        hint: `${inferred.hint}（不足 5KB，几乎不占空间，不用管）`,
+        category: 'tiny',
+        badgeText: '🪶 微占空间 · 可不管',
+        locked: false,
+        imgCount
+      };
+    }
+
     return {
       displayName: inferred.displayName,
-      hint: inferred.hint,
-      category: 'unknown',
-      badgeText: '❓ 待确认 · 点预览看内容',
+      hint: `${inferred.hint}（可能是已卸载拓展，也可能是某大插件子模块；点「预览」核对后再决定）`,
+      category: 'unmatched',
+      badgeText: '📦 未匹配顶层拓展 · 自行核对',
       locked: false,
       imgCount
     };
@@ -17031,10 +17035,10 @@
           <div id="st-ls-summary" style="font-size:11.5px;line-height:1.55;padding:8px 10px;border-radius:8px;background:var(--tb-surface);border:1px solid var(--tb-border);"></div>
           <div id="st-ls-filters" style="display:flex;flex-wrap:wrap;gap:4px;">
             <button class="st-tb-mini-btn active" data-f="all" type="button">全部</button>
-            <button class="st-tb-mini-btn" data-f="uninstalled" type="button">🗑️ 已卸载拓展</button>
-            <button class="st-tb-mini-btn" data-f="theme_cache" type="button">🖼️ 美化图缓存</button>
-            <button class="st-tb-mini-btn" data-f="active" type="button">✅ 仍保留拓展</button>
-            <button class="st-tb-mini-btn" data-f="unknown" type="button">❓ 待确认</button>
+            <button class="st-tb-mini-btn" data-f="theme_cache" type="button">🖼️ 图片缓存</button>
+            <button class="st-tb-mini-btn" data-f="unmatched" type="button">📦 待核对大项</button>
+            <button class="st-tb-mini-btn" data-f="active" type="button">✅ 运行中</button>
+            <button class="st-tb-mini-btn" data-f="tiny" type="button">🪶 微占空间</button>
             <button class="st-tb-mini-btn" data-f="core" type="button">🔒 核心</button>
           </div>
           <div id="st-ls-list" style="display:flex;flex-direction:column;gap:6px;min-height:160px;"></div>
@@ -17078,9 +17082,10 @@
     };
 
     const badgeStyleByCat = (cat) => {
-      if (cat === 'uninstalled') return 'background:rgba(217,83,79,0.14);color:#c9302c;border:1px solid rgba(217,83,79,0.35);';
+      if (cat === 'unmatched') return 'background:rgba(217,83,79,0.12);color:#b8403c;border:1px solid rgba(217,83,79,0.32);';
       if (cat === 'theme_cache') return 'background:rgba(240,173,78,0.16);color:#b06d08;border:1px solid rgba(240,173,78,0.4);';
       if (cat === 'active') return 'background:rgba(92,184,92,0.14);color:#2f7d32;border:1px solid rgba(92,184,92,0.35);';
+      if (cat === 'tiny') return 'background:rgba(128,128,128,0.10);color:inherit;border:1px solid rgba(128,128,128,0.22);';
       if (cat === 'core') return 'background:rgba(128,128,128,0.15);color:inherit;border:1px solid rgba(128,128,128,0.3);';
       return 'background:rgba(128,128,128,0.12);color:inherit;border:1px solid rgba(128,128,128,0.28);';
     };
@@ -17089,14 +17094,14 @@
       const sumEl = mask.querySelector('#st-ls-summary');
       const listEl = mask.querySelector('#st-ls-list');
       const totalBytes = scannedItems.reduce((s, x) => s + x.bytes, 0);
-      const unArr = scannedItems.filter(x => x.category === 'uninstalled');
+      const unArr = scannedItems.filter(x => x.category === 'unmatched');
       const thArr = scannedItems.filter(x => x.category === 'theme_cache');
       const acArr = scannedItems.filter(x => x.category === 'active');
-      const ukArr = scannedItems.filter(x => x.category === 'unknown');
+      const tiArr = scannedItems.filter(x => x.category === 'tiny');
       const crArr = scannedItems.filter(x => x.category === 'core');
 
-      const counts = { all: scannedItems.length, uninstalled: unArr.length, theme_cache: thArr.length, active: acArr.length, unknown: ukArr.length, core: crArr.length };
-      const labels = { all: '全部', uninstalled: '🗑️ 已卸载拓展', theme_cache: '🖼️ 美化图缓存', active: '✅ 仍保留拓展', unknown: '❓ 待确认', core: '🔒 核心' };
+      const counts = { all: scannedItems.length, theme_cache: thArr.length, unmatched: unArr.length, active: acArr.length, tiny: tiArr.length, core: crArr.length };
+      const labels = { all: '全部', theme_cache: '🖼️ 图片缓存', unmatched: '📦 待核对大项', active: '✅ 运行中', tiny: '🪶 微占空间', core: '🔒 核心' };
       mask.querySelectorAll('#st-ls-filters [data-f]').forEach(b => {
         const f = b.dataset.f || 'all';
         b.textContent = `${labels[f]} (${counts[f] || 0})`;
@@ -17106,9 +17111,9 @@
         const unB = unArr.reduce((s, x) => s + x.bytes, 0);
         const thB = thArr.reduce((s, x) => s + x.bytes, 0);
         sumEl.innerHTML =
-          `<b>总占用：${fmtBytesLs(totalBytes)} / 5.0 MB</b>（共 ${scannedItems.length} 项）<br/>` +
-          `🗑️ <b>已卸载拓展残留</b>：${unArr.length} 项（${fmtBytesLs(unB)}） · 🖼️ <b>历史美化图缓存</b>：${thArr.length} 项（${fmtBytesLs(thB)}）<br/>` +
-          `<span style="font-size:10.5px;opacity:0.78;">说明：酒馆卸载拓展只会删代码，不会自动清浏览器缓存，所以旧数据会留在列表里。红色「已卸载拓展」可直接勾选清理；橙色「美化图」点「看图」确认不用的再清。</span>`;
+          `<b>总占用：${fmtBytesLs(totalBytes)} / 5.0 MB</b>（共 ${scannedItems.length} 项，按体积从大到小排）<br/>` +
+          `🖼️ <b>图片/美化缓存</b>：${thArr.length} 项（${fmtBytesLs(thB)}） · 📦 <b>待核对大项</b>：${unArr.length} 项（${fmtBytesLs(unB)}）<br/>` +
+          `<span style="font-size:10.5px;opacity:0.78;">提示：部分子功能寄生在酒馆助手/小白X/美化里，无法自动判别是否卸载，所以不再武断标「已卸载」；重点看体积大的「图片缓存（点看图）」和「待核对大项」，「微占空间（<5KB）」几乎不占内存不用管。</span>`;
       }
       if (!listEl) return;
       listEl.innerHTML = '';
@@ -19756,6 +19761,7 @@
       if (hasDirectMesChange) {
         clearTimeout(_chatFloorSyncTimer);
         _chatFloorSyncTimer = setTimeout(() => {
+          try { if (config.perfFoldEnabled && typeof applyChatFold === 'function') applyChatFold(); } catch (_) {}
           try { updateStats(); } catch (_) {}
           try {
             if (chatEl.querySelector('.recentChat, .recent_chat')) {
@@ -19814,7 +19820,7 @@
       if (!config.maskEnabled) return;
       if (hasNonOwnAdded) scheduleMask();
     });
-    chatObserver.observe(chatEl, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['style', 'class'] });
+    chatObserver.observe(chatEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
   };
 
   // ==================== 像素小狗精灵（24x24画布 + 衣服/头饰叠穿 + 小狗币 + 饱食水分心情） ====================
@@ -61160,11 +61166,10 @@
     const rules = ['.st-tb-folded-mes { display: none !important; }'];
     if (adaptOn) {
       rules.push('#chat { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }');
-      rules.push('#chat .mes { contain: layout style; }');
-      rules.push('#chat .mes:not(:nth-last-child(-n+6)) { content-visibility: auto; contain-intrinsic-size: auto 320px; }');
+      rules.push('#chat .mes { contain: style; }');
     }
     if (noBlur) {
-      rules.push('#sheld, #chat .mes, #send_form, #top-bar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }');
+      rules.push('#sheld, #form_sheld, #send_form, #send_form *, #top-bar, #chat .mes, #chat .mes_block, #chat .mes_text, #chat .mes_reasoning_details { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }');
     }
     perfStyleEl.textContent = rules.join('\n');
     syncChatPaintPause();
@@ -61481,8 +61486,9 @@
           try { if (config.foldLeakedThinking) { scheduleFoldLeakedThinking(16); setTimeout(() => { try { foldLeakedThinkingBlocks(); } catch (_) {} }, 60); } } catch (_) {}
           if (stWasGenerating) stGenGotMessage = true;
           restoreStRegexAfterStream(true);
+          try { if (config.perfFoldEnabled) applyChatFold(); } catch (_) {}
           scheduleStatsSync();
-          setTimeout(applyLazyChatImages, 200);
+          setTimeout(() => { try { applyLazyChatImages(); if (config.perfFoldEnabled) applyChatFold(); } catch (_) {} }, 200);
           try { if (typeof onDraftRescueGenDone === 'function') onDraftRescueGenDone(); } catch (_) {}
         });
       }
@@ -79207,12 +79213,14 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
       for (const m of muts) {
         if (m.addedNodes && m.addedNodes.length) {
           m.addedNodes.forEach((n) => {
-            if (n && n.nodeType === 1) tagPromptEditPopupLayout(n);
+            if (n && n.nodeType === 1 && n.id !== 'st-tb-root' && n.id !== 'chat') {
+              tagPromptEditPopupLayout(n);
+            }
           });
         }
       }
     });
-    pmEditPopupObserver.observe(doc.body, { childList: true, subtree: true });
+    pmEditPopupObserver.observe(doc.body, { childList: true });
   }
 
   const cleanup = () => {
