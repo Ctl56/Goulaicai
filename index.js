@@ -11057,10 +11057,9 @@
 
           <div class="st-tb-section">
             <div class="st-tb-label">
-              <span>本地存储体检（排查旧拓展残留）</span>
+              <span>本地存储体检</span>
               <span id="st-tb-ls-usage-badge" style="font-size:10.5px;opacity:0.78;"></span>
             </div>
-            <div class="st-tb-tip" style="margin:0 0 6px;">逐条标注来源插件、是否仍已安装/被美化引用，支持先预览和备份，绝不自动误删。</div>
             <button class="st-tb-btn" id="st-tb-ls-audit-btn" type="button" style="width:100%;">打开本地存储体检与清理</button>
           </div>
         </div>
@@ -12699,7 +12698,7 @@
         }
         activeFontBlobUrl = win.URL.createObjectURL(blob);
         const fam = `ST_TB_Font_${recipe.id.replace(/[^a-zA-Z0-9]/g, '')}`;
-        fontStyleEl.textContent = `@font-face { font-family: "${fam}"; src: url("${activeFontBlobUrl}"); font-display: swap; }`;
+        fontStyleEl.textContent = `@font-face { font-family: "${fam}"; src: url("${activeFontBlobUrl}"); font-weight: 1 1000; font-display: swap; }`;
         applyFamilyRule(fam);
         fontStatusEl.textContent = '已应用';
       } catch (_) {
@@ -12741,7 +12740,7 @@
       }
     } else {
       const fam = `ST_TB_UrlFont_${recipe.id.replace(/[^a-zA-Z0-9]/g, '')}`;
-      fontStyleEl.textContent = `@font-face { font-family: "${fam}"; src: url("${url}"); font-display: swap; }`;
+      fontStyleEl.textContent = `@font-face { font-family: "${fam}"; src: url("${url}"); font-weight: 1 1000; font-display: swap; }`;
       applyFamilyRule(fam);
       fontStatusEl.textContent = '已应用';
     }
@@ -13023,7 +13022,17 @@
 
     const textRules = [];
     if (fs !== null && fs > 0) textRules.push(`font-size: ${fs}px !important;`);
-    if (fw) textRules.push(`font-weight: ${fw} !important;`);
+    if (fw) {
+      const fwInt = Number(fw);
+      textRules.push(`font-weight: ${fwInt} !important; font-variation-settings: "wght" ${fwInt} !important;`);
+      const fwRem = fwInt % 100;
+      if (fwRem > 0) {
+        const strokeW = (fwRem * 0.0045).toFixed(3);
+        textRules.push(`-webkit-text-stroke-width: ${strokeW}px !important; -webkit-text-stroke-color: currentColor !important; paint-order: stroke fill !important;`);
+      } else {
+        textRules.push(`-webkit-text-stroke-width: 0px !important;`);
+      }
+    }
     if (fc) textRules.push(`color: ${fc} !important; -webkit-text-fill-color: ${fc} !important;`);
     if (lh !== null && lh > 0) textRules.push(`line-height: ${lh} !important;`);
     if (ls !== null) textRules.push(`letter-spacing: ${ls}px !important;`);
@@ -16155,7 +16164,7 @@
     });
   };
 
-  const applyTextReplaces = (incremental = false) => {
+  const applyTextReplaces = (incremental = false, targetContainers = null) => {
     if (!incremental) clearTextReplaces();
     if (!config.textReplaceEnabled) {
       if (incremental) clearTextReplaces();
@@ -16174,7 +16183,7 @@
     const keys = [...ruleMap.keys()].sort((a, b) => b.length - a.length);
     if (!keys.length) return;
     const regex = new RegExp(keys.map(escapeRegExp).join('|'), 'g');
-    const containers = doc.querySelectorAll('#chat .mes_text');
+    const containers = (targetContainers && targetContainers.length) ? targetContainers : doc.querySelectorAll('#chat .mes_text');
     runWithoutObserve(() => {
       containers.forEach(container => {
         const walker = doc.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
@@ -16222,20 +16231,35 @@
   // 流式生成与新消息即时增量替词（节流 50ms，不清空已替换节点，绝不闪烁、绝不被流式重置饿死）
   let _repLastRunAt = 0;
   let _repTrailTimer = null;
-  const scheduleIncrementalTextReplace = () => {
+  let _repPendingTargets = new Set();
+  const _flushIncrementalTextReplace = () => {
+    let targets = null;
+    if (_repPendingTargets.size > 0) {
+      targets = Array.from(_repPendingTargets).filter(el => el && el.isConnected);
+      _repPendingTargets.clear();
+    } else {
+      const all = doc.querySelectorAll('#chat .mes_text');
+      if (all.length > 2) targets = [all[all.length - 2], all[all.length - 1]];
+    }
+    try { applyTextReplaces(true, targets); } catch (_) {}
+  };
+  const scheduleIncrementalTextReplace = (targetMesTextEls = null) => {
     if (!config.textReplaceEnabled) return;
+    if (targetMesTextEls) {
+      targetMesTextEls.forEach(el => { if (el) _repPendingTargets.add(el); });
+    }
     const now = Date.now();
-    const wait = 50 - (now - _repLastRunAt);
+    const wait = 60 - (now - _repLastRunAt);
     if (wait <= 0) {
       clearTimeout(_repTrailTimer);
       _repTrailTimer = null;
       _repLastRunAt = now;
-      try { applyTextReplaces(true); } catch (_) {}
+      _flushIncrementalTextReplace();
     } else if (!_repTrailTimer) {
       _repTrailTimer = setTimeout(() => {
         _repTrailTimer = null;
         _repLastRunAt = Date.now();
-        try { applyTextReplaces(true); } catch (_) {}
+        _flushIncrementalTextReplace();
       }, wait);
     }
   };
@@ -16384,7 +16408,7 @@
     return extracted;
   };
 
-  const foldLeakedThinkingBlocks = () => {
+  const foldLeakedThinkingBlocks = (targetMesEls = null) => {
     const mode = config.foldLeakedThinkingMode === 'replace' ? 'replace' : 'merge';
     if (!config.foldLeakedThinking) {
       doc.querySelectorAll('#chat .mes').forEach((mesEl) => {
@@ -16393,7 +16417,7 @@
       });
       return;
     }
-    const messages = doc.querySelectorAll('#chat .mes');
+    const messages = (targetMesEls && targetMesEls.length) ? targetMesEls : doc.querySelectorAll('#chat .mes');
     if (!messages.length) return;
     runWithoutObserve(() => {
       messages.forEach((mesEl) => {
@@ -16433,22 +16457,37 @@
   // 前沿+后沿节流：流式输出时不会因 token 频繁到来而被一直清掉推迟到生成结束，非流式/新消息出现时 0 延迟立刻收拢
   let _foldThinkTimer = null;
   let _foldThinkLastRun = 0;
-  const scheduleFoldLeakedThinking = (delay = 32) => {
+  let _foldPendingMes = new Set();
+  const _flushFoldLeakedThinking = () => {
+    let targets = null;
+    if (_foldPendingMes.size > 0) {
+      targets = Array.from(_foldPendingMes).filter(el => el && el.isConnected);
+      _foldPendingMes.clear();
+    } else {
+      const all = doc.querySelectorAll('#chat .mes');
+      if (all.length > 2) targets = [all[all.length - 2], all[all.length - 1]];
+    }
+    try { foldLeakedThinkingBlocks(targets); } catch (_) {}
+  };
+  const scheduleFoldLeakedThinking = (delay = 32, targetMesEls = null) => {
     if (!config.foldLeakedThinking) return;
+    if (targetMesEls) {
+      targetMesEls.forEach(el => { if (el) _foldPendingMes.add(el); });
+    }
     const now = Date.now();
-    const minInterval = Math.max(16, Math.min(Number(delay) || 32, 48));
+    const minInterval = Math.max(24, Math.min(Number(delay) || 32, 60));
     if (now - _foldThinkLastRun >= minInterval) {
       _foldThinkLastRun = now;
       if (_foldThinkTimer) { clearTimeout(_foldThinkTimer); _foldThinkTimer = null; }
-      try { foldLeakedThinkingBlocks(); } catch (_) {}
+      _flushFoldLeakedThinking();
       return;
     }
     if (!_foldThinkTimer) {
-      const wait = Math.max(16, minInterval - (now - _foldThinkLastRun));
+      const wait = Math.max(24, minInterval - (now - _foldThinkLastRun));
       _foldThinkTimer = setTimeout(() => {
         _foldThinkTimer = null;
         _foldThinkLastRun = Date.now();
-        try { foldLeakedThinkingBlocks(); } catch (_) {}
+        _flushFoldLeakedThinking();
       }, wait);
     }
   };
@@ -19687,7 +19726,7 @@
       const isOwnNode = (n) => {
         if (!n || !n.classList) return false;
         for (const cls of n.classList) {
-          if (cls.startsWith('st-gl-rc-') || cls === 'st-tb-mask' || cls === 'st-tb-rep' || cls === 'st-tb-dlg') return true;
+          if (cls.startsWith('st-gl-rc-') || cls === 'st-tb-mask' || cls === 'st-tb-rep' || cls === 'st-tb-dlg' || cls === 'st-tb-folded-think-box' || cls === 'st-tb-folded-think-wrap') return true;
         }
         return false;
       };
@@ -19734,19 +19773,43 @@
       );
       if (hasNonOwnAdded) {
         if (activeStatusFontPayload) {
-          setTimeout(() => {
+          clearTimeout(win.__stTbStatusFontObsTimer);
+          win.__stTbStatusFontObsTimer = setTimeout(() => {
             try { syncStatusFontToAllIframes(); } catch (_) {}
             try { syncStatusFontInlinePass(); } catch (_) {}
-          }, 160);
+          }, 220);
         }
         if (hasActiveQuoteStyle()) {
-          setTimeout(() => { try { syncDialogueQuoteSpans(); } catch (_) {} }, 220);
+          clearTimeout(win.__stTbQuoteObsTimer);
+          win.__stTbQuoteObsTimer = setTimeout(() => { try { syncDialogueQuoteSpans(); } catch (_) {} }, 260);
         }
       }
-      const hasCharData = mutations.some(m => m.type === 'characterData' && !m.target?.parentElement?.closest?.('.st-tb-rep, .st-tb-mask'));
+      const hasCharData = mutations.some(m => m.type === 'characterData' && !m.target?.parentElement?.closest?.('.st-tb-rep, .st-tb-mask, .st-tb-folded-think-box'));
       if (hasNonOwnAdded || hasCharData) {
-        if (config.textReplaceEnabled) scheduleIncrementalTextReplace();
-        if (config.foldLeakedThinking) scheduleFoldLeakedThinking(90);
+        const mutatedMes = new Set();
+        const mutatedMesText = new Set();
+        for (const m of mutations) {
+          const baseEl = m.target?.nodeType === 1 ? m.target : m.target?.parentElement;
+          const mes = baseEl?.closest?.('.mes');
+          if (mes) {
+            mutatedMes.add(mes);
+            const mt = mes.querySelector('.mes_text');
+            if (mt) mutatedMesText.add(mt);
+          }
+          if (m.addedNodes && m.addedNodes.length) {
+            for (const an of m.addedNodes) {
+              if (an.nodeType !== 1) continue;
+              const am = an.classList?.contains('mes') ? an : an.closest?.('.mes');
+              if (am) {
+                mutatedMes.add(am);
+                const mt = am.querySelector('.mes_text');
+                if (mt) mutatedMesText.add(mt);
+              }
+            }
+          }
+        }
+        if (config.textReplaceEnabled) scheduleIncrementalTextReplace(mutatedMesText.size ? mutatedMesText : null);
+        if (config.foldLeakedThinking) scheduleFoldLeakedThinking(32, mutatedMes.size ? mutatedMes : null);
       }
       if (!config.maskEnabled) return;
       if (hasNonOwnAdded) scheduleMask();
@@ -61097,7 +61160,8 @@
     const rules = ['.st-tb-folded-mes { display: none !important; }'];
     if (adaptOn) {
       rules.push('#chat { overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }');
-      rules.push('#chat .mes { contain: style; }');
+      rules.push('#chat .mes { contain: layout style; }');
+      rules.push('#chat .mes:not(:nth-last-child(-n+6)) { content-visibility: auto; contain-intrinsic-size: auto 320px; }');
     }
     if (noBlur) {
       rules.push('#sheld, #chat .mes, #send_form, #top-bar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }');
