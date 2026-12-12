@@ -14014,9 +14014,9 @@
       const vvTop = vv ? Math.max(0, Math.round(vv.offsetTop || 0)) : 0;
       const vvH = vv ? Math.round(vv.height || win.innerHeight || 640) : (win.innerHeight || 640);
       const ae = doc.activeElement;
-      const active = Boolean(ae && root && root.contains(ae) && isTbTextInputEl(ae));
+      const dmPanel = (ae && root && root.contains(ae) && isTbTextInputEl(ae)) ? ae.closest('#st-tb-dm-panel') : null;
 
-      if (!active) {
+      if (!dmPanel) {
         if (Math.abs(curW - kbLastW) >= 24 || vvH >= kbBaseFullH * 0.9) {
           kbLastW = curW;
           kbBaseFullH = Math.max(win.innerHeight || 0, vvH, 640);
@@ -14032,105 +14032,42 @@
       const availH = Math.max(140, availBottom - availTop);
 
       const keep = new Set();
-
-      // 1. Check fullscreen modal mask first
-      const mask = ae.closest('[id^="st-tb-"][id$="-mask"], [id^="st-tb-"][id$="-modal"], .st-cm-modal-mask, .st-tb-qd-modal-mask, .st-px-lim-pop-mask');
-      if (mask) {
-        const box = mask.firstElementChild;
-        if (!mask._stKbOrig) {
-          const mr = mask.getBoundingClientRect();
-          mask._stKbOrig = {
-            top: mask.style.top, left: mask.style.left, bottom: mask.style.bottom,
-            height: mask.style.height, maxHeight: mask.style.maxHeight,
-            paddingTop: mask.style.paddingTop, paddingBottom: mask.style.paddingBottom,
-            overflowY: mask.style.overflowY, alignItems: mask.style.alignItems, transform: mask.style.transform,
-            rectTop: mr.top, rectH: mr.height,
-          };
-        }
-        mask.dataset.stKbAdapted = '1';
-        kbAdaptedEls.add(mask);
-        keep.add(mask);
-
-        const padTop = Math.max(8, safeTop - vvTop);
-        mask.style.top = `${vvTop}px`;
-        mask.style.bottom = 'auto';
-        mask.style.height = `${vvH}px`;
-        mask.style.paddingTop = `${padTop}px`;
-        mask.style.paddingBottom = '12px';
-        mask.style.overflowY = 'auto';
-        const boxH = box ? box.getBoundingClientRect().height : 0;
-        if (boxH > vvH - padTop - 16) {
-          mask.style.alignItems = 'flex-start';
-        }
-
-        // 保持弹窗原始尺寸不被挤压，仅允许外层遮罩滚动并定位到当前输入行
-        restoreAllKbAdaptedExcept(keep);
-        ensureInputVisibleInContainer(ae, mask, availTop, availBottom);
-        return;
-      }
-
-      // 2. Check floating popup / panel
-      const pop = ae.closest('#st-tb-dm-panel, #st-tb-panel, #st-tb-pup-bag, #st-tb-reader, #st-tb-music-panel, .st-tb-mini-pop, [data-st-movable-bound="1"]');
-      if (!pop) {
-        restoreAllKbAdaptedExcept(null);
-        return;
-      }
-
-      if (!pop._stKbOrig) {
-        const pr = pop.getBoundingClientRect();
-        pop._stKbOrig = {
-          top: pop.style.top, left: pop.style.left, bottom: pop.style.bottom,
-          height: pop.style.height, maxHeight: pop.style.maxHeight,
-          paddingTop: pop.style.paddingTop, paddingBottom: pop.style.paddingBottom,
-          overflowY: pop.style.overflowY, transform: pop.style.transform,
+      if (!dmPanel._stKbOrig) {
+        const pr = dmPanel.getBoundingClientRect();
+        dmPanel._stKbOrig = {
+          top: dmPanel.style.top, left: dmPanel.style.left, bottom: dmPanel.style.bottom,
+          height: dmPanel.style.height, maxHeight: dmPanel.style.maxHeight,
+          paddingTop: dmPanel.style.paddingTop, paddingBottom: dmPanel.style.paddingBottom,
+          overflowY: dmPanel.style.overflowY, transform: dmPanel.style.transform,
           rectTop: pr.top, rectH: pr.height, rectLeft: pr.left,
         };
-        if (pop.style.transform && pop.style.transform !== 'none') {
-          pop.style.left = `${Math.round(pr.left)}px`;
-          pop.style.top = `${Math.round(pr.top)}px`;
-          pop.style.transform = 'none';
+        if (dmPanel.style.transform && dmPanel.style.transform !== 'none') {
+          dmPanel.style.left = `${Math.round(pr.left)}px`;
+          dmPanel.style.top = `${Math.round(pr.top)}px`;
+          dmPanel.style.transform = 'none';
         }
       }
-      pop.dataset.stKbAdapted = '1';
-      kbAdaptedEls.add(pop);
-      keep.add(pop);
+      dmPanel.dataset.stKbAdapted = '1';
+      kbAdaptedEls.add(dmPanel);
+      keep.add(dmPanel);
       restoreAllKbAdaptedExcept(keep);
 
-      const origTop = pop._stKbOrig.rectTop;
-      const origH = Math.max(140, pop._stKbOrig.rectH || 280);
-      if (pop.id === 'st-tb-dm-panel') {
-        // 私聊输入框固定在面板最底端：把面板顶到安全顶距上方，仅当剩余可视高度小于面板高度时让消息区微缩，保证输入框绝不被键盘遮挡
-        const targetH = Math.min(origH, availH);
-        const newTop = clamp(origTop, availTop, Math.max(availTop, availBottom - targetH));
-        pop.style.top = `${Math.round(newTop)}px`;
-        pop.style.height = `${Math.round(targetH)}px`;
-        pop.style.maxHeight = `${Math.round(availH)}px`;
-      } else {
-        // 其他正常窗口：锁定原始高度绝不挤扁，仅在输入框会被键盘挡住时才上移窗口
-        pop.style.height = pop._stKbOrig.height || `${Math.round(origH)}px`;
-        pop.style.maxHeight = `${Math.max(Math.round(origH), Math.round(kbBaseFullH))}px`;
-        const aeRNow = ae.getBoundingClientRect();
-        const curPopTop = pop.getBoundingClientRect().top;
-        const inputBotInOrig = origTop + (aeRNow.bottom - curPopTop);
-        if (inputBotInOrig > availBottom - 8) {
-          const shiftUp = inputBotInOrig - (availBottom - 8);
-          const newTop = Math.max(availTop, origTop - shiftUp);
-          pop.style.top = `${Math.round(newTop)}px`;
-        } else {
-          pop.style.top = `${Math.round(origTop)}px`;
-        }
-      }
+      const origTop = dmPanel._stKbOrig.rectTop;
+      const origH = Math.max(140, dmPanel._stKbOrig.rectH || 280);
+      const targetH = Math.min(origH, availH);
+      const newTop = clamp(origTop, availTop, Math.max(availTop, availBottom - targetH));
+      dmPanel.style.top = `${Math.round(newTop)}px`;
+      dmPanel.style.height = `${Math.round(targetH)}px`;
+      dmPanel.style.maxHeight = `${Math.round(availH)}px`;
 
-      if (pop.id === 'st-tb-dm-panel' && ae.id === 'st-dm-inp') {
-        const msgList = pop.querySelector('#st-dm-msg-list');
+      if (ae.id === 'st-dm-inp') {
+        const msgList = dmPanel.querySelector('#st-dm-msg-list');
         if (msgList && msgList.scrollHeight - msgList.scrollTop - msgList.clientHeight < 90) {
           requestAnimationFrame(() => {
             try { msgList.scrollTop = msgList.scrollHeight; } catch (_) {}
           });
         }
       }
-
-      ensureInputVisibleInContainer(ae, pop, availTop, availBottom);
     } catch (_) {}
   };
 
@@ -69311,36 +69248,25 @@
       if (boxEl._stKbOrig || isTbKeyboardInputActive() || (lockKb && isKeyboardOpen())) return;
       const r = boxEl.getBoundingClientRect();
       if (r.width < 60 || r.height < 40) return;
-      const stp = getSafeTop(), vw = getVw(), vh = getVh();
-      const maxAllowH = Math.max(minH, vh - stp - 10);
-      if (lockKb) {
-        boxEl.style.maxHeight = `${Math.round(maxAllowH)}px`;
-      }
-      if (r.height > maxAllowH) boxEl.style.height = `${Math.round(maxAllowH)}px`;
+      const stp = getSafeTop(), vw = getVw();
+      const fullVh = Math.max(stableVh, win.innerHeight || 640);
+      // 绝不因为键盘弹出/收起改动用户自己拉好的弹窗高度，仅在标题栏顶出屏幕或横竖屏切换时纠正位置
       const curTop = Number.isFinite(r.top) ? r.top : stp;
-      const safeT = clamp(curTop, stp, Math.max(stp, vh - 88));
+      const safeT = clamp(curTop, stp, Math.max(stp, fullVh - 88));
       const safeL = clamp(r.left, 4, Math.max(4, vw - Math.min(r.width, vw - 8) - 4));
       if (Math.abs(safeT - curTop) > 1) boxEl.style.top = `${Math.round(safeT)}px`;
       if (Math.abs(safeL - r.left) > 1) boxEl.style.left = `${Math.round(safeL)}px`;
     };
     requestAnimationFrame(initCenter);
-    // 安卓防顶出视口保护：每次弹窗打开或屏幕尺寸变化时，强制把标题栏拉回顶栏下方安全区
+    // 仅在横竖屏或真实窗口宽度变化时微调安全位置，不再监听 visualViewport（彻底避免输入法弹起/收起把弹窗挤扁缩回去）
     try {
-      const visObs = new MutationObserver(() => {
-        requestAnimationFrame(() => {
-          const r = boxEl.getBoundingClientRect();
-          if (r.width >= 60 && r.height >= 40) clampIntoSafeView();
-        });
-      });
-      visObs.observe(boxEl, { attributes: true, attributeFilter: ['class', 'style'] });
-      if (boxEl.parentElement && boxEl.parentElement !== root) {
-        visObs.observe(boxEl.parentElement, { attributes: true, attributeFilter: ['class', 'style'] });
-      }
-      win.addEventListener('resize', clampIntoSafeView, { passive: true });
-      if (win.visualViewport) {
-        win.visualViewport.addEventListener('resize', clampIntoSafeView, { passive: true });
-        win.visualViewport.addEventListener('scroll', clampIntoSafeView, { passive: true });
-      }
+      win.addEventListener('resize', () => {
+        if (Math.abs(getVw() - lastVw) >= 32) {
+          lastVw = getVw();
+          stableVh = Math.max(win.innerHeight || 640, (win.visualViewport && win.visualViewport.height) || 0);
+          clampIntoSafeView();
+        }
+      }, { passive: true });
     } catch (_) {}
 
     if (!win.__stTbClickShieldBound) {
