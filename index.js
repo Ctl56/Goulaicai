@@ -77883,18 +77883,17 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     if (!opt) return false;
     if (nativeSel.value === opt.value) return false;
     const presetLabel = String(opt.textContent || opt.value).trim();
-    let switchedViaApi = false;
     try {
       const ctx = getContext();
       if (typeof ctx?.getPresetManager === 'function') {
         const pm = ctx.getPresetManager();
         if (pm && typeof pm.selectPreset === 'function') {
-          pm.selectPreset(opt.value);
-          switchedViaApi = true;
+          const idxOrVal = typeof pm.findPreset === 'function' ? pm.findPreset(presetLabel) : opt.value;
+          if (idxOrVal !== undefined && idxOrVal !== null) pm.selectPreset(idxOrVal);
         }
       }
     } catch (_) {}
-    if (!switchedViaApi) {
+    if (nativeSel.value !== opt.value) {
       if (win.$) {
         try { win.$(nativeSel).val(opt.value).trigger('change'); } catch (_) {
           nativeSel.value = opt.value;
@@ -78637,7 +78636,7 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     [220, 650, 1300].forEach((ms) => {
       _prRefreshTimers.push(setTimeout(() => {
         try {
-          if (typeof syncPresetDropdown === 'function') syncPresetDropdown();
+          if (typeof renderPresetSelect === 'function') renderPresetSelect();
           syncPresetCharBindUI();
           renderPresetSnapshots();
           renderPresetPromptList();
