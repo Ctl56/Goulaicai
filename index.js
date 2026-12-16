@@ -12752,13 +12752,25 @@
   let statusFontDataUrlCache = { id: '', url: '' };
   let activeStatusFontPayload = null; // { family, faceCss, cssLink }
 
+  const isForeignPluginNode = (el) => {
+    if (!el || el.nodeType !== 1) return false;
+    const id = String(el.id || '').toLowerCase();
+    const cls = typeof el.className === 'string' ? el.className.toLowerCase() : '';
+    const combo = id + ' ' + cls;
+    if (/st-tb-|st-cm-|st-px-|paipai|xiaobaix|xb[-_]|danping|duanping|jj[-_]|book[-_]?excerpt|snapshot|tavern[-_]?helper|th[-_]|comment|hot[-_]?reply|mes_reasoning|mes_img_container|qr--/.test(combo)) {
+      return true;
+    }
+    return false;
+  };
+
   const getAccessibleStatusIframes = () => {
     const out = [];
     const seen = new Set();
     try {
-      doc.querySelectorAll('iframe').forEach((ifr) => {
+      // 仅限聊天消息正文内的状态栏 iframe，绝不波及页面其他拓展/侧边栏/悬浮插件的 iframe
+      doc.querySelectorAll('#chat .mes .mes_text iframe').forEach((ifr) => {
         if (!ifr || seen.has(ifr)) return;
-        if (ifr.closest && ifr.closest('#st-tb-root')) return;
+        if (ifr.closest && ifr.closest('#st-tb-root, [id*="paipai"], [class*="paipai"], [class*="comment"], [id*="comment"], [class*="danping"], [class*="jj-"], [class*="xiaobaix"]')) return;
         try {
           const ifDoc = ifr.contentDocument || ifr.contentWindow?.document;
           if (ifDoc && ifDoc.body) {
@@ -12842,10 +12854,11 @@
         }
         return false;
       };
-      const blockSel = '#chat .mes .mes_text > div:not(.mes_img_container):not([class*="st-tb-"]), #chat .mes .mes_text > section, #chat .mes .mes_text > header, #chat .mes .mes_text > footer, #chat .mes .mes_text > aside, #chat .mes .mes_text > article, #chat .mes .mes_text > details, #chat .mes .mes_text > table, #chat .mes .mes_text > fieldset, #chat .mes .mes_text > figure, #chat .mes .mes_text > blockquote';
+      const blockSel = '#chat .mes .mes_text > div, #chat .mes .mes_text > section, #chat .mes .mes_text > header, #chat .mes .mes_text > footer, #chat .mes .mes_text > aside, #chat .mes .mes_text > article, #chat .mes .mes_text > details, #chat .mes .mes_text > table, #chat .mes .mes_text > fieldset, #chat .mes .mes_text > figure';
       doc.querySelectorAll(blockSel).forEach(box => {
+        if (isForeignPluginNode(box)) return;
         const applyEl = (el) => {
-          if (isIconEl(el)) return;
+          if (isIconEl(el) || isForeignPluginNode(el)) return;
           if (el.dataset.stStatusFontApplied !== '1') {
             el.dataset.stOrigFont = el.style.getPropertyValue('font-family') || '';
             el.dataset.stStatusFontApplied = '1';
@@ -12885,19 +12898,15 @@
     }
 
     const iconNot = ':not(.fa):not(.fa-solid):not(.fa-regular):not(.fa-brands):not([class*="fa-"]):not(.material-icons):not(.material-symbols-outlined):not(svg):not(path)';
-    const htmlBlockTags = ':is(div, section, header, footer, aside, article, nav, details, summary, table, fieldset, figure, main, pre, blockquote)';
+    const pluginNot = ':not(.mes_img_container):not([class*="st-tb-"]):not([class*="paipai"]):not([id*="paipai"]):not([class*="jj-"]):not([id*="jj-"]):not([class*="danping"]):not([class*="duanping"]):not([class*="comment"]):not([id*="comment"]):not([class*="xiaobaix"]):not([class*="xb-"]):not([class*="th-"]):not(.mes_reasoning):not(.mes_reasoning_details)';
+    const htmlBlockTags = ':is(div, section, header, footer, aside, article, details, table, fieldset, figure)';
     const statusSelectors = [
-      `#sheld #chat .mes .mes_block .mes_text > ${htmlBlockTags}:not(.mes_img_container):not([class*="st-tb-"])`,
-      `#sheld #chat .mes .mes_block .mes_text > ${htmlBlockTags}:not(.mes_img_container):not([class*="st-tb-"]) *${iconNot}`,
-      `#chat .mes .mes_text > ${htmlBlockTags}:not(.mes_img_container):not([class*="st-tb-"])`,
-      `#chat .mes .mes_text > ${htmlBlockTags}:not(.mes_img_container):not([class*="st-tb-"]) *${iconNot}`,
-      `#chat .mes .mes_text details`, `#chat .mes .mes_text details *${iconNot}`,
-      `#chat .mes .mes_text table`, `#chat .mes .mes_text table *${iconNot}`,
-      `#chat .mes .mes_text [class*="status"]`, `#chat .mes .mes_text [class*="status"] *${iconNot}`,
-      `#chat .mes .mes_text [id*="status"]`, `#chat .mes .mes_text [id*="status"] *${iconNot}`,
-      `#chat .mes .mes_block > [class*="status"]`, `#chat .mes .mes_block > [class*="status"] *${iconNot}`,
-      `body > [id*="status"]:not(#st-tb-root)`, `body > [id*="status"]:not(#st-tb-root) *${iconNot}`,
-      `body > [class*="status"]:not(#st-tb-root)`, `body > [class*="status"]:not(#st-tb-root) *${iconNot}`,
+      `#sheld #chat .mes .mes_block .mes_text > ${htmlBlockTags}${pluginNot}`,
+      `#sheld #chat .mes .mes_block .mes_text > ${htmlBlockTags}${pluginNot} *${iconNot}`,
+      `#chat .mes .mes_text > ${htmlBlockTags}${pluginNot}`,
+      `#chat .mes .mes_text > ${htmlBlockTags}${pluginNot} *${iconNot}`,
+      `#chat .mes .mes_text [class*="status"]${pluginNot}`, `#chat .mes .mes_text [class*="status"]${pluginNot} *${iconNot}`,
+      `#chat .mes .mes_text [id*="status"]${pluginNot}`, `#chat .mes .mes_text [id*="status"]${pluginNot} *${iconNot}`,
     ].join(',\n');
 
     const applyStatusFamilyRule = (familyName, faceCss = '', cssLink = '') => {
@@ -16201,7 +16210,7 @@
     }
   };
 
-  // ==================== 合并正文漏出的思维链标签到顶部思维链（默认开启、流式/非流式实时收拢、含 logicpass） ====================
+  // ==================== 合并正文漏出的思维链标签到顶部思维链（默认开启、不吞正文、不丢步骤、含 logicpass/story-record） ====================
   const foldThinkToggleBtn = root.querySelector('#st-tb-fold-think-toggle');
   const foldThinkModeSel = root.querySelector('#st-tb-fold-think-mode');
   if (config._foldThinkDefaultOnV2 !== true) {
@@ -16210,10 +16219,10 @@
     config._foldThinkDefaultOnV2 = true;
     setTimeout(() => { try { saveConfig(); } catch (_) {} }, 1200);
   }
-  const THINK_TAG_PATTERN = 'thinking|think|thought|thoughts|reasoning|cot|logicpass|logic_pass|logic-pass|scratchpad|reflection|reflect|inner_thought|inner-thought|thinking_process|thought_process|antthinking|thinking_block|thought_block|思考|思维链';
+  const THINK_TAG_PATTERN = 'thinking|think|thought|thoughts|reasoning|cot|logicpass|logic_pass|logic-pass|story-record|story_record|storyrecord|scratchpad|reflection|reflect|inner_thought|inner-thought|thinking_process|thought_process|antthinking|thinking_block|thought_block|思考|思维链';
   const OPEN_THINK_RE = new RegExp('<\\s*(' + THINK_TAG_PATTERN + ')(?:\\s+[^>]*)?>', 'i');
-  const CLOSE_THINK_RE = new RegExp('<\\/\\s*(' + THINK_TAG_PATTERN + ')\\s*>', 'i');
-  const CUSTOM_THINK_SELECTOR = 'thinking, think, thought, thoughts, reasoning, cot, logicpass, logic_pass, logic-pass, scratchpad, reflection, reflect, inner_thought, inner-thought, thinking_process, thought_process, antthinking, thinking_block, thought_block';
+  const makeCloseTagRe = (tagName) => new RegExp('<\\/\\s*' + escapeRegExp(String(tagName || '')) + '\\s*>', 'i');
+  const CUSTOM_THINK_SELECTOR = 'thinking, think, thought, thoughts, reasoning, cot, logicpass, logic_pass, logic-pass, story-record, story_record, storyrecord, scratchpad, reflection, reflect, inner_thought, inner-thought, thinking_process, thought_process, antthinking, thinking_block, thought_block';
 
   const findReasoningContentBox = (mesEl) => {
     const candidates = mesEl.querySelectorAll('.mes_reasoning_details > .mes_reasoning, .mes_reasoning_details .mes_reasoning_content, .mes_reasoning_details .mes_reasoning, .mes_reasoning > .mes_reasoning_content');
@@ -16282,65 +16291,141 @@
     }
   };
 
-  const extractLeakedFromContainer = (container, box) => {
+  const appendUniqueChunkToBox = (box, nodesOrFrag, tagName) => {
+    const tmp = doc.createElement('div');
+    tmp.className = 'st-tb-folded-chunk';
+    if (tagName) tmp.dataset.tag = String(tagName).toLowerCase();
+    if (nodesOrFrag instanceof DocumentFragment || nodesOrFrag instanceof Node) {
+      tmp.appendChild(nodesOrFrag);
+    } else if (Array.isArray(nodesOrFrag)) {
+      nodesOrFrag.forEach(n => { if (n) tmp.appendChild(n); });
+    }
+    const sig = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!sig) return;
+    const shortSig = sig.slice(0, 160) + '|' + sig.length;
+    const existed = Array.from(box.querySelectorAll('.st-tb-folded-chunk')).some(c => c.dataset.sig === shortSig);
+    if (existed) return;
+    tmp.dataset.sig = shortSig;
+    const liveEl = box.querySelector('.st-tb-folded-live');
+    if (liveEl) box.insertBefore(tmp, liveEl);
+    else box.appendChild(tmp);
+  };
+
+  const extractLeakedFromContainer = (container, box, allowUnclosedLive = false) => {
     let extracted = false;
     const children = Array.from(container.childNodes);
-    let inThink = false;
     for (let i = 0; i < children.length; i++) {
       const node = children[i];
       if (!node || !node.parentNode) continue;
       const txt = node.textContent || '';
-      if (!inThink) {
-        const om = txt.match(OPEN_THINK_RE);
-        if (!om) continue;
-        if (node.nodeType === 1 && !['P', 'SPAN', 'CODE', 'PRE', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'EM', 'STRONG', 'B', 'I', 'Q'].includes(node.tagName) && node.children.length > 1) {
-          if (extractLeakedFromContainer(node, box)) extracted = true;
-          continue;
-        }
-        inThink = true;
+      const om = txt.match(OPEN_THINK_RE);
+      if (!om) continue;
+
+      // 如果这是一个包裹了多个子块的大容器，递归进子容器精确摘取
+      if (node.nodeType === 1 && !['P', 'SPAN', 'CODE', 'PRE', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'EM', 'STRONG', 'B', 'I', 'Q'].includes(node.tagName) && node.children.length > 1) {
+        if (extractLeakedFromContainer(node, box, allowUnclosedLive)) extracted = true;
+        continue;
+      }
+
+      const tagName = om[1];
+      const closeRe = makeCloseTagRe(tagName);
+      const afterOpenStr = txt.slice(om.index + om[0].length);
+      const sameNodeClose = afterOpenStr.match(closeRe);
+
+      // Case A: 同一节点内起止完整（<tag>...</tag>）
+      if (sameNodeClose) {
         extracted = true;
-        const cm = txt.match(CLOSE_THINK_RE);
-        if (cm && cm.index > om.index) {
-          const before = txt.slice(0, om.index);
-          const inner = txt.slice(om.index + om[0].length, cm.index).trim();
-          const after = txt.slice(cm.index + cm[0].length);
-          if (inner) {
-            const p = doc.createElement('p');
-            p.textContent = inner;
-            box.appendChild(p);
-          }
-          const remain = (before + after).trim();
-          if (!remain) node.remove();
-          else node.textContent = before + after;
-          inThink = false;
-        } else {
-          const before = txt.slice(0, om.index);
-          const afterOpen = txt.slice(om.index + om[0].length).trim();
-          if (afterOpen) {
-            const p = doc.createElement('p');
-            p.textContent = afterOpen;
-            box.appendChild(p);
-          }
-          if (!before.trim()) node.remove();
-          else node.textContent = before;
+        const before = txt.slice(0, om.index);
+        const inner = afterOpenStr.slice(0, sameNodeClose.index).trim();
+        const after = afterOpenStr.slice(sameNodeClose.index + sameNodeClose[0].length);
+        if (inner) {
+          const p = doc.createElement('p');
+          p.textContent = inner;
+          appendUniqueChunkToBox(box, p, tagName);
         }
-      } else {
-        const cm = txt.match(CLOSE_THINK_RE);
-        if (cm) {
-          const beforeClose = txt.slice(0, cm.index).trim();
-          const afterClose = txt.slice(cm.index + cm[0].length);
-          if (beforeClose) {
-            const p = doc.createElement('p');
-            p.textContent = beforeClose;
-            box.appendChild(p);
-          }
-          if (!afterClose.trim()) node.remove();
-          else node.textContent = afterClose;
-          inThink = false;
-        } else {
-          box.appendChild(node);
+        const remain = (before + after).trim();
+        if (!remain) node.remove();
+        else node.textContent = before + after;
+        continue;
+      }
+
+      // Case B: 先向后查找是否存在对应的闭合标签 </tag>
+      let closeIdx = -1;
+      for (let j = i + 1; j < children.length; j++) {
+        const jNode = children[j];
+        if (!jNode || !jNode.parentNode) continue;
+        if (closeRe.test(jNode.textContent || '')) {
+          closeIdx = j;
+          break;
         }
       }
+
+      if (closeIdx !== -1) {
+        // 找到了成对闭合标签：精确只摘取 i..closeIdx 之间，绝不碰闭合标签之后的任何正文！
+        extracted = true;
+        const frag = doc.createDocumentFragment();
+        const before = txt.slice(0, om.index);
+        const afterOpen = afterOpenStr.trim();
+        if (afterOpen) {
+          const p = doc.createElement('p');
+          p.textContent = afterOpen;
+          frag.appendChild(p);
+        }
+        if (!before.trim()) node.remove();
+        else node.textContent = before;
+
+        for (let j = i + 1; j < closeIdx; j++) {
+          const mid = children[j];
+          if (mid && mid.parentNode) frag.appendChild(mid);
+        }
+
+        const cNode = children[closeIdx];
+        if (cNode && cNode.parentNode) {
+          const cTxt = cNode.textContent || '';
+          const cm = cTxt.match(closeRe);
+          if (cm) {
+            const beforeClose = cTxt.slice(0, cm.index).trim();
+            const afterClose = cTxt.slice(cm.index + cm[0].length);
+            if (beforeClose) {
+              const p = doc.createElement('p');
+              p.textContent = beforeClose;
+              frag.appendChild(p);
+            }
+            if (!afterClose.trim()) cNode.remove();
+            else cNode.textContent = afterClose;
+          }
+        }
+        appendUniqueChunkToBox(box, frag, tagName);
+        // 清掉对应的流式临时区
+        const liveEl = box.querySelector('.st-tb-folded-live');
+        if (liveEl) liveEl.remove();
+        i = closeIdx;
+      } else if (allowUnclosedLive) {
+        // 仅当“最后一条消息正在流式生成中”且闭合标签尚未吐出时，把当前流式片段放进 .st-tb-folded-live 实时展示，绝不吞掉已生成完的普通正文！
+        extracted = true;
+        let liveEl = box.querySelector('.st-tb-folded-live');
+        if (!liveEl) {
+          liveEl = doc.createElement('div');
+          liveEl.className = 'st-tb-folded-live';
+          box.appendChild(liveEl);
+        }
+        liveEl.innerHTML = '';
+        const before = txt.slice(0, om.index);
+        const afterOpen = afterOpenStr.trim();
+        if (afterOpen) {
+          const p = doc.createElement('p');
+          p.textContent = afterOpen;
+          liveEl.appendChild(p);
+        }
+        if (!before.trim()) node.remove();
+        else node.textContent = before;
+        for (let j = i + 1; j < children.length; j++) {
+          const mid = children[j];
+          if (mid && mid.parentNode) liveEl.appendChild(mid);
+        }
+        break;
+      }
+      // 非流式且没有闭合标签：直接跳过，绝不把后面的正文吞进思维链！
     }
     return extracted;
   };
@@ -16354,6 +16439,11 @@
       });
       return;
     }
+    const allMes = doc.querySelectorAll('#chat .mes');
+    const lastMes = allMes.length ? allMes[allMes.length - 1] : null;
+    const stopBtn = doc.getElementById('mes_stop');
+    const isActivelyStreaming = Boolean(stopBtn && !stopBtn.classList.contains('displayNone') && stopBtn.style.display !== 'none');
+
     const messages = (targetMesEls && targetMesEls.length) ? targetMesEls : doc.querySelectorAll('#chat .mes:not(.st-tb-folded-mes)');
     if (!messages.length) return;
     runWithoutObserve(() => {
@@ -16374,18 +16464,19 @@
           box = doc.createElement('div');
           box.className = 'st-tb-folded-think-box';
           rc.appendChild(box);
-        } else {
-          box.innerHTML = '';
         }
 
         if (customTags.length) {
           customTags.forEach((tg) => {
-            while (tg.firstChild) box.appendChild(tg.firstChild);
+            const frag = doc.createDocumentFragment();
+            while (tg.firstChild) frag.appendChild(tg.firstChild);
+            appendUniqueChunkToBox(box, frag, tg.tagName);
             tg.remove();
           });
         }
 
-        extractLeakedFromContainer(mesText, box);
+        const allowUnclosedLive = Boolean(isActivelyStreaming && mesEl === lastMes);
+        extractLeakedFromContainer(mesText, box, allowUnclosedLive);
         applyReasoningModeVisibility(rc, mode);
       });
     });
@@ -77791,11 +77882,31 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     const opt = Array.from(nativeSel.options).find(o => o.value === targetVal || String(o.textContent || '').trim() === targetVal);
     if (!opt) return false;
     if (nativeSel.value === opt.value) return false;
-    nativeSel.value = opt.value;
-    nativeSel.dispatchEvent(new Event('change', { bubbles: true }));
-    try { if (win.$) win.$(nativeSel).val(opt.value).trigger('change'); } catch (_) {}
+    const presetLabel = String(opt.textContent || opt.value).trim();
+    let switchedViaApi = false;
+    try {
+      const ctx = getContext();
+      if (typeof ctx?.getPresetManager === 'function') {
+        const pm = ctx.getPresetManager();
+        if (pm && typeof pm.selectPreset === 'function') {
+          pm.selectPreset(opt.value);
+          switchedViaApi = true;
+        }
+      }
+    } catch (_) {}
+    if (!switchedViaApi) {
+      if (win.$) {
+        try { win.$(nativeSel).val(opt.value).trigger('change'); } catch (_) {
+          nativeSel.value = opt.value;
+          nativeSel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      } else {
+        nativeSel.value = opt.value;
+        nativeSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
     if (prSelectEl) prSelectEl.value = opt.value;
-    if (!silent) cmNotify('已切换预设：' + String(opt.textContent || opt.value).trim());
+    if (!silent) cmNotify('已切换预设：' + presetLabel);
     return true;
   };
 
@@ -78518,17 +78629,46 @@ html.st-tb-char-ig #rm_print_characters_block .character_select.is_fav .avatar::
     });
   }
 
+  let _prRefreshTimers = [];
+  const schedulePresetListSyncAfterSwitch = () => {
+    _prRefreshTimers.forEach(t => clearTimeout(t));
+    _prRefreshTimers = [];
+    // 酒馆切换预设会异步拉取新预设 JSON 并重绘 PromptManager，分阶段刷新确保条目同步到新预设
+    [220, 650, 1300].forEach((ms) => {
+      _prRefreshTimers.push(setTimeout(() => {
+        try {
+          if (typeof syncPresetDropdown === 'function') syncPresetDropdown();
+          syncPresetCharBindUI();
+          renderPresetSnapshots();
+          renderPresetPromptList();
+        } catch (_) {}
+      }, ms));
+    });
+  };
   if (prSelectEl) {
     prSelectEl.addEventListener('change', () => {
       if (!prSelectEl.value) return;
       applyPresetByValueOrName(prSelectEl.value, false);
       syncPresetCharBindUI();
-      setTimeout(() => {
-        renderPresetSnapshots();
-        renderPresetPromptList();
-      }, 350);
+      schedulePresetListSyncAfterSwitch();
     });
   }
+  // 监听酒馆原生预设切换事件，无论从酒馆左侧栏还是狗来财切换预设都自动刷新下方条目
+  try {
+    const _ctxPr = getContext();
+    const _esPr = _ctxPr?.eventSource;
+    const _etPr = _ctxPr?.eventTypes;
+    if (_esPr && _etPr) {
+      [_etPr.PRESET_CHANGED, _etPr.OAI_PRESET_CHANGED_AFTER, _etPr.SETTINGS_UPDATED].filter(Boolean).forEach((evName) => {
+        _esPr.on(evName, () => schedulePresetListSyncAfterSwitch());
+      });
+    }
+    const _natPrSel = findActivePresetSelect();
+    if (_natPrSel && !_natPrSel.__stTbPrSyncBound) {
+      _natPrSel.__stTbPrSyncBound = true;
+      _natPrSel.addEventListener('change', () => schedulePresetListSyncAfterSwitch());
+    }
+  } catch (_) {}
   if (prBindCharBtn) {
     prBindCharBtn.addEventListener('click', () => {
       const curChar = typeof getCurrentCharacter === 'function' ? getCurrentCharacter() : null;
