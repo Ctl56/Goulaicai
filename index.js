@@ -16211,6 +16211,96 @@
   };
 
   // ==================== 合并正文漏出的思维链标签到顶部思维链（默认开启、不吞正文、不丢步骤、含 logicpass/story-record） ====================
+  // 防止美化 CSS 在 .mes_reasoning 里隐藏正文段落（只留标题的极简思维链美化），保证合并进来的思维链每一步内容完整可见
+  if (!doc.getElementById('st-tb-folded-think-style')) {
+    const ftStyle = doc.createElement('style');
+    ftStyle.id = 'st-tb-folded-think-style';
+    ftStyle.textContent = `
+      html body #sheld #chat .mes .mes_reasoning_details .mes_reasoning .st-tb-folded-think-box,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        font-size: var(--mainFontSize, 13.5px) !important;
+        font-style: normal !important;
+        line-height: 1.65 !important;
+        white-space: normal !important;
+      }
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box .st-tb-folded-chunk,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box .st-tb-folded-live,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box p,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box div,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box blockquote,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box p,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box div {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        font-size: 1em !important;
+        line-height: 1.65 !important;
+        margin: 4px 0 6px !important;
+      }
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box ol,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box ul,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box ol,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box ul {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding-left: 1.4em !important;
+        margin: 4px 0 8px !important;
+        font-size: 1em !important;
+        line-height: 1.65 !important;
+      }
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box li,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box li {
+        display: list-item !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        height: auto !important;
+        max-height: none !important;
+        font-size: 1em !important;
+        line-height: 1.65 !important;
+        margin: 2px 0 !important;
+      }
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box h1,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box h2,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box h3,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box h4,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box h1,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box h2,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box h3,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box h4 {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        font-size: 1.08em !important;
+        margin: 8px 0 4px !important;
+      }
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box span,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box strong,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box em,
+      html body #sheld #chat .mes .mes_reasoning .st-tb-folded-think-box code,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box span,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box strong,
+      html body #chat .mes .mes_reasoning .st-tb-folded-think-box em {
+        display: inline !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        font-size: inherit !important;
+      }
+    `;
+    (doc.body || doc.head).appendChild(ftStyle);
+  }
   const foldThinkToggleBtn = root.querySelector('#st-tb-fold-think-toggle');
   const foldThinkModeSel = root.querySelector('#st-tb-fold-think-mode');
   if (config._foldThinkDefaultOnV2 !== true) {
